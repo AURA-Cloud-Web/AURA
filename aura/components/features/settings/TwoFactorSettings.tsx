@@ -3,10 +3,11 @@
 import { useCallback, useEffect, useState } from "react"
 import dynamic from "next/dynamic"
 import { useSession } from "next-auth/react"
-import { AlertCircle, Copy, Download, Loader2, ShieldCheck } from "lucide-react"
+import { AlertCircle, Copy, Download, Loader2 } from "lucide-react"
 
 import { TwoFactorCodeForm } from "@/components/features/settings/TwoFactorCodeForm"
-import { StatusPill, SurfaceCard } from "@/components/ui/aura-primitives"
+import { ErrorNotice, StatusPill, SurfaceCard } from "@/components/ui/aura-primitives"
+import { Button } from "@/components/ui/button"
 import { toastError, toastSuccess } from "@/lib/toast"
 import { postTwoFactor } from "@/lib/two-factor-client"
 
@@ -20,9 +21,6 @@ interface Status {
   enabled: boolean
   recovery_codes_left: number
 }
-
-const buttonClass =
-  "inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-border bg-card px-4 text-xs font-semibold text-aura-navy hover:border-hover-line hover:bg-accent disabled:opacity-60"
 
 export function TwoFactorSettings() {
   const { update } = useSession()
@@ -103,11 +101,8 @@ export function TwoFactorSettings() {
     <SurfaceCard padding="lg" className="space-y-5">
       <div className="flex items-start justify-between gap-3">
         <div>
-          <h2 className="flex items-center gap-2 text-base font-bold text-aura-navy">
-            <ShieldCheck className="size-4 text-aura-cobalt" />
-            Two-factor login
-          </h2>
-          <p className="mt-1 text-sm leading-relaxed text-aura-slate">
+          <h2 className="text-base font-semibold tracking-tight text-foreground">Two-factor login</h2>
+          <p className="mt-1 max-w-prose text-pretty text-sm leading-relaxed text-aura-slate">
             After Google, AURA also asks for a 6-digit code from an app on your phone, such as Google Authenticator or
             Microsoft Authenticator. Someone who gets into your Google account still can&apos;t open AURA.
           </p>
@@ -118,10 +113,7 @@ export function TwoFactorSettings() {
       </div>
 
       {failed ? (
-        <div role="alert" className="flex items-center justify-between gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-destructive">
-          <span>Could not load your two-factor settings.</span>
-          <button type="button" onClick={() => void load()} className="font-semibold underline">Retry</button>
-        </div>
+        <ErrorNotice onRetry={() => void load()}>Could not load your two-factor settings.</ErrorNotice>
       ) : !status ? (
         <div role="status" className="grid h-20 place-items-center">
           <Loader2 className="size-5 animate-spin text-aura-cobalt" />
@@ -130,7 +122,7 @@ export function TwoFactorSettings() {
       ) : null}
 
       {recoveryCodes ? (
-        <div className="space-y-3 rounded-xl border border-amber-200 bg-amber-50 p-4">
+        <div className="space-y-3 rounded-xl bg-amber-50 p-4">
           <p className="flex items-start gap-2 text-sm font-medium text-amber-800">
             <AlertCircle className="mt-0.5 size-4 shrink-0" />
             Save these recovery codes now. They are shown once. Each signs you in one time if you lose your phone.
@@ -139,24 +131,23 @@ export function TwoFactorSettings() {
             {recoveryCodes.map((code) => <li key={code}>{code}</li>)}
           </ul>
           <div className="flex flex-wrap gap-2">
-            <button type="button" onClick={() => void copy(recoveryCodes.join("\n"), "Recovery codes")} className={buttonClass}>
+            <Button variant="outline" onClick={() => void copy(recoveryCodes.join("\n"), "Recovery codes")}>
               <Copy className="size-3.5" /> Copy
-            </button>
-            <button type="button" onClick={download} className={buttonClass}>
+            </Button>
+            <Button variant="outline" onClick={download}>
               <Download className="size-3.5" /> Download
-            </button>
-            <button type="button" onClick={() => setRecoveryCodes(null)} className={buttonClass}>I saved them</button>
+            </Button>
+            <Button variant="outline" onClick={() => setRecoveryCodes(null)}>I saved them</Button>
           </div>
         </div>
       ) : null}
 
       {status && !status.enabled && !setup ? (
         status.available ? (
-          <button type="button" onClick={() => void start()} disabled={starting}
-            className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-primary px-5 text-sm font-semibold text-primary-foreground hover:bg-action-hover disabled:opacity-60">
+          <Button onClick={() => void start()} disabled={starting}>
             {starting ? <Loader2 className="size-4 animate-spin" /> : null}
             Set up two-factor login
-          </button>
+          </Button>
         ) : (
           <p className="rounded-xl border border-border bg-aura-surface-subtle px-4 py-3 text-sm text-aura-slate">
             Two-factor login isn&apos;t available on this server yet.
@@ -188,9 +179,9 @@ export function TwoFactorSettings() {
               </button>
             </div>
             <TwoFactorCodeForm action="Turn on" recovery={false} onSubmit={enable} />
-            <button type="button" onClick={() => setSetup(null)} className="w-full text-center text-xs text-aura-slate hover:underline">
+            <Button variant="ghost" onClick={() => setSetup(null)} className="w-full">
               Cancel
-            </button>
+            </Button>
           </div>
         </div>
       ) : null}
@@ -204,12 +195,12 @@ export function TwoFactorSettings() {
           {turningOff ? (
             <div className="max-w-sm space-y-2">
               <TwoFactorCodeForm action="Turn off" autoFocus onSubmit={disable} />
-              <button type="button" onClick={() => setTurningOff(false)} className="w-full text-center text-xs text-aura-slate hover:underline">
+              <Button variant="ghost" onClick={() => setTurningOff(false)} className="w-full">
                 Cancel
-              </button>
+              </Button>
             </div>
           ) : (
-            <button type="button" onClick={() => setTurningOff(true)} className={buttonClass}>Turn off</button>
+            <Button variant="outline" onClick={() => setTurningOff(true)}>Turn off</Button>
           )}
         </div>
       ) : null}

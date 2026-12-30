@@ -1,9 +1,10 @@
 "use client"
 
-import { Clock, ExternalLink, MapPin, Shield, Users, Video } from "lucide-react"
-import { cn } from "@/lib/utils"
+import { ExternalLink, MapPin, Users, Video } from "lucide-react"
+import { StatusPill } from "@/components/ui/aura-primitives"
+import { humanize, shortDay } from "@/lib/labels"
 import type { AvailabilitySummary, CalendarActionData } from "@/lib/chat-types"
-import { conflictBadgeClass, formatCalendarDest, formatPlanDuration } from "./calendar-plan-presentation"
+import { conflictStatus, formatCalendarDest, formatPlanDuration } from "./calendar-plan-presentation"
 
 export function PlanBookingMeta({
   facultyName,
@@ -21,7 +22,7 @@ export function PlanBookingMeta({
     <div className="mt-2 space-y-2">
       {(facultyName || location || meetingLink) ? (
         <div className="flex flex-wrap items-center gap-3 text-xs text-aura-navy-soft">
-          {facultyName ? <span className="font-medium">Faculty: {facultyName}</span> : null}
+          {facultyName ? <span className="font-medium">With {facultyName}</span> : null}
           {location ? (
             <span className="inline-flex items-center gap-1 text-aura-slate">
               <MapPin className="size-3" /> {location}
@@ -35,21 +36,16 @@ export function PlanBookingMeta({
         </div>
       ) : null}
       {availabilitySummary ? (
-        <div className="flex flex-wrap items-center gap-2 rounded-xl border border-sky-200 bg-card px-3 py-2 text-xs text-aura-navy-soft">
-          <Users className="size-3.5 shrink-0 text-sky-600" />
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl bg-muted px-3.5 py-2.5 text-sm text-aura-navy-soft">
           <span className="font-medium">
             {availabilitySummary.status_label ??
-              `${availabilitySummary.available_count ?? 0}/${availabilitySummary.total_participants ?? 0} participants available`}
+              `${availabilitySummary.available_count ?? 0} of ${availabilitySummary.total_participants ?? 0} people free`}
           </span>
           {availabilitySummary.completeness && availabilitySummary.completeness !== "complete" ? (
-            <span className="rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-[10px] font-medium text-amber-800">
-              {availabilitySummary.completeness.replace(/_/g, " ")}
-            </span>
+            <StatusPill tone="warning">{humanize(availabilitySummary.completeness)}</StatusPill>
           ) : null}
           {availabilitySummary.privacy_note ? (
-            <span className="inline-flex items-center gap-1 text-[11px] text-aura-slate">
-              <Shield className="size-3" /> {availabilitySummary.privacy_note}
-            </span>
+            <span className="text-xs text-quiet">{availabilitySummary.privacy_note}</span>
           ) : null}
         </div>
       ) : null}
@@ -58,21 +54,16 @@ export function PlanBookingMeta({
 }
 
 export function PlanItemRow({ item }: { item: NonNullable<CalendarActionData["plan_items"]>[number] }) {
+  const conflict = conflictStatus(item.conflict_status)
   return (
-    <li className="rounded-xl border border-border bg-card p-3 shadow-2xs">
+    <li className="py-3">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-1.5">
-            <span className="rounded-md bg-aura-surface-muted px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-aura-cobalt-hover">
-              {item.action_type.replace(/_/g, " ")}
-            </span>
-            <p className="text-sm font-semibold text-foreground">{item.title}</p>
-          </div>
-          <p className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-aura-slate">
-            <Clock className="size-3 shrink-0" />
-            <span>{item.date} · {item.start_time} – {item.end_time} ({formatPlanDuration(item.duration_minutes)})</span>
-            <span>· {formatCalendarDest(item.calendar_id)}</span>
+          <p className="text-sm font-semibold text-foreground">{item.title}</p>
+          <p className="mt-0.5 text-sm tabular-nums text-aura-slate">
+            {item.date ? `${shortDay(item.date)}, ` : ""}{item.start_time} – {item.end_time} ({formatPlanDuration(item.duration_minutes)})
           </p>
+          <p className="text-xs text-quiet">{humanize(item.action_type)} in {formatCalendarDest(item.calendar_id)}</p>
           {item.location ? (
             <p className="mt-1 flex items-center gap-1 text-xs text-aura-slate">
               <MapPin className="size-3 shrink-0" />
@@ -89,17 +80,15 @@ export function PlanItemRow({ item }: { item: NonNullable<CalendarActionData["pl
           {item.error ? <p className="mt-1 text-xs font-medium text-destructive">{item.error}</p> : null}
         </div>
         <div className="flex flex-col items-end gap-1">
-          <span className={cn("rounded-full border px-2 py-0.5 text-[10px] font-semibold", conflictBadgeClass(item.conflict_status))}>
-            {item.conflict_status.replace(/_/g, " ")}
-          </span>
+          <StatusPill tone={conflict.tone}>{conflict.label}</StatusPill>
           {item.status ? (
-            <span className="text-[10px] font-medium uppercase text-quiet">
-              {item.status}{item.verified === true ? " · Verified" : item.verified === false ? " · Unverified" : ""}
+            <span className="text-xs text-quiet">
+              {humanize(item.status)}{item.verified === true ? ", checked" : item.verified === false ? ", not checked" : ""}
             </span>
           ) : null}
         </div>
       </div>
-      <div className="mt-2 flex flex-wrap items-center gap-3">
+      <div className="mt-1.5 flex flex-wrap items-center gap-3 empty:hidden">
         {item.meeting_link ? (
           <a
             href={item.meeting_link}

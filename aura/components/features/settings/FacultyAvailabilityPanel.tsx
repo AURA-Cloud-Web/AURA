@@ -1,11 +1,14 @@
 "use client"
 
 import { useState } from "react"
-import { AlertTriangle, CalendarClock, Loader2, Plus, ShieldCheck, Trash2 } from "lucide-react"
+import { Loader2, Plus, Trash2 } from "lucide-react"
+import { ErrorNotice, StatusPill, Updating, type StatusTone } from "@/components/ui/aura-primitives"
+import { Button } from "@/components/ui/button"
 import { FieldError } from "@/components/ui/field-error"
+import { inputClass, labelClass } from "@/components/ui/fields"
 import { MoreOptions } from "@/components/ui/more-options"
 import { CardsSkeleton } from "@/components/ui/skeleton"
-import { cn } from "@/lib/utils"
+import { shortDay } from "@/lib/labels"
 import { useFieldErrors } from "@/hooks/use-field-errors"
 import { useFacultyAvailability } from "@/hooks/use-faculty-availability"
 import type { AvailabilityRuleType, BookingPolicy } from "@/lib/chat-types"
@@ -13,15 +16,15 @@ import type { AvailabilityRuleType, BookingPolicy } from "@/lib/chat-types"
 const WEEKDAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"] as const
 
 const RULE_LABELS: Record<AvailabilityRuleType, string> = {
-  recurring_office_hours: "Office Hours",
-  one_time_available: "One-Time Slot",
-  unavailable: "Unavailable",
+  recurring_office_hours: "Office hours",
+  one_time_available: "One time",
+  unavailable: "Not available",
 }
 
-const RULE_BADGE: Record<AvailabilityRuleType, string> = {
-  recurring_office_hours: "border-emerald-200 bg-emerald-50 text-emerald-700",
-  one_time_available: "border-blue-200 bg-accent text-aura-cobalt",
-  unavailable: "border-red-200 bg-red-50 text-destructive",
+const RULE_TONE: Record<AvailabilityRuleType, StatusTone> = {
+  recurring_office_hours: "success",
+  one_time_available: "blue",
+  unavailable: "error",
 }
 
 export function FacultyAvailabilityPanel({ enabled = true }: { enabled?: boolean }) {
@@ -92,58 +95,84 @@ export function FacultyAvailabilityPanel({ enabled = true }: { enabled?: boolean
 
   if (loading && !hasLoadedOnce) {
     return (
-      <CardsSkeleton label="Loading faculty availability…" count={2} className="mt-6 space-y-6" cardClassName="h-64" />
+      <CardsSkeleton label="Loading faculty availability…" count={2} cardClassName="h-64" />
     )
   }
 
   return (
-    <div className="mt-6 space-y-6">
-      {error ? (
-        <div role="alert" className="flex items-start justify-between gap-2.5 rounded-xl border border-red-200 bg-red-50 p-3.5 text-xs text-destructive">
-          <div className="flex items-start gap-2.5">
-            <AlertTriangle className="mt-0.5 size-4 shrink-0" />
-            <span>{error}</span>
-          </div>
-          <button type="button" onClick={() => void refetch()} className="shrink-0 font-semibold underline underline-offset-2 hover:text-foreground">
-            Retry
-          </button>
-        </div>
-      ) : null}
+    <div className="space-y-5">
+      {error ? <ErrorNotice onRetry={() => void refetch()}>{error}</ErrorNotice> : null}
 
-      <section className="rounded-2xl border border-border bg-card p-6 shadow-2xl backdrop-blur-xl">
-        <div className="mb-4">
-          <h2 className="flex items-center gap-2 text-base font-bold text-foreground">
-            <CalendarClock className="size-4 text-aura-cobalt" />
-            Office Hours &amp; Availability Windows
-            {refreshing ? <Loader2 className="size-3.5 animate-spin text-aura-slate" /> : null}
-          </h2>
-          <p className="mt-1 text-xs text-aura-slate">
-            Only published office hours and open windows are shown to students. AURA never assumes an empty calendar means you are free.
+      <section className="rounded-2xl border border-border bg-card p-4 sm:p-5">
+        <div className="flex items-center gap-3">
+          <h2 className="text-base font-semibold tracking-tight text-foreground">When students can meet you</h2>
+          {refreshing ? <Updating /> : null}
+        </div>
+        <p className="mt-0.5 max-w-prose text-sm text-aura-slate">
+          Students only see the times you publish here. An empty calendar never counts as free time.
+        </p>
+
+        {rules.length === 0 ? (
+          <p className="mt-4 rounded-xl bg-muted px-4 py-3 text-sm text-aura-slate">
+            No office hours or availability windows published yet.
           </p>
-        </div>
+        ) : (
+          <ul className="mt-4 divide-y divide-border border-y border-border text-sm">
+            {rules.map((rule) => {
+              const when =
+                rule.rule_type === "recurring_office_hours"
+                  ? rule.day || (typeof rule.day_of_week === "number" ? WEEKDAYS[rule.day_of_week] : "Every week")
+                  : rule.date ? shortDay(rule.date) : "One day"
+              return (
+                <li key={rule.rule_id} className="flex items-center gap-3 py-2.5">
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                      <span className="font-semibold text-foreground">{when}, {rule.start_time} to {rule.end_time}</span>
+                      <StatusPill tone={RULE_TONE[rule.rule_type]}>{RULE_LABELS[rule.rule_type]}</StatusPill>
+                    </div>
+                    <p className="mt-0.5 text-aura-slate">
+                      {[rule.slot_duration_minutes ? `${rule.slot_duration_minutes} minutes each` : null, rule.location, rule.label].filter(Boolean).join(", ")}
+                    </p>
+                  </div>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    aria-label={`Remove ${when} ${rule.start_time}`}
+                    disabled={busyRuleId === rule.rule_id}
+                    onClick={() => void deleteRule(rule)}
+                    className="hover:text-destructive"
+                  >
+                    {busyRuleId === rule.rule_id ? <Loader2 className="animate-spin" /> : <Trash2 aria-hidden="true" />}
+                  </Button>
+                </li>
+              )
+            })}
+          </ul>
+        )}
 
-        <form noValidate onChange={clearEdited} onSubmit={(e) => void handleAddRule(e)} className="rounded-xl border border-border bg-aura-surface-subtle p-4">
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <label className="text-xs">
-              <span className="mb-1 block font-semibold text-aura-navy-soft">Window Type</span>
+        <h3 className="mb-3 mt-6 text-base font-semibold tracking-tight text-foreground">Add a time</h3>
+        <form noValidate onChange={clearEdited} onSubmit={(e) => void handleAddRule(e)} className="text-sm">
+          <div className="grid grid-cols-2 gap-3 max-sm:*:col-span-2 sm:grid-cols-2">
+            <label>
+              <span className={labelClass}>Type</span>
               <select
                 value={ruleType}
                 onChange={(e) => setRuleType(e.target.value as AvailabilityRuleType)}
-                className="w-full rounded-xl border border-border bg-aura-surface-subtle px-3 py-2 text-xs text-foreground"
+                className={inputClass}
               >
-                <option value="recurring_office_hours">Recurring Office Hours</option>
-                <option value="one_time_available">One-Time Availability</option>
-                <option value="unavailable">Unavailable / Blockout</option>
+                <option value="recurring_office_hours">Office hours, every week</option>
+                <option value="one_time_available">Available once</option>
+                <option value="unavailable">Not available</option>
               </select>
             </label>
 
             {ruleType === "recurring_office_hours" ? (
-              <label className="text-xs">
-                <span className="mb-1 block font-semibold text-aura-navy-soft">Day of Week</span>
+              <label>
+                <span className={labelClass}>Day</span>
                 <select
                   value={dayOfWeek}
                   onChange={(e) => setDayOfWeek(Number(e.target.value))}
-                  className="w-full rounded-xl border border-border bg-aura-surface-subtle px-3 py-2 text-xs text-foreground"
+                  className={inputClass}
                 >
                   {WEEKDAYS.map((day, idx) => (
                     <option key={day} value={idx}>{day}</option>
@@ -151,128 +180,77 @@ export function FacultyAvailabilityPanel({ enabled = true }: { enabled?: boolean
                 </select>
               </label>
             ) : (
-              <div className="text-xs">
+              <div>
                 <label>
-                  <span className="mb-1 block font-semibold text-aura-navy-soft">Date</span>
+                  <span className={labelClass}>Date</span>
                   <input
                     {...field("date")}
                     type="date"
                     value={date}
                     onChange={(e) => setDate(e.target.value)}
-                    className="w-full rounded-xl border border-border bg-aura-surface-subtle px-3 py-2 text-xs text-foreground"
+                    className={inputClass}
                   />
                 </label>
                 <FieldError {...fieldError("date")} />
               </div>
             )}
 
-            <div className="text-xs">
+            <div className="max-sm:!col-span-1">
               <label>
-                <span className="mb-1 block font-semibold text-aura-navy-soft">Start Time</span>
-                <input {...field("start")} type="time" value={startTime} onChange={(e) => { setStartTime(e.target.value); clear("end") }} className="w-full rounded-xl border border-border bg-aura-surface-subtle px-3 py-2 text-xs text-foreground" />
+                <span className={labelClass}>From</span>
+                <input {...field("start")} type="time" value={startTime} onChange={(e) => { setStartTime(e.target.value); clear("end") }} className={inputClass} />
               </label>
               <FieldError {...fieldError("start")} />
             </div>
-            <div className="text-xs">
+            <div className="max-sm:!col-span-1">
               <label>
-                <span className="mb-1 block font-semibold text-aura-navy-soft">End Time</span>
-                <input {...field("end")} type="time" value={endTime} onChange={(e) => setEndTime(e.target.value)} className="w-full rounded-xl border border-border bg-aura-surface-subtle px-3 py-2 text-xs text-foreground" />
+                <span className={labelClass}>Until</span>
+                <input {...field("end")} type="time" value={endTime} onChange={(e) => setEndTime(e.target.value)} className={inputClass} />
               </label>
               <FieldError {...fieldError("end")} />
             </div>
-            <div className="text-xs">
+            <div>
               <label>
-                <span className="mb-1 block font-semibold text-aura-navy-soft">Slot Duration (min)</span>
-                <input {...field("slot")} type="number" min={10} max={240} step={5} value={slotMinutes} onChange={(e) => setSlotMinutes(e.target.value)} className="w-full rounded-xl border border-border bg-aura-surface-subtle px-3 py-2 text-xs text-foreground" />
+                <span className={labelClass}>Minutes for each student</span>
+                <input {...field("slot")} type="number" min={10} max={240} step={5} value={slotMinutes} onChange={(e) => setSlotMinutes(e.target.value)} className={inputClass} />
               </label>
               <FieldError {...fieldError("slot")} />
             </div>
-            <label className="text-xs">
-              <span className="mb-1 block font-semibold text-aura-navy-soft">Office / Room (optional)</span>
-              <input type="text" value={location} onChange={(e) => setLocation(e.target.value)} placeholder="e.g. Faculty Block 2, Room 214" className="w-full rounded-xl border border-border bg-aura-surface-subtle px-3 py-2 text-xs text-foreground placeholder:text-quiet" />
+            <label>
+              <span className={labelClass}>Room (optional)</span>
+              <input type="text" value={location} onChange={(e) => setLocation(e.target.value)} placeholder="Faculty Block 2, Room 214" className={inputClass} />
             </label>
-            <div className="text-xs">
+            <div>
               <label>
-                <span className="mb-1 block font-semibold text-aura-navy-soft">Meeting Link (optional)</span>
-                <input {...field("link")} type="url" value={meetingLink} onChange={(e) => setMeetingLink(e.target.value)} placeholder="https://meet.google.com/..." className="w-full rounded-xl border border-border bg-aura-surface-subtle px-3 py-2 text-xs text-foreground placeholder:text-quiet" />
+                <span className={labelClass}>Meeting link (optional)</span>
+                <input {...field("link")} type="url" value={meetingLink} onChange={(e) => setMeetingLink(e.target.value)} placeholder="https://meet.google.com/..." className={inputClass} />
               </label>
               <FieldError {...fieldError("link")} />
             </div>
-            <label className="text-xs">
-              <span className="mb-1 block font-semibold text-aura-navy-soft">Label / Note (optional)</span>
-              <input type="text" value={label} onChange={(e) => setLabel(e.target.value)} placeholder="e.g. BTP & Project Advising" className="w-full rounded-xl border border-border bg-aura-surface-subtle px-3 py-2 text-xs text-foreground placeholder:text-quiet" />
+            <label>
+              <span className={labelClass}>Note for students (optional)</span>
+              <input type="text" value={label} onChange={(e) => setLabel(e.target.value)} placeholder="BTP & Project Advising" className={inputClass} />
             </label>
           </div>
-          <button
-            type="submit"
-            disabled={saving}
-            className="mt-4 inline-flex items-center gap-1.5 rounded-xl bg-primary px-4 py-2 text-xs font-bold text-primary-foreground hover:bg-action-hover transition-opacity hover:opacity-90 disabled:opacity-50"
-          >
-            <Plus className="size-3.5" /> Add Availability Window
-          </button>
+          <Button type="submit" disabled={saving} className="mt-4"><Plus aria-hidden="true" /> Add this time</Button>
         </form>
-
-        <div className="mt-4 space-y-2">
-          {rules.length === 0 ? (
-            <p className="rounded-xl border border-border bg-aura-canvas/25 p-4 text-center text-xs text-aura-slate">
-              No office hours or availability windows published yet.
-            </p>
-          ) : (
-            rules.map((rule) => {
-              const when =
-                rule.rule_type === "recurring_office_hours"
-                  ? rule.day || (typeof rule.day_of_week === "number" ? WEEKDAYS[rule.day_of_week] : "Weekly")
-                  : rule.date || "Scheduled date"
-              return (
-                <div key={rule.rule_id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-aura-surface-subtle px-3.5 py-2.5 text-xs">
-                  <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className={cn("rounded-full border px-2 py-0.5 text-[10px] font-semibold", RULE_BADGE[rule.rule_type])}>
-                        {RULE_LABELS[rule.rule_type]}
-                      </span>
-                      <span className="font-semibold text-foreground">{when} · {rule.start_time}–{rule.end_time}</span>
-                      {rule.slot_duration_minutes ? <span className="text-aura-slate">({rule.slot_duration_minutes}m slots)</span> : null}
-                    </div>
-                    {(rule.label || rule.location) ? (
-                      <p className="mt-1 text-aura-slate">{[rule.label, rule.location].filter(Boolean).join(" · ")}</p>
-                    ) : null}
-                  </div>
-                  <button
-                    type="button"
-                    aria-label={`Remove ${when} ${rule.start_time}`}
-                    disabled={busyRuleId === rule.rule_id}
-                    onClick={() => void deleteRule(rule)}
-                    className="rounded-lg p-1.5 text-aura-slate hover:bg-red-50 hover:text-destructive disabled:opacity-50"
-                  >
-                    {busyRuleId === rule.rule_id ? <Loader2 className="size-3.5 animate-spin" /> : <Trash2 className="size-3.5" />}
-                  </button>
-                </div>
-              )
-            })
-          )}
-        </div>
       </section>
 
-      <form onSubmit={(e) => void handleSavePolicy(e)} className="rounded-2xl border border-border bg-card p-6 shadow-2xl backdrop-blur-xl">
-        <h2 className="mb-1 flex items-center gap-2 text-base font-bold text-foreground">
-          <ShieldCheck className="size-4 text-aura-cobalt" />
-          Appointment Policy &amp; Notice Rules
-        </h2>
-        <p className="mb-4 text-xs text-aura-slate">
-          Enforced deterministically whenever students request appointments with you.
-        </p>
+      <form onSubmit={(e) => void handleSavePolicy(e)} className="rounded-2xl border border-border bg-card p-4 text-sm sm:p-5">
+        <h2 className="text-base font-semibold tracking-tight text-foreground">Booking rules</h2>
+        <p className="mb-4 mt-0.5 text-sm text-aura-slate">AURA follows these whenever a student asks to meet you.</p>
 
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <label className="text-xs">
-            <span className="mb-1 block font-semibold text-aura-navy-soft">Default Duration (min)</span>
-            <input type="number" min={15} max={480} step={5} value={activePolicy.default_duration_minutes} onChange={(e) => setPolicyDraft((p) => ({ ...p, default_duration_minutes: Number(e.target.value) || 30 }))} className="w-full rounded-xl border border-border bg-aura-surface-subtle px-3 py-2 text-xs text-foreground" />
+          <label>
+            <span className={labelClass}>Usual length, minutes</span>
+            <input type="number" min={15} max={480} step={5} value={activePolicy.default_duration_minutes} onChange={(e) => setPolicyDraft((p) => ({ ...p, default_duration_minutes: Number(e.target.value) || 30 }))} className={inputClass} />
           </label>
-          <label className="text-xs">
-            <span className="mb-1 block font-semibold text-aura-navy-soft">Working Hours</span>
+          <label>
+            <span className={labelClass}>Working hours</span>
             <div className="flex items-center gap-1.5">
-              <input aria-label="Working hours start" type="time" value={activePolicy.working_hours_start} onChange={(e) => setPolicyDraft((p) => ({ ...p, working_hours_start: e.target.value }))} className="w-full rounded-xl border border-border bg-aura-surface-subtle px-2 py-2 text-xs text-foreground" />
-              <span className="text-aura-slate">–</span>
-              <input aria-label="Working hours end" type="time" value={activePolicy.working_hours_end} onChange={(e) => setPolicyDraft((p) => ({ ...p, working_hours_end: e.target.value }))} className="w-full rounded-xl border border-border bg-aura-surface-subtle px-2 py-2 text-xs text-foreground" />
+              <input aria-label="Working hours start" type="time" value={activePolicy.working_hours_start} onChange={(e) => setPolicyDraft((p) => ({ ...p, working_hours_start: e.target.value }))} className={inputClass} />
+              <span className="text-aura-slate">to</span>
+              <input aria-label="Working hours end" type="time" value={activePolicy.working_hours_end} onChange={(e) => setPolicyDraft((p) => ({ ...p, working_hours_end: e.target.value }))} className={inputClass} />
             </div>
           </label>
         </div>
@@ -280,46 +258,42 @@ export function FacultyAvailabilityPanel({ enabled = true }: { enabled?: boolean
         <div className="mt-4">
           <MoreOptions label="Notice and limits" hint="Gaps, how early and how far ahead">
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <label className="text-xs">
-                <span className="mb-1 block font-semibold text-aura-navy-soft">Buffer Between Meetings (min)</span>
-                <input type="number" min={0} max={120} step={5} value={activePolicy.buffer_minutes} onChange={(e) => setPolicyDraft((p) => ({ ...p, buffer_minutes: Number(e.target.value) || 0 }))} className="w-full rounded-xl border border-border bg-aura-surface-subtle px-3 py-2 text-xs text-foreground" />
+              <label>
+                <span className={labelClass}>Gap between meetings, minutes</span>
+                <input type="number" min={0} max={120} step={5} value={activePolicy.buffer_minutes} onChange={(e) => setPolicyDraft((p) => ({ ...p, buffer_minutes: Number(e.target.value) || 0 }))} className={inputClass} />
               </label>
-              <label className="text-xs">
-                <span className="mb-1 block font-semibold text-aura-navy-soft">Min Booking Notice (min)</span>
-                <input type="number" min={0} max={10080} step={15} value={activePolicy.min_notice_minutes} onChange={(e) => setPolicyDraft((p) => ({ ...p, min_notice_minutes: Number(e.target.value) || 0 }))} className="w-full rounded-xl border border-border bg-aura-surface-subtle px-3 py-2 text-xs text-foreground" />
+              <label>
+                <span className={labelClass}>Shortest notice, minutes</span>
+                <input type="number" min={0} max={10080} step={15} value={activePolicy.min_notice_minutes} onChange={(e) => setPolicyDraft((p) => ({ ...p, min_notice_minutes: Number(e.target.value) || 0 }))} className={inputClass} />
               </label>
-              <label className="text-xs">
-                <span className="mb-1 block font-semibold text-aura-navy-soft">Max Booking Horizon (days)</span>
-                <input type="number" min={1} max={180} value={activePolicy.max_horizon_days} onChange={(e) => setPolicyDraft((p) => ({ ...p, max_horizon_days: Number(e.target.value) || 14 }))} className="w-full rounded-xl border border-border bg-aura-surface-subtle px-3 py-2 text-xs text-foreground" />
+              <label>
+                <span className={labelClass}>How far ahead, days</span>
+                <input type="number" min={1} max={180} value={activePolicy.max_horizon_days} onChange={(e) => setPolicyDraft((p) => ({ ...p, max_horizon_days: Number(e.target.value) || 14 }))} className={inputClass} />
               </label>
-              <label className="text-xs">
-                <span className="mb-1 block font-semibold text-aura-navy-soft">Cancel Cutoff (min before)</span>
-                <input type="number" min={0} max={10080} step={15} value={activePolicy.cancellation_deadline_minutes} onChange={(e) => setPolicyDraft((p) => ({ ...p, cancellation_deadline_minutes: Number(e.target.value) || 0 }))} className="w-full rounded-xl border border-border bg-aura-surface-subtle px-3 py-2 text-xs text-foreground" />
+              <label>
+                <span className={labelClass}>Last time to cancel, minutes before</span>
+                <input type="number" min={0} max={10080} step={15} value={activePolicy.cancellation_deadline_minutes} onChange={(e) => setPolicyDraft((p) => ({ ...p, cancellation_deadline_minutes: Number(e.target.value) || 0 }))} className={inputClass} />
               </label>
             </div>
           </MoreOptions>
         </div>
 
-        <label className="mt-4 flex items-center gap-2.5 rounded-xl border border-border bg-aura-surface-subtle p-3 text-xs text-aura-navy-soft">
+        <label className="mt-4 flex cursor-pointer items-start gap-3">
           <input
             type="checkbox"
             checked={activePolicy.auto_confirm_office_hours}
             onChange={(e) => setPolicyDraft((p) => ({ ...p, auto_confirm_office_hours: e.target.checked }))}
-            className="size-4 accent-theme-yellow"
+            className="mt-0.5 size-4 accent-primary"
           />
           <span>
-            Auto-confirm student requests inside published office hours (off by default — requires your confirmation)
+            <span className="block font-medium text-foreground">Confirm requests in my office hours for me</span>
+            <span className="block text-aura-slate">When this is off, you confirm every request yourself.</span>
           </span>
         </label>
 
-        <button
-          type="submit"
-          disabled={saving}
-          className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl bg-primary py-2.5 text-sm font-bold text-primary-foreground hover:bg-action-hover transition-opacity hover:opacity-90 disabled:opacity-60"
-        >
-          {saving ? <Loader2 className="size-4 animate-spin" /> : null}
-          Save Booking Policy
-        </button>
+        <Button type="submit" disabled={saving} className="mt-5">
+          {saving ? <Loader2 className="animate-spin" /> : null} Save booking rules
+        </Button>
       </form>
     </div>
   )

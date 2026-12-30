@@ -8,7 +8,7 @@ test("serves the same Fold geometry in the tab icon and the page", async ({ page
   const response = await request.get(url!)
   expect(response.ok()).toBe(true)
   const svg = await response.text()
-  const paths = await page.getByRole("img", { name: "AURA logo" }).locator("path").evaluateAll(
+  const paths = await page.locator('svg[aria-label="AURA logo"] path').evaluateAll(
     nodes => nodes.map(node => node.getAttribute("d")),
   )
   expect(paths).toHaveLength(5)
@@ -32,7 +32,7 @@ test("uses the system theme until a choice is made, then remembers it across pag
   await page.reload()
   await expect(root).toHaveCSS("color-scheme", "dark")
 
-  await page.getByRole("button", { name: "Continue as Guest" }).click()
+  await page.getByRole("button", { name: "Continue as guest" }).click()
   await expect(page.getByLabel("Message AURA")).toBeVisible()
   await expect(root).toHaveCSS("color-scheme", "dark")
   await expect(page.locator("main")).toHaveCSS("background-color", "rgb(0, 0, 0)")

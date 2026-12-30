@@ -1,6 +1,6 @@
 "use client"
 
-import React, { useState } from "react"
+import React from "react"
 import Link from "next/link"
 import {
   Download,
@@ -62,7 +62,7 @@ export function Header({
             aria-label="Show sidebar"
             title="Show sidebar"
             className={cn(
-              "rounded-lg p-1.5 text-quiet transition-colors hover:bg-muted hover:text-aura-navy active:scale-95",
+              "rounded-lg p-2.5 text-quiet transition-colors hover:bg-muted hover:text-aura-navy active:scale-95",
               desktopSidebarOpen ? "hidden" : "hidden lg:inline-flex",
             )}
           >
@@ -96,10 +96,10 @@ export function Header({
           {isSignedInMember ? (
             <Link
               href="/dashboard"
-              aria-label="Open Dashboard"
-              className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-aura-surface-subtle px-2.5 py-1.5 text-xs font-semibold text-aura-cobalt-hover transition-colors hover:border-hover-line hover:bg-accent lg:hidden"
+              aria-label="Open dashboard"
+              className="inline-flex min-h-10 items-center gap-2 rounded-lg px-2.5 text-sm font-medium text-aura-slate transition-colors hover:bg-muted hover:text-foreground lg:hidden"
             >
-              <LayoutDashboard className="size-3.5" />
+              <LayoutDashboard className="size-4" />
               <span className="hidden sm:inline">Dashboard</span>
             </Link>
           ) : null}
@@ -139,7 +139,7 @@ function IconButton({ label, onClick, children }: IconButtonProps) {
       type="button"
       onClick={onClick}
       aria-label={label}
-      className="rounded-lg p-1.5 text-quiet transition-colors hover:bg-muted hover:text-aura-navy"
+      className="rounded-lg p-2.5 text-quiet transition-colors hover:bg-muted hover:text-aura-navy"
     >
       {children}
     </button>

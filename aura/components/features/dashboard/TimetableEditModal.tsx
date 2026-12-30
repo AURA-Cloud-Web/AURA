@@ -2,8 +2,10 @@
 
 import { useId, useState } from "react"
 import { Loader2, Trash2, X } from "lucide-react"
+import { Button } from "@/components/ui/button"
 import { Dialog } from "@/components/ui/dialog"
 import { FieldError } from "@/components/ui/field-error"
+import { inputClass, labelClass } from "@/components/ui/fields"
 import { useFieldErrors } from "@/hooks/use-field-errors"
 import { TimetableSlot } from "@/hooks/use-timetable"
 import { useTimetableEditor } from "@/hooks/use-timetable-editor"
@@ -24,6 +26,7 @@ interface TimetableEditModalProps {
   defaultDay?: string
   defaultStart?: string
   defaultEnd?: string
+  defaultSession?: TimetableSlot["session_type"]
   onClose: () => void
   /** Called after a successful save/remove so the parent can refetch the timetable. */
   onSaved: () => void
@@ -31,16 +34,13 @@ interface TimetableEditModalProps {
   onUndone: () => void
 }
 
-const inputClass =
-  "w-full rounded-lg border border-border bg-muted px-3 py-2 text-xs text-foreground outline-none focus:border-aura-cobalt/60"
-const labelClass = "mb-1 block text-[10px] font-medium uppercase tracking-wide text-aura-slate"
-
 export function TimetableEditModal({
   mode,
   slot,
   defaultDay,
   defaultStart,
   defaultEnd,
+  defaultSession,
   onClose,
   onSaved,
   onUndone,
@@ -54,7 +54,7 @@ export function TimetableEditModal({
   const [courseCode, setCourseCode] = useState(slot?.course_code ?? "")
   const [courseName, setCourseName] = useState(slot?.course_name ?? "")
   const [sessionType, setSessionType] = useState<"lecture" | "lab" | "tutorial">(
-    slot?.session_type ?? "lecture"
+    slot?.session_type ?? defaultSession ?? "lecture"
   )
   const [room, setRoom] = useState(slot?.room ?? "")
   const [facultyName, setFacultyName] = useState(slot?.faculty_name ?? "")
@@ -136,12 +136,12 @@ export function TimetableEditModal({
       className="mx-auto mb-0 mt-auto max-h-[90dvh] w-full max-w-full overflow-y-auto rounded-t-2xl border border-border p-5 sm:my-auto sm:max-w-md sm:rounded-2xl"
     >
       <div className="mb-4 flex items-center justify-between">
-        <h3 className="text-sm font-semibold text-foreground">
+        <h3 className="text-lg font-semibold tracking-tight text-foreground">
           {mode === "add" ? "Add a class" : "Edit class"}
         </h3>
-        <button type="button" onClick={onClose} aria-label="Close" className="text-aura-slate hover:text-aura-navy-soft">
-          <X className="size-4" />
-        </button>
+        <Button variant="ghost" size="icon" onClick={onClose} aria-label="Close" className="-mr-2">
+          <X aria-hidden="true" />
+        </Button>
       </div>
 
       {error && (
@@ -152,9 +152,9 @@ export function TimetableEditModal({
 
       {isLockedOverride ? (
         <div className="space-y-4">
-          <p className="text-xs leading-relaxed text-aura-slate">
-            This class already has a personal change on it, so it can&apos;t be edited further from here —
-            remove the change first, then add it again the way you&apos;d like.
+          <p className="text-sm leading-relaxed text-aura-slate">
+            You have already changed this class. To change it again, remove your change first, then add
+            the class the way you want it.
           </p>
           <div className="rounded-xl border border-border bg-muted px-3 py-2.5 text-xs">
             <p className="font-semibold text-foreground">
@@ -162,27 +162,20 @@ export function TimetableEditModal({
               {courseCode ? ` (${courseCode})` : ""}
             </p>
             <p className="mt-1 text-aura-slate">
-              {day} • {startTime}–{endTime}
+              {day}, {startTime} to {endTime}
             </p>
           </div>
-          <button
-            type="button"
-            onClick={() => void handleRemove()}
-            disabled={saving}
-            className="flex w-full items-center justify-center gap-1.5 rounded-xl border border-red-300 py-2.5 text-xs font-semibold text-destructive transition-colors hover:bg-red-50 disabled:opacity-40"
-          >
-            {saving ? <Loader2 className="size-3.5 animate-spin" /> : <Trash2 className="size-3.5" />}
+          <Button variant="destructive" onClick={() => void handleRemove()} disabled={saving} className="w-full border-red-200">
+            {saving ? <Loader2 className="animate-spin" /> : <Trash2 aria-hidden="true" />}
             Remove this change
-          </button>
+          </Button>
         </div>
       ) : (
         <div className="space-y-3" onChange={clearEdited}>
           <div>
             <label htmlFor={`${id}-day`} className={labelClass}>Day</label>
             {mode === "edit" ? (
-              <div id={`${id}-day`} className={inputClass}>
-                <span className="text-aura-slate">{day} (fixed — this identifies the class)</span>
-              </div>
+              <p id={`${id}-day`} className="text-sm text-foreground">{day}</p>
             ) : (
               <select
                 id={`${id}-day`}
@@ -232,7 +225,7 @@ export function TimetableEditModal({
               type="text"
               value={courseName}
               onChange={(e) => setCourseName(e.target.value)}
-              placeholder="e.g. Data Communication"
+              placeholder="Data Communication"
               className={inputClass}
             />
             <FieldError {...fieldError("course")} />
@@ -246,7 +239,7 @@ export function TimetableEditModal({
                 type="text"
                 value={courseCode}
                 onChange={(e) => setCourseCode(e.target.value)}
-                placeholder="e.g. CT303"
+                placeholder="CT303"
                 className={inputClass}
               />
             </div>
@@ -275,7 +268,7 @@ export function TimetableEditModal({
                 type="text"
                 value={room}
                 onChange={(e) => setRoom(e.target.value)}
-                placeholder="e.g. LT-2"
+                placeholder="LT-2"
                 className={inputClass}
               />
             </div>
@@ -286,7 +279,7 @@ export function TimetableEditModal({
                 type="text"
                 value={facultyName}
                 onChange={(e) => setFacultyName(e.target.value)}
-                placeholder="e.g. SS"
+                placeholder="SS"
                 className={inputClass}
               />
             </div>
@@ -299,34 +292,28 @@ export function TimetableEditModal({
               type="text"
               value={note}
               onChange={(e) => setNote(e.target.value)}
-              placeholder="Why you're changing this — just for your own record"
+              placeholder="Only you see this"
               className={inputClass}
             />
           </div>
 
           <div className="flex gap-2 pt-1">
             {mode === "edit" && (
-              <button
-                type="button"
+              <Button
+                variant="destructive"
                 onClick={() => {
                   clearError()
                   void handleRemove()
                 }}
                 disabled={saving}
-                className="flex items-center justify-center gap-1.5 rounded-xl border border-red-300 px-3 py-2.5 text-xs font-semibold text-destructive transition-colors hover:bg-red-50 disabled:opacity-40"
               >
-                <Trash2 className="size-3.5" /> Remove
-              </button>
+                <Trash2 aria-hidden="true" /> Remove
+              </Button>
             )}
-            <button
-              type="button"
-              onClick={() => void handleSave()}
-              disabled={saving}
-              className="flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-primary py-2.5 text-xs font-bold text-primary-foreground hover:bg-action-hover transition-opacity hover:opacity-90 disabled:opacity-40"
-            >
-              {saving && <Loader2 className="size-3.5 animate-spin" />}
+            <Button onClick={() => void handleSave()} disabled={saving} className="flex-1">
+              {saving && <Loader2 className="animate-spin" />}
               {mode === "add" ? "Add class" : "Save changes"}
-            </button>
+            </Button>
           </div>
         </div>
       )}

@@ -2,26 +2,11 @@
 
 import { isAnswerProvider, providerLabels, type AnswerProvider } from "@/lib/answer-provider"
 import React, { useState, useEffect, useCallback } from "react"
-import {
-  Search,
-  RefreshCw,
-  Clock,
-  CheckCircle2,
-  XCircle,
-  ShieldAlert,
-  HelpCircle,
-  ChevronLeft,
-  ChevronRight,
-  Copy,
-  Check,
-  X,
-  FileText,
-  Activity,
-  Database,
-  User,
-  Zap,
-  Info,
-} from "lucide-react"
+import { Search, RefreshCw, ChevronLeft, ChevronRight, Copy, Check, X, Info } from "lucide-react"
+import { Stats, StatusPill, type StatusTone } from "@/components/ui/aura-primitives"
+import { Button } from "@/components/ui/button"
+import { inputClass } from "@/components/ui/fields"
+import { humanize } from "@/lib/labels"
 import { Dialog } from "@/components/ui/dialog"
 import { CardsSkeleton, RowsSkeleton } from "@/components/ui/skeleton"
 import { formatCount, formatMoment } from "@/lib/format"
@@ -37,15 +22,15 @@ function ProviderTrace({ item, detail = false }: { item: QueryTraceItem; detail?
   const answer = diagnostics?.answer_provider
   return (
     <div className="mt-1 text-xs text-muted-foreground">
-      {diagnostics?.cache_hit ? "Cached" : names.length ? `APIs · ${names.join(" + ")}` : "No API calls recorded"}
+      {diagnostics?.cache_hit ? "Cached" : names.length ? `Tried ${names.join(" + ")}` : "No model was called"}
       {isAnswerProvider(answer) && item.status === "passed" && (
-        <span className="ml-2 font-medium text-foreground">Answer · {providerLabels[answer]}</span>
+        <span className="ml-2 font-medium text-foreground">Answered by {providerLabels[answer]}</span>
       )}
       {detail && attempts.length > 0 && (
         <ol className="mt-2 space-y-1 break-words">
           {attempts.map(({ provider, model, tier, outcome }, index) => (
             <li key={index}>
-              {index + 1}. {isAnswerProvider(provider) ? providerLabels[provider] : "Unknown"} · {model} · {tier} · {outcome.replaceAll("_", " ")}
+              {index + 1}. {isAnswerProvider(provider) ? providerLabels[provider] : "Unknown"} {model}, {tier}: {outcome.replaceAll("_", " ")}
             </li>
           ))}
         </ol>
@@ -107,20 +92,30 @@ export interface QueryStats {
 }
 
 const STAGE_LABELS: Record<string, string> = {
-  safety_guardrail: "Safety Guardrail",
-  wellness_guardrail: "Wellness Guardrail",
-  strict_guardrail: "Strict Guardrail",
+  safety_guardrail: "Safety check",
+  wellness_guardrail: "Wellness check",
+  strict_guardrail: "Strict check",
   planning: "Planning",
-  model_budget: "Model Budget",
-  guest_gate: "Guest Gate",
-  access_denied: "Access Control",
-  academic_scope_missing: "Academic Scope Missing",
-  retrieval_empty: "Retrieval Empty",
-  context_length_exceeded: "Context Limit Exceeded",
-  vllm_timeout: "vLLM Timeout",
-  generation_error: "Generation Error",
-  none: "None (Passed)",
+  model_budget: "Model budget",
+  guest_gate: "Guest limit",
+  access_denied: "No access",
+  academic_scope_missing: "Year or branch missing",
+  retrieval_empty: "Nothing found",
+  context_length_exceeded: "Too long for the model",
+  vllm_timeout: "Model timed out",
+  generation_error: "Writing the answer failed",
+  none: "None",
 }
+
+const TIMINGS = [
+  { key: "latency_guardrail_ms", label: "Safety check", color: "bg-chart-3" },
+  { key: "latency_retrieval_ms", label: "Search", color: "bg-chart-1" },
+  { key: "latency_generation_ms", label: "Writing", color: "bg-chart-2" },
+] as const
+
+const STATUS_TONES: Record<string, StatusTone> = { passed: "success", failed: "error", flagged: "warning" }
+
+const seconds = (ms: number) => (ms < 1000 ? `${Math.round(ms)} ms` : `${(ms / 1000).toFixed(1)} s`)
 
 export function QueryTraceDashboard() {
   // Filters & Pagination state
@@ -236,216 +231,124 @@ export function QueryTraceDashboard() {
             : "Query statistics are unavailable. Refresh to try again."}
         </p>
       ) : (
-      <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
-        {/* Total Volume */}
-        <div className="min-w-0 rounded-2xl border border-border bg-card p-3 shadow-xs sm:p-5">
-          <div className="flex items-center justify-between">
-            <span className="text-[11px] font-semibold uppercase tracking-wide text-aura-slate">Total Queries</span>
-            <div className="hidden size-8 shrink-0 items-center justify-center rounded-xl sm:flex bg-blue-50 text-aura-cobalt">
-              <Activity className="size-4" />
-            </div>
-          </div>
-          <div className="mt-3 flex flex-wrap items-baseline gap-x-2 gap-y-1">
-            <span className="text-2xl font-bold text-foreground font-mono">
-              {statsLoading ? "—" : formatCount(stats?.total_queries ?? 0)}
-            </span>
-            <span className="text-xs text-aura-slate">last {hours}h</span>
-          </div>
-          <div className="mt-2 text-[11px] text-aura-slate flex gap-2">
-            <span>Avg latency: <strong className="text-aura-navy-soft">{stats?.avg_latency_ms ?? 0}ms</strong></span>
-          </div>
-        </div>
-
-        {/* Pass Rate */}
-        <div className="min-w-0 rounded-2xl border border-border bg-card p-3 shadow-xs sm:p-5">
-          <div className="flex items-center justify-between">
-            <span className="text-[11px] font-semibold uppercase tracking-wide text-aura-slate">Pass Rate</span>
-            <div className="hidden size-8 shrink-0 items-center justify-center rounded-xl sm:flex bg-emerald-50 text-emerald-700">
-              <CheckCircle2 className="size-4" />
-            </div>
-          </div>
-          <div className="mt-3 flex flex-wrap items-baseline gap-x-2 gap-y-1">
-            <span
-              className={`text-2xl font-bold font-mono ${
-                (stats?.pass_rate ?? 0) >= 90
-                  ? "text-emerald-700"
-                  : (stats?.pass_rate ?? 0) >= 75
-                  ? "text-amber-700"
-                  : "text-destructive"
-              }`}
-            >
-              {stats.pass_rate == null ? "—" : `${stats.pass_rate}%`}
-            </span>
-            <span className="text-xs text-aura-slate">
-              {stats?.passed_count ?? 0} succeeded
-            </span>
-          </div>
-          <div className="mt-2 text-[11px] text-aura-slate">
-            <span>Target SLA: &gt; 95%</span>
-          </div>
-        </div>
-
-        {/* Failed Queries */}
-        <div className="min-w-0 rounded-2xl border border-border bg-card p-3 shadow-xs sm:p-5">
-          <div className="flex items-center justify-between">
-            <span className="text-[11px] font-semibold uppercase tracking-wide text-aura-slate">Failed Queries</span>
-            <div className="hidden size-8 shrink-0 items-center justify-center rounded-xl sm:flex bg-red-50 text-destructive">
-              <XCircle className="size-4" />
-            </div>
-          </div>
-          <div className="mt-3 flex flex-wrap items-baseline gap-x-2 gap-y-1">
-            <span
-              className={`text-2xl font-bold font-mono ${
-                (stats?.failed_count ?? 0) > 0 ? "text-destructive" : "text-foreground"
-              }`}
-            >
-              {statsLoading ? "—" : formatCount(stats?.failed_count ?? 0)}
-            </span>
-            <span className="text-xs text-aura-slate">
-              +{stats?.flagged_count ?? 0} flagged
-            </span>
-          </div>
-          <div className="mt-2 text-[11px] text-aura-slate">
-            <span>{stats?.fallback_count ?? 0} fallback answers</span>
-          </div>
-        </div>
-
-        {/* Top Failure Cause */}
-        <div className="min-w-0 rounded-2xl border border-border bg-card p-3 shadow-xs sm:p-5">
-          <div className="flex items-center justify-between">
-            <span className="text-[11px] font-semibold uppercase tracking-wide text-aura-slate">Top Failure Cause</span>
-            <div className="hidden size-8 shrink-0 items-center justify-center rounded-xl sm:flex bg-amber-50 text-amber-700">
-              <ShieldAlert className="size-4" />
-            </div>
-          </div>
-          <div className="mt-3">
-            <span className="text-sm font-semibold text-foreground block break-words sm:text-base" title={stats?.top_failure_cause || "None"}>
-              {stats?.top_failure_cause
-                ? STAGE_LABELS[stats.top_failure_cause] || stats.top_failure_cause
-                : "None"}
-            </span>
-          </div>
-          <div className="mt-2 text-[11px] text-aura-slate">
-            {stats?.failure_breakdown && stats.failure_breakdown.length > 0 ? (
-              <span>
-                {stats.failure_breakdown[0].count} events ({stats.failure_breakdown[0].percentage}%)
-              </span>
-            ) : (
-              <span>Zero failures recorded</span>
-            )}
-          </div>
-        </div>
-      </div>
-
+        <Stats
+          items={[
+            {
+              label: "Questions",
+              value: formatCount(stats.total_queries),
+              note: `${seconds(stats.avg_latency_ms ?? 0)} on average`,
+            },
+            {
+              label: "Answered",
+              value: stats.pass_rate == null ? "—" : `${stats.pass_rate}%`,
+              note: `${formatCount(stats.passed_count ?? 0)} answers, goal is 95%`,
+              tone: (stats.pass_rate ?? 0) >= 90 ? "success" : (stats.pass_rate ?? 0) >= 75 ? "warning" : "error",
+            },
+            {
+              label: "Failed",
+              value: formatCount(stats.failed_count ?? 0),
+              note: `${stats.flagged_count ?? 0} flagged, ${stats.fallback_count ?? 0} fallback answers`,
+              tone: stats.failed_count > 0 ? "error" : undefined,
+            },
+            {
+              label: "Most common cause",
+              value: (
+                <span className="text-base leading-snug tracking-normal">
+                  {stats.top_failure_cause ? STAGE_LABELS[stats.top_failure_cause] || humanize(stats.top_failure_cause) : "None"}
+                </span>
+              ),
+              note: stats.failure_breakdown?.[0]
+                ? `${stats.failure_breakdown[0].count} times, ${stats.failure_breakdown[0].percentage}% of failures`
+                : "Nothing failed",
+            },
+          ]}
+        />
       )}
-      {/* ── 2. Filter Bar ─────────────────────────────────────────────────── */}
-      <div className="rounded-2xl border border-border bg-card p-4 shadow-sm backdrop-blur-sm">
-        <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-          {/* Search Bar */}
-          <div className="relative min-w-0 flex-1">
-            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 size-4 text-aura-slate" />
-            <input
-              type="search"
-              aria-label="Search queries"
-              value={searchInput}
-              onChange={(e) => setSearchInput(e.target.value)}
-              placeholder="Search query text or user ERP ID..."
-              className="w-full rounded-xl border border-aura-border-strong bg-aura-surface-muted pl-10 pr-4 py-2 text-xs text-foreground placeholder:text-quiet outline-none transition-colors focus:border-aura-cobalt focus:ring-2 focus:ring-ring/20"
-            />
-          </div>
-
-          {/* Dropdown Filters */}
-          <div className="flex flex-wrap items-center gap-2.5">
-            {/* Status Filter */}
-            <div className="flex items-center gap-1.5">
-              <span className="text-[11px] text-aura-slate">Status:</span>
-              <select
-                aria-label="Query status"
-                value={statusFilter}
-                onChange={(e) => {
-                  setStatusFilter(e.target.value)
-                  setPage(1)
-                }}
-                className="rounded-lg border border-aura-border-strong bg-aura-surface-muted px-2.5 py-1.5 text-xs text-aura-navy-soft outline-none focus:border-aura-cobalt"
-              >
-                <option value="all">All Statuses</option>
-                <option value="passed">Passed</option>
-                <option value="failed">Failed</option>
-                <option value="flagged">Flagged</option>
-                <option value="fallback">Fallback</option>
-              </select>
-            </div>
-
-            {/* Failure Stage Filter */}
-            <div className="flex items-center gap-1.5">
-              <span className="text-[11px] text-aura-slate">Stage:</span>
-              <select
-                aria-label="Processing stage"
-                value={stageFilter}
-                onChange={(e) => {
-                  setStageFilter(e.target.value)
-                  setPage(1)
-                }}
-                className="rounded-lg border border-aura-border-strong bg-aura-surface-muted px-2.5 py-1.5 text-xs text-aura-navy-soft outline-none focus:border-aura-cobalt max-w-[160px] truncate"
-              >
-                <option value="all">All Stages</option>
-                {Object.entries(STAGE_LABELS).filter(([stage]) => stage !== "none").map(([stage, label]) => (
-                  <option key={stage} value={stage}>{label}</option>
-                ))}
-              </select>
-            </div>
-
-            {/* Time Window */}
-            <div className="flex items-center gap-1.5">
-              <Clock className="size-3.5 text-aura-slate" />
-              <select
-                aria-label="Query time range"
-                value={hours}
-                onChange={(e) => {
-                  setHours(Number(e.target.value))
-                  setPage(1)
-                }}
-                className="rounded-lg border border-aura-border-strong bg-aura-surface-muted px-2.5 py-1.5 text-xs text-aura-navy-soft outline-none focus:border-aura-cobalt"
-              >
-                <option value={1}>Last 1 Hour</option>
-                <option value={12}>Last 12 Hours</option>
-                <option value={24}>Last 24 Hours</option>
-                <option value={168}>Last 7 Days</option>
-                <option value={720}>Last 30 Days</option>
-              </select>
-            </div>
-
-            {/* Refresh Button */}
-            <button
-              onClick={() => {
-                fetchStats()
-                fetchTraces()
-              }}
-              disabled={loading || statsLoading}
-              title="Refresh telemetry"
-              className="flex items-center gap-1.5 rounded-lg border border-aura-border-strong bg-aura-surface-muted px-2.5 py-1.5 text-xs font-medium text-aura-navy-soft hover:bg-muted hover:text-foreground transition-colors disabled:opacity-50"
-            >
-              <RefreshCw className={`size-3.5 ${loading || statsLoading ? "animate-spin text-aura-cobalt" : ""}`} />
-              <span>Refresh</span>
-            </button>
-          </div>
+      <div className="flex flex-col gap-2 lg:flex-row lg:items-center">
+        <div className="relative min-w-0 flex-1">
+          <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-quiet" aria-hidden="true" />
+          <input
+            type="search"
+            aria-label="Search queries"
+            value={searchInput}
+            onChange={(e) => setSearchInput(e.target.value)}
+            placeholder="Search words or a person's ID"
+            className={`${inputClass} pl-9`}
+          />
+        </div>
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-[1fr_1fr_1fr_auto]">
+          <select
+            aria-label="Query status"
+            value={statusFilter}
+            onChange={(e) => {
+              setStatusFilter(e.target.value)
+              setPage(1)
+            }}
+            className={inputClass}
+          >
+            <option value="all">Any result</option>
+            <option value="passed">Passed</option>
+            <option value="failed">Failed</option>
+            <option value="flagged">Flagged</option>
+            <option value="fallback">Fallback</option>
+          </select>
+          <select
+            aria-label="Processing stage"
+            value={stageFilter}
+            onChange={(e) => {
+              setStageFilter(e.target.value)
+              setPage(1)
+            }}
+            className={inputClass}
+          >
+            <option value="all">Any cause</option>
+            {Object.entries(STAGE_LABELS).filter(([stage]) => stage !== "none").map(([stage, label]) => (
+              <option key={stage} value={stage}>{label}</option>
+            ))}
+          </select>
+          <select
+            aria-label="Query time range"
+            value={hours}
+            onChange={(e) => {
+              setHours(Number(e.target.value))
+              setPage(1)
+            }}
+            className={inputClass}
+          >
+            <option value={1}>Last hour</option>
+            <option value={12}>Last 12 hours</option>
+            <option value={24}>Last 24 hours</option>
+            <option value={168}>Last 7 days</option>
+            <option value={720}>Last 30 days</option>
+          </select>
+          <Button
+            variant="outline"
+            onClick={() => {
+              fetchStats()
+              fetchTraces()
+            }}
+            disabled={loading || statsLoading}
+          >
+            <RefreshCw className={loading || statsLoading ? "animate-spin" : ""} aria-hidden="true" />
+            Refresh
+          </Button>
         </div>
       </div>
 
       {/* ── 3. Query Trace Table ─────────────────────────────────────────── */}
-      <div className="rounded-2xl border border-border bg-card overflow-hidden shadow-sm backdrop-blur-sm">
+      <div className="overflow-hidden rounded-2xl border border-border bg-card">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs border-collapse max-md:block">
             <thead className="max-md:sr-only">
               <tr className="border-b border-border bg-muted text-aura-slate">
-                <th className="py-3 px-4 font-semibold uppercase tracking-wider text-[10px]">Time</th>
-                <th className="py-3 px-4 font-semibold uppercase tracking-wider text-[10px]">User / Role</th>
-                <th className="py-3 px-4 font-semibold uppercase tracking-wider text-[10px]">Query</th>
-                <th className="py-3 px-4 font-semibold uppercase tracking-wider text-[10px]">Status</th>
-                <th className="py-3 px-4 font-semibold uppercase tracking-wider text-[10px]">Failure Stage</th>
-                <th className="py-3 px-4 font-semibold uppercase tracking-wider text-[10px]">Sources</th>
-                <th className="py-3 px-4 font-semibold uppercase tracking-wider text-[10px]">Latency</th>
-                <th className="py-3 px-4 font-semibold uppercase tracking-wider text-[10px] text-right">Action</th>
+                <th className="px-4 py-3 font-medium">Time</th>
+                <th className="px-4 py-3 font-medium">Person</th>
+                <th className="px-4 py-3 font-medium">Question</th>
+                <th className="px-4 py-3 font-medium">Result</th>
+                <th className="px-4 py-3 font-medium">Cause</th>
+                <th className="px-4 py-3 font-medium">Sources</th>
+                <th className="px-4 py-3 font-medium">Took</th>
+                <th className="px-4 py-3"><span className="sr-only">Details</span></th>
               </tr>
             </thead>
             <tbody className="divide-y divide-subtle-line/60 max-md:block">
@@ -459,13 +362,12 @@ export function QueryTraceDashboard() {
                 <tr>
                   <td colSpan={8} className="py-16 text-center text-aura-slate">
                     <Info className="size-5 mx-auto mb-2 text-aura-slate" />
-                    <p className="font-medium text-aura-navy-soft">No query traces found</p>
-                    <p className="text-[11px] text-aura-slate mt-0.5">Try adjusting the filter criteria or time window.</p>
+                    <p className="font-medium text-aura-navy-soft">No questions found</p>
+                    <p className="text-2xs text-aura-slate mt-0.5">Try other filters or a longer time.</p>
                   </td>
                 </tr>
               ) : (
                 items.map((item) => {
-                  const statusUpper = (item.status || "").toLowerCase()
                   return (
                     <tr
                       key={item.id}
@@ -473,98 +375,62 @@ export function QueryTraceDashboard() {
                       onClick={() => setSelectedTrace(item)}
                     >
                       {/* Timestamp */}
-                      <td className="py-3 px-4 text-aura-slate whitespace-nowrap font-mono text-[11px] max-md:order-2 max-md:text-right">
+                      <td className="py-3 px-4 text-aura-slate whitespace-nowrap tabular-nums max-md:order-2 max-md:text-right">
                         {formatMoment(item.created_at)}
                       </td>
 
                       {/* User / Role */}
                       <td className="py-3 px-4 whitespace-nowrap">
-                        <div className="flex items-center gap-1.5">
-                          <span
-                            className={`px-2 py-0.5 rounded-full text-[10px] font-medium uppercase tracking-wider ${
-                              item.user_role === "student"
-                                ? "bg-blue-50 text-aura-cobalt border border-blue-200"
-                                : item.user_role === "faculty"
-                                ? "bg-indigo-50 text-indigo-700 border border-indigo-200"
-                                : item.user_role === "admin"
-                                ? "bg-red-50 text-destructive border border-red-200"
-                                : "bg-neutral-500/10 text-aura-slate border border-neutral-500/20"
-                            }`}
-                          >
-                            {item.user_role || "Guest"}
-                          </span>
-                          {item.erp_id && (
-                            <span className="text-[11px] font-mono text-aura-navy-soft">
-                              {item.erp_id}
-                            </span>
-                          )}
-                        </div>
+                        <span className="font-medium text-foreground">{humanize(item.user_role || "guest")}</span>
+                        {item.erp_id && <span className="ml-1.5 text-quiet">{item.erp_id}</span>}
                       </td>
 
                       {/* Query Text */}
                       <td className="py-3 px-4 max-w-xs md:max-w-md max-md:order-3 max-md:col-span-2 max-md:max-w-none">
-                        <p className="text-aura-navy-soft md:truncate max-md:line-clamp-2 max-md:break-words max-md:text-sm font-medium group-hover:text-foreground" title={item.query_text}>
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation()
+                            setSelectedTrace(item)
+                          }}
+                          title={item.query_text}
+                          className="block max-w-full text-left text-aura-navy-soft md:truncate max-md:line-clamp-2 max-md:break-words max-md:text-sm font-medium group-hover:text-foreground"
+                        >
                           {item.query_text}
-                        </p>
+                        </button>
                         <ProviderTrace item={item} />
                         {item.is_personal_data && (
-                          <span className="inline-block mt-0.5 text-[9px] font-semibold text-indigo-700 bg-indigo-50 px-1.5 py-0.2 rounded border border-indigo-200">
-                            Personal Scope
-                          </span>
+                          <StatusPill tone="blue" className="mt-1">Personal data</StatusPill>
                         )}
                       </td>
 
                       {/* Status */}
                       <td className="max-md:order-4 py-3 px-4 whitespace-nowrap">
-                        {statusUpper === "passed" && (
-                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                            <CheckCircle2 className="size-3" />
-                            Passed
-                          </span>
-                        )}
-                        {statusUpper === "failed" && (
-                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-red-50 text-destructive border border-red-200">
-                            <XCircle className="size-3" />
-                            Failed
-                          </span>
-                        )}
-                        {statusUpper === "flagged" && (
-                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-amber-50 text-amber-700 border border-amber-200">
-                            <ShieldAlert className="size-3" />
-                            Flagged
-                          </span>
-                        )}
-                        {statusUpper === "fallback" && (
-                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-neutral-500/10 text-aura-slate border border-neutral-500/20">
-                            <HelpCircle className="size-3" />
-                            Fallback
-                          </span>
-                        )}
+                        <StatusPill tone={STATUS_TONES[item.status?.toLowerCase()] ?? "neutral"}>{humanize(item.status || "unknown")}</StatusPill>
                       </td>
 
                       {/* Failure Stage */}
                       <td className="max-md:order-5 max-md:text-right py-3 px-4 whitespace-nowrap">
                         {item.failure_stage && item.failure_stage !== "none" ? (
                           <div className="flex flex-col">
-                            <span className="text-[11px] font-medium text-destructive">
-                              {STAGE_LABELS[item.failure_stage] || item.failure_stage}
+                            <span className="font-medium text-destructive">
+                              {STAGE_LABELS[item.failure_stage] || humanize(item.failure_stage)}
                             </span>
                             {item.failure_reason && (
-                              <span className="text-[10px] text-aura-slate truncate max-w-[140px]" title={item.failure_reason}>
-                                {item.failure_reason}
+                              <span className="text-2xs text-aura-slate truncate max-w-[140px]" title={item.failure_reason}>
+                                {humanize(item.failure_reason)}
                               </span>
                             )}
                           </div>
                         ) : (
-                          <span className="text-[11px] text-aura-slate">—</span>
+                          <span className="text-2xs text-aura-slate">—</span>
                         )}
                       </td>
 
                       {/* Sources */}
-                      <td className="max-md:order-6 py-3 px-4 whitespace-nowrap font-mono text-[11px]">
+                      <td className="max-md:order-6 py-3 px-4 whitespace-nowrap tabular-nums">
                         {item.sources_count > 0 ? (
-                          <span className="inline-flex items-center gap-1 text-aura-navy-soft">
-                            <FileText className="size-3 text-aura-cobalt" />
+                          <span className="text-aura-navy-soft">
                             {item.sources_count} {item.sources_count === 1 ? "source" : "sources"}
                           </span>
                         ) : (
@@ -573,7 +439,7 @@ export function QueryTraceDashboard() {
                       </td>
 
                       {/* Latency */}
-                      <td className="max-md:order-7 max-md:text-right py-3 px-4 whitespace-nowrap font-mono text-[11px]">
+                      <td className="max-md:order-7 max-md:text-right py-3 px-4 whitespace-nowrap tabular-nums">
                         {item.latency_total_ms != null ? (
                           <span
                             className={
@@ -584,7 +450,7 @@ export function QueryTraceDashboard() {
                                 : "text-aura-navy-soft"
                             }
                           >
-                            {item.latency_total_ms}ms
+                            {seconds(item.latency_total_ms)}
                           </span>
                         ) : (
                           <span className="text-aura-slate">—</span>
@@ -592,16 +458,16 @@ export function QueryTraceDashboard() {
                       </td>
 
                       {/* Action */}
-                      <td className="max-md:order-8 max-md:col-span-2 py-3 px-4 text-right whitespace-nowrap">
-                        <button
+                      <td className="whitespace-nowrap px-4 py-3 text-right max-md:hidden">
+                        <Button variant="outline" size="sm"
                           onClick={(e) => {
                             e.stopPropagation()
                             setSelectedTrace(item)
                           }}
-                          className="max-md:w-full max-md:min-h-9 px-2.5 py-1 rounded-lg bg-aura-surface-muted border border-aura-border-strong text-[11px] font-medium text-aura-navy-soft hover:text-foreground hover:bg-muted transition-colors"
+
                         >
-                          Inspect
-                        </button>
+                          Details
+                        </Button>
                       </td>
                     </tr>
                   )
@@ -613,8 +479,8 @@ export function QueryTraceDashboard() {
 
         {/* ── Pagination Controls ────────────────────────────────────────── */}
         <div className="flex flex-col sm:flex-row items-center justify-between gap-3 border-t border-border px-4 py-3 bg-aura-surface-subtle">
-          <div className="text-[11px] text-aura-slate font-sans">
-            Showing{" "}
+          <div className="text-xs text-aura-slate">
+            {" "}
             <span className="font-semibold text-aura-navy-soft">
               {totalItems === 0 ? 0 : (page - 1) * pageSize + 1}
             </span>{" "}
@@ -622,10 +488,10 @@ export function QueryTraceDashboard() {
             <span className="font-semibold text-aura-navy-soft">
               {Math.min(page * pageSize, totalItems)}
             </span>{" "}
-            of <span className="font-semibold text-aura-navy-soft">{totalItems}</span> traces
+            of <span className="font-semibold text-aura-navy-soft">{totalItems}</span> questions
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center justify-center gap-2">
             <select
               aria-label="Queries per page"
               value={pageSize}
@@ -633,35 +499,35 @@ export function QueryTraceDashboard() {
                 setPageSize(Number(e.target.value))
                 setPage(1)
               }}
-              className="rounded-lg border border-aura-border-strong bg-aura-surface-muted px-2 py-1 text-xs text-aura-navy-soft outline-none"
+              className={`${inputClass} w-auto shrink-0`}
             >
-              <option value={10}>10 / page</option>
-              <option value={20}>20 / page</option>
-              <option value={50}>50 / page</option>
-              <option value={100}>100 / page</option>
+              <option value={10}>10 per page</option>
+              <option value={20}>20 per page</option>
+              <option value={50}>50 per page</option>
+              <option value={100}>100 per page</option>
             </select>
 
-            <button
+            <Button variant="outline" size="sm"
               onClick={() => setPage((p) => Math.max(1, p - 1))}
               disabled={page <= 1 || loading}
-              className="flex items-center gap-1 rounded-lg border border-aura-border-strong bg-aura-surface-muted px-2.5 py-1 text-xs text-aura-navy-soft hover:bg-muted disabled:opacity-40 transition-opacity"
+
             >
               <ChevronLeft className="size-3.5" />
-              <span>Prev</span>
-            </button>
+              <span>Previous</span>
+            </Button>
 
-            <span className="text-xs text-aura-slate px-2 font-mono">
-              {page} / {totalPages}
+            <span className="whitespace-nowrap px-1 text-xs tabular-nums text-aura-slate">
+              {page} of {totalPages}
             </span>
 
-            <button
+            <Button variant="outline" size="sm"
               onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
               disabled={page >= totalPages || loading}
-              className="flex items-center gap-1 rounded-lg border border-aura-border-strong bg-aura-surface-muted px-2.5 py-1 text-xs text-aura-navy-soft hover:bg-muted disabled:opacity-40 transition-opacity"
+
             >
               <span>Next</span>
               <ChevronRight className="size-3.5" />
-            </button>
+            </Button>
           </div>
         </div>
       </div>
@@ -669,283 +535,145 @@ export function QueryTraceDashboard() {
       {/* ── 4. Slide-out Inspection Drawer ─────────────────────────────────── */}
       {selectedTrace && (
         <Dialog
-          label="Query Trace Details"
+          label="Question details"
           onClose={() => setSelectedTrace(null)}
-          className="my-0 ml-auto mr-0 h-dvh max-h-none w-full max-w-none border-l border-border shadow-2xl animate-in slide-in-from-right duration-200 md:max-w-2xl"
+          className="my-0 ml-auto mr-0 h-dvh max-h-none w-full max-w-none border-l border-border animate-in slide-in-from-right duration-200 md:max-w-2xl"
         >
           <div className="flex h-full flex-col bg-aura-canvas">
             {/* Header */}
             <div className="flex items-center justify-between p-5 border-b border-border bg-card">
               <div>
-                <div className="flex items-center gap-2">
-                  <h2 className="text-base font-bold text-foreground font-sans">Query Trace Details</h2>
-                  <span className="text-[10px] font-mono text-aura-slate bg-aura-surface-muted px-2 py-0.5 rounded border border-aura-border-strong">
-                    {selectedTrace.id.slice(0, 8)}
-                  </span>
-                </div>
-                <p className="text-xs text-aura-slate mt-0.5 font-mono">
-                  {formatMoment(selectedTrace.created_at)}
-                </p>
+                <h2 className="text-base font-semibold text-foreground">Question details</h2>
+                <p className="mt-0.5 text-xs text-aura-slate">{formatMoment(selectedTrace.created_at)}, ID {selectedTrace.id.slice(0, 8)}</p>
               </div>
-              <button
-                type="button"
+              <Button variant="ghost" size="icon"
                 aria-label="Close"
                 onClick={() => setSelectedTrace(null)}
-                className="p-1.5 rounded-lg text-aura-slate hover:text-foreground hover:bg-aura-surface-muted transition-colors"
+
               >
                 <X className="size-5" />
-              </button>
+              </Button>
             </div>
 
             {/* Scrollable Body */}
             <div className="flex-1 overflow-y-auto p-5 space-y-6">
-              {/* Outcome Banner */}
-              <div
-                className={`p-4 rounded-xl border flex flex-col gap-2 ${
-                  selectedTrace.status === "passed"
-                    ? "bg-emerald-50 border-emerald-200 text-emerald-700"
-                    : selectedTrace.status === "flagged"
-                    ? "bg-amber-50 border-amber-200 text-amber-800"
-                    : "bg-red-50 border-red-200 text-destructive"
-                }`}
-              >
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    {selectedTrace.status === "passed" ? (
-                      <CheckCircle2 className="size-4 text-emerald-700" />
-                    ) : selectedTrace.status === "flagged" ? (
-                      <ShieldAlert className="size-4 text-amber-700" />
-                    ) : (
-                      <XCircle className="size-4 text-destructive" />
-                    )}
-                    <span className="text-xs font-bold uppercase tracking-wider">
-                      Execution {selectedTrace.status}
-                    </span>
-                  </div>
-                  {selectedTrace.is_personal_data && (
-                    <span className="text-[10px] uppercase tracking-wider font-semibold bg-indigo-50 text-indigo-700 px-2 py-0.5 rounded border border-indigo-200">
-                      Personal Data
-                    </span>
-                  )}
+              <section className="space-y-3">
+                <div className="flex items-start justify-between gap-3">
+                  <p className="text-base font-medium text-foreground [overflow-wrap:anywhere]">{selectedTrace.query_text}</p>
+                  <Button variant="ghost" size="sm" onClick={() => handleCopyQuery(selectedTrace.query_text)}>
+                    {copiedQuery ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />}
+                    {copiedQuery ? "Copied" : "Copy"}
+                  </Button>
                 </div>
-
+                <div className="flex flex-wrap gap-1.5">
+                  <StatusPill tone={STATUS_TONES[selectedTrace.status?.toLowerCase()] ?? "neutral"}>
+                    {humanize(selectedTrace.status || "unknown")}
+                  </StatusPill>
+                  {selectedTrace.is_personal_data && <StatusPill tone="blue">Personal data</StatusPill>}
+                </div>
                 {selectedTrace.failure_stage && selectedTrace.failure_stage !== "none" && (
-                  <div className="mt-1 text-xs">
-                    <p className="font-semibold text-aura-navy-soft">
-                      Failure Stage:{" "}
-                      <span className="text-aura-cobalt">
-                        {STAGE_LABELS[selectedTrace.failure_stage] || selectedTrace.failure_stage}
-                      </span>
+                  <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm">
+                    <p className="font-semibold text-destructive">
+                      {STAGE_LABELS[selectedTrace.failure_stage] || humanize(selectedTrace.failure_stage)}
                     </p>
                     {selectedTrace.failure_reason && (
-                      <p className="text-[11px] text-aura-navy-soft mt-1 font-mono bg-muted p-2 rounded border border-subtle-line">
-                        {selectedTrace.failure_reason}
-                      </p>
+                      <p className="mt-1 text-aura-navy-soft [overflow-wrap:anywhere]">{selectedTrace.failure_reason}</p>
                     )}
                   </div>
                 )}
-              </div>
-
-              {/* Query & User Details */}
-              <div className="rounded-xl border border-border bg-card p-4 space-y-3">
-                <div className="flex items-center justify-between">
-                  <span className="text-[11px] font-semibold uppercase tracking-wider text-aura-slate font-sans">
-                    User Query
-                  </span>
-                  <button
-                    onClick={() => handleCopyQuery(selectedTrace.query_text)}
-                    className="flex items-center gap-1 text-[11px] text-aura-slate hover:text-foreground transition-colors"
-                  >
-                    {copiedQuery ? <Check className="size-3 text-emerald-700" /> : <Copy className="size-3" />}
-                    <span>{copiedQuery ? "Copied" : "Copy"}</span>
-                  </button>
-                </div>
-                <p className="text-sm font-medium text-foreground bg-muted p-3 rounded-lg border border-aura-border-strong">
-                  {selectedTrace.query_text}
-                </p>
-
+                <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm sm:grid-cols-4">
+                  {([
+                    ["Role", humanize(selectedTrace.user_role || "guest")],
+                    ["ID", selectedTrace.erp_id],
+                    ["Department", selectedTrace.user_dept],
+                    ["Type", selectedTrace.query_type && humanize(selectedTrace.query_type)],
+                  ] as const).filter(([, value]) => value).map(([name, value]) => (
+                    <div key={name} className="min-w-0">
+                      <dt className="text-xs text-quiet">{name}</dt>
+                      <dd className="font-medium text-foreground [overflow-wrap:anywhere]">{value}</dd>
+                    </div>
+                  ))}
+                </dl>
                 <ProviderTrace item={selectedTrace} detail />
-
-                {/* Identity Metadata Pills */}
-                <div className="flex flex-wrap gap-2 pt-1 text-[11px]">
-                  <div className="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-aura-surface-muted border border-aura-border-strong text-aura-navy-soft">
-                    <User className="size-3 text-aura-slate" />
-                    <span>Role: <strong className="text-foreground capitalize">{selectedTrace.user_role || "guest"}</strong></span>
-                  </div>
-                  {selectedTrace.erp_id && (
-                    <div className="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-aura-surface-muted border border-aura-border-strong text-aura-navy-soft font-mono">
-                      <span>ERP: <strong className="text-foreground">{selectedTrace.erp_id}</strong></span>
-                    </div>
-                  )}
-                  {selectedTrace.user_dept && (
-                    <div className="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-aura-surface-muted border border-aura-border-strong text-aura-navy-soft">
-                      <span>Dept: <strong className="text-foreground">{selectedTrace.user_dept}</strong></span>
-                    </div>
-                  )}
-                  {selectedTrace.query_type && (
-                    <div className="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-aura-surface-muted border border-aura-border-strong text-aura-navy-soft font-mono">
-                      <span>Type: <strong className="text-foreground">{selectedTrace.query_type}</strong></span>
-                    </div>
-                  )}
-                </div>
-              </div>
+              </section>
 
               {/* Latency Timing Waterfall */}
               <div className="rounded-xl border border-border bg-card p-4 space-y-3">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-1.5">
-                    <Zap className="size-4 text-aura-cobalt" />
-                    <span className="text-xs font-semibold uppercase tracking-wider text-aura-navy-soft">
-                      Timing Waterfall
-                    </span>
-                  </div>
-                  <span className="text-xs font-mono font-bold text-foreground">
-                    Total: {selectedTrace.latency_total_ms ?? 0}ms
-                  </span>
-                </div>
+                <h3 className="flex items-baseline justify-between text-sm font-semibold text-foreground">
+                  Time taken
+                  <span className="tabular-nums">{seconds(selectedTrace.latency_total_ms ?? 0)}</span>
+                </h3>
 
                 {/* Waterfall Visual Bar */}
                 {selectedTrace.latency_total_ms && selectedTrace.latency_total_ms > 0 ? (
-                  <div className="space-y-2">
-                    <div className="h-3 w-full rounded-full bg-aura-surface-muted flex overflow-hidden">
-                      {selectedTrace.latency_guardrail_ms != null && selectedTrace.latency_guardrail_ms > 0 && (
+                  <div className="space-y-3">
+                    <div aria-hidden="true" className="flex h-2.5 w-full gap-0.5 overflow-hidden rounded-full bg-muted">
+                      {TIMINGS.map(({ key, color }) => (
                         <div
-                          style={{
-                            width: `${Math.min(
-                              100,
-                              (selectedTrace.latency_guardrail_ms / selectedTrace.latency_total_ms) * 100
-                            )}%`,
-                          }}
-                          className="bg-indigo-500 h-full"
-                          title={`Guardrail: ${selectedTrace.latency_guardrail_ms}ms`}
+                          key={key}
+                          className={color}
+                          style={{ width: `${Math.min(100, ((selectedTrace[key] ?? 0) / (selectedTrace.latency_total_ms ?? 1)) * 100)}%` }}
                         />
-                      )}
-                      {selectedTrace.latency_retrieval_ms != null && selectedTrace.latency_retrieval_ms > 0 && (
-                        <div
-                          style={{
-                            width: `${Math.min(
-                              100,
-                              (selectedTrace.latency_retrieval_ms / selectedTrace.latency_total_ms) * 100
-                            )}%`,
-                          }}
-                          className="bg-amber-500 h-full"
-                          title={`Retrieval: ${selectedTrace.latency_retrieval_ms}ms`}
-                        />
-                      )}
-                      {selectedTrace.latency_generation_ms != null && selectedTrace.latency_generation_ms > 0 && (
-                        <div
-                          style={{
-                            width: `${Math.min(
-                              100,
-                              (selectedTrace.latency_generation_ms / selectedTrace.latency_total_ms) * 100
-                            )}%`,
-                          }}
-                          className="bg-emerald-500 h-full"
-                          title={`Generation: ${selectedTrace.latency_generation_ms}ms`}
-                        />
-                      )}
+                      ))}
                     </div>
-
-                    {/* Breakdown Numbers */}
-                    <div className="grid grid-cols-3 gap-2 pt-1 text-[10px]">
-                      <div className="p-2 rounded bg-muted border border-aura-border-strong/40">
-                        <div className="flex items-center gap-1 text-accent-foreground font-medium">
-                          <span className="size-2 rounded-full bg-indigo-500" />
-                          Guardrail
+                    <dl className="grid grid-cols-3 gap-2 text-sm">
+                      {TIMINGS.map(({ key, label, color }) => (
+                        <div key={key}>
+                          <dt className="flex items-center gap-1.5 text-xs text-aura-slate">
+                            <span aria-hidden="true" className={`size-2 rounded-full ${color}`} /> {label}
+                          </dt>
+                          <dd className="mt-0.5 font-semibold tabular-nums text-foreground">{seconds(selectedTrace[key] ?? 0)}</dd>
                         </div>
-                        <div className="text-xs font-mono font-bold text-aura-navy-soft mt-1">
-                          {selectedTrace.latency_guardrail_ms ?? 0}ms
-                        </div>
-                      </div>
-
-                      <div className="p-2 rounded bg-muted border border-aura-border-strong/40">
-                        <div className="flex items-center gap-1 text-amber-700 font-medium">
-                          <span className="size-2 rounded-full bg-amber-500" />
-                          Retrieval
-                        </div>
-                        <div className="text-xs font-mono font-bold text-aura-navy-soft mt-1">
-                          {selectedTrace.latency_retrieval_ms ?? 0}ms
-                        </div>
-                      </div>
-
-                      <div className="p-2 rounded bg-muted border border-aura-border-strong/40">
-                        <div className="flex items-center gap-1 text-emerald-700 font-medium">
-                          <span className="size-2 rounded-full bg-emerald-500" />
-                          Generation
-                        </div>
-                        <div className="text-xs font-mono font-bold text-aura-navy-soft mt-1">
-                          {selectedTrace.latency_generation_ms ?? 0}ms
-                        </div>
-                      </div>
-                    </div>
+                      ))}
+                    </dl>
                   </div>
                 ) : (
-                  <p className="text-[11px] text-aura-slate">Latency timing was not captured for this trace.</p>
+                  <p className="text-sm text-aura-slate">The time was not recorded.</p>
                 )}
               </div>
 
               {/* Answer Preview */}
               <div className="rounded-xl border border-border bg-card p-4 space-y-3">
-                <span className="text-[11px] font-semibold uppercase tracking-wider text-aura-slate font-sans block">
-                  Generated Answer / Response
-                </span>
+                <h3 className="text-sm font-semibold text-foreground">Answer</h3>
                 {selectedTrace.answer_preview ? (
-                  <div className="rounded-lg bg-muted p-4 border border-aura-border-strong/50 text-xs text-aura-navy-soft leading-relaxed max-h-64 overflow-y-auto">
+                  <div className="max-h-64 overflow-y-auto text-sm leading-relaxed text-aura-navy-soft">
                     <MarkdownContent content={selectedTrace.answer_preview} />
                   </div>
                 ) : (
-                  <p className="text-xs text-aura-slate italic">No answer generated.</p>
+                  <p className="text-sm text-aura-slate">There was no answer.</p>
                 )}
               </div>
 
               {/* Retrieved Sources */}
               <div className="rounded-xl border border-border bg-card p-4 space-y-3">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-1.5">
-                    <Database className="size-4 text-aura-cobalt" />
-                    <span className="text-xs font-semibold uppercase tracking-wider text-aura-navy-soft">
-                      Retrieved Knowledge Sources
-                    </span>
-                  </div>
-                  <span className="text-xs font-mono text-aura-slate">
-                    {selectedTrace.sources_count} found
-                  </span>
-                </div>
-
+                <h3 className="flex items-baseline justify-between text-sm font-semibold text-foreground">
+                  Sources <span className="font-normal tabular-nums text-quiet">{selectedTrace.sources_count}</span>
+                </h3>
                 {selectedTrace.sources_fetched && selectedTrace.sources_fetched.length > 0 ? (
-                  <div className="space-y-2">
+                  <ul className="divide-y divide-border">
                     {selectedTrace.sources_fetched.map((src, i) => (
-                      <div
-                        key={i}
-                        className="p-3 rounded-lg bg-muted border border-aura-border-strong text-xs space-y-1"
-                      >
-                        <div className="flex items-start justify-between gap-2">
-                          <span className="font-semibold text-aura-navy-soft break-all">
-                            {src.title || src.file || src.path || `Source #${i + 1}`}
+                      <li key={i} className="flex items-start justify-between gap-3 py-2.5 text-sm">
+                        <span className="min-w-0">
+                          <span className="block break-words font-medium text-foreground">
+                            {src.title || src.file || src.path || `Source ${i + 1}`}
                           </span>
-                          {src.score != null && (
-                            <span className="font-mono text-[10px] text-aura-cobalt bg-accent px-1.5 py-0.5 rounded border border-blue-200">
-                              Score: {Number(src.score).toFixed(3)}
-                            </span>
-                          )}
-                        </div>
-                        {src.file && src.file !== src.title && (
-                          <div className="text-[11px] font-mono text-aura-slate truncate">
-                            File: {src.file}
-                          </div>
+                          <span className="block break-words text-xs text-quiet">
+                            {src.file && src.file !== src.title ? src.file : ""}
+                            {src.start_line != null || src.end_line != null
+                              ? ` lines ${src.start_line ?? 1}–${src.end_line ?? "?"}`
+                              : ""}
+                          </span>
+                        </span>
+                        {src.score != null && (
+                          <span className="shrink-0 text-xs tabular-nums text-aura-slate" title="How well it matched, up to 1">
+                            {Number(src.score).toFixed(2)}
+                          </span>
                         )}
-                        {(src.start_line != null || src.end_line != null) && (
-                          <div className="text-[10px] font-mono text-aura-slate">
-                            Lines: {src.start_line ?? 1}–{src.end_line ?? "?"}
-                          </div>
-                        )}
-                      </div>
+                      </li>
                     ))}
-                  </div>
+                  </ul>
                 ) : (
-                  <div className="p-4 rounded-lg bg-aura-surface-subtle border border-aura-border-strong/30 text-center text-xs text-aura-slate">
-                    No knowledge sources retrieved for this turn.
-                  </div>
+                  <p className="text-sm text-aura-slate">No sources were used.</p>
                 )}
               </div>
             </div>

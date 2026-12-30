@@ -25,7 +25,7 @@ function stream(...events: object[]) {
 
 async function guest(page: Page) {
   await page.goto("/login")
-  await page.getByRole("button", { name: "Continue as Guest" }).click()
+  await page.getByRole("button", { name: "Continue as guest" }).click()
   await expect(page.getByText("3 messages left")).toBeVisible()
   return page.getByLabel("Message AURA")
 }

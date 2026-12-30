@@ -1,9 +1,11 @@
 "use client"
 
 import { useEffect, useState } from "react"
-import { Activity, AlertCircle, Clock } from "lucide-react"
 import { ComposedChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts"
 import { getErrorMessage, toastError } from "@/lib/toast"
+import { ErrorNotice, SectionHeading, Stats } from "@/components/ui/aura-primitives"
+import { inputClass } from "@/components/ui/fields"
+import { humanize } from "@/lib/labels"
 import { CardsSkeleton } from "@/components/ui/skeleton"
 import { RouteLatencyTable } from "@/components/features/dashboard/RouteLatencyTable"
 
@@ -93,35 +95,28 @@ export function SystemLatencyPanel() {
   }, [latencyHours])
 
   return (
-    <div className="rounded-2xl border border-border bg-card p-5 shadow-[0_1px_3px_rgba(23,37,84,0.04)]">
-      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-        <h2 className="flex items-center gap-2 text-base font-bold text-aura-navy">
-          <Activity className="size-5 text-aura-cobalt" />
-          System Latency Metrics
-        </h2>
-        <div className="flex items-center gap-2">
-          <Clock className="size-4 text-quiet" />
+    <div className="rounded-2xl border border-border bg-card p-5">
+      <SectionHeading
+        title="How long an answer takes"
+        subtitle={latencyStats?.total_requests ? `Based on ${latencyStats.total_requests} questions` : undefined}
+        className="mb-5"
+        action={
           <select
             aria-label="Latency time range"
             value={latencyHours}
             onChange={(e) => setLatencyHours(Number(e.target.value))}
-            className="rounded-xl border border-border bg-aura-surface-subtle px-3 py-1.5 text-xs font-medium text-aura-navy-soft outline-none focus:border-aura-cobalt"
+            className={inputClass}
           >
-            <option value={1}>Last 1 Hour</option>
-            <option value={12}>Last 12 Hours</option>
-            <option value={24}>Last 24 Hours</option>
-            <option value={168}>Last 7 Days</option>
-            <option value={720}>Last 30 Days</option>
+            <option value={1}>Last hour</option>
+            <option value={12}>Last 12 hours</option>
+            <option value={24}>Last 24 hours</option>
+            <option value={168}>Last 7 days</option>
+            <option value={720}>Last 30 days</option>
           </select>
-        </div>
-      </div>
+        }
+      />
 
-      {latencyError && (
-        <div className="mb-4 flex items-center gap-2 rounded-xl border border-red-200 bg-red-50 p-3 text-xs text-destructive">
-          <AlertCircle className="size-4 shrink-0" />
-          <span>{latencyError}</span>
-        </div>
-      )}
+      {latencyError && <ErrorNotice className="mb-4">{latencyError}</ErrorNotice>}
 
       {latencyLoading ? (
         <CardsSkeleton
@@ -132,22 +127,13 @@ export function SystemLatencyPanel() {
         />
       ) : latencyStats && latencyStats.total_requests > 0 ? (
         <div className="space-y-6">
-          <div className="grid grid-cols-2 gap-3.5 md:grid-cols-4">
-            {latencyStats.segments.map((seg) => (
-              <div key={seg.name} className="rounded-xl border border-border bg-aura-surface-subtle p-4">
-                <div className="mb-1 text-xs font-medium capitalize text-quiet">{seg.name} Latency</div>
-                <div className="flex flex-wrap items-baseline gap-x-2">
-                  <span className="text-xl font-bold text-aura-navy">{seg.median.toFixed(2)}s</span>
-                  <span className="text-[10px] font-medium text-quiet">median</span>
-                </div>
-                <div className="mt-2 flex flex-wrap justify-between gap-x-2 text-[11px] text-quiet">
-                  {seg.p95 !== undefined && <span className="font-semibold text-aura-navy">p95: {seg.p95.toFixed(2)}s</span>}
-                  <span>Max: {seg.max.toFixed(2)}s</span>
-                  <span>Mean: {seg.mean.toFixed(2)}s</span>
-                </div>
-              </div>
-            ))}
-          </div>
+          <Stats
+            items={latencyStats.segments.map((seg) => ({
+              label: humanize(seg.name),
+              value: `${seg.median.toFixed(2)} s`,
+              note: `${seg.p95 !== undefined ? `95% within ${seg.p95.toFixed(1)} s, ` : ""}slowest ${seg.max.toFixed(1)} s`,
+            }))}
+          />
 
           <div className="h-[360px] w-full pt-2">
             <ResponsiveContainer width="100%" height="100%">
@@ -169,7 +155,7 @@ export function SystemLatencyPanel() {
                       return (
                         <div className="space-y-1 rounded-xl border border-border bg-card p-3 text-xs shadow-lg">
                           <div className="mb-2 border-b border-subtle-line pb-1 font-bold capitalize text-aura-navy">
-                            {data.name} Phase
+                            {data.name}
                           </div>
                           <div className="flex justify-between gap-4"><span className="text-quiet">Max:</span> <span className="font-mono font-semibold text-destructive">{data.max.toFixed(3)}s</span></div>
                           {data.p95 !== undefined && <div className="flex justify-between gap-4"><span className="text-quiet">p95:</span> <span className="font-mono text-aura-navy">{data.p95.toFixed(3)}s</span></div>}
@@ -195,14 +181,9 @@ export function SystemLatencyPanel() {
               </ComposedChart>
             </ResponsiveContainer>
           </div>
-          <div className="text-center text-xs text-quiet">
-            Based on {latencyStats.total_requests} requests
-          </div>
         </div>
       ) : (
-        <div className="rounded-xl border border-dashed border-input bg-aura-surface-subtle py-10 text-center">
-          <p className="text-xs text-quiet">No latency data available for the selected time range.</p>
-        </div>
+        <p className="rounded-xl bg-muted px-4 py-8 text-center text-sm text-aura-slate">No questions in this time.</p>
       )}
 
       <RouteLatencyTable />

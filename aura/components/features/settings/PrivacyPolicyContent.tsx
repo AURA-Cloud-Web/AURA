@@ -1,14 +1,12 @@
-import { Calendar, Lock } from "lucide-react"
-
 /** The same AURA policy text appears on the public policy route and in Settings. */
 export function PrivacyPolicyContent() {
   return (
-    <>
-      <section className="space-y-3 rounded-2xl border border-border bg-card p-6 shadow-xs">
-        <h2 className="text-lg font-bold text-foreground">
+    <div className="space-y-10">
+      <section className="space-y-3">
+        <h2 className="text-lg font-semibold tracking-tight text-foreground">
           1. Information We Collect
         </h2>
-        <ul className="list-disc space-y-2 pl-5 text-sm leading-relaxed text-aura-navy-soft">
+        <ul className="list-disc space-y-2 pl-5 text-base leading-relaxed text-aura-navy-soft">
           <li>
             <strong className="text-foreground">Institutional Sign-In Data:</strong>{" "}
             When you sign in with Google Workspace (<code className="rounded bg-aura-surface-muted px-1.5 py-0.5 text-aura-cobalt-hover">@dau.ac.in</code>),
@@ -50,17 +48,16 @@ export function PrivacyPolicyContent() {
         </ul>
       </section>
 
-      <section className="space-y-3 rounded-2xl border border-border bg-card p-6 shadow-xs">
-        <h2 className="flex items-center gap-2 text-lg font-bold text-foreground">
-          <Calendar className="size-5 text-aura-cobalt" />
+      <section className="space-y-3">
+        <h2 className="text-lg font-semibold tracking-tight text-foreground">
           2. Google Calendar Data &amp; Limited Use Disclosure
         </h2>
-        <p className="text-sm leading-relaxed text-aura-navy-soft">
+        <p className="text-base leading-relaxed text-aura-navy-soft">
           Connecting Google Calendar is optional and starts when you choose to connect
           your account in Settings or from a calendar prompt in chat. Depending on your
           role and choice, AURA requests:
         </p>
-        <ul className="list-disc space-y-2 pl-5 text-sm leading-relaxed text-aura-navy-soft">
+        <ul className="list-disc space-y-2 pl-5 text-base leading-relaxed text-aura-navy-soft">
           <li>
             <code className="rounded bg-aura-surface-muted px-1.5 py-0.5 text-aura-cobalt-hover">calendar.readonly</code>: Used to read
             calendar availability so AURA can avoid scheduling conflicts when proposing
@@ -80,7 +77,7 @@ export function PrivacyPolicyContent() {
             never exposes private event titles, descriptions, or locations to other users.
           </li>
         </ul>
-        <div className="rounded-xl border border-blue-200 bg-aura-surface-subtle p-4 text-xs leading-relaxed text-aura-navy-soft">
+        <div className="rounded-xl bg-muted p-4 text-sm leading-relaxed text-aura-navy-soft">
           <strong className="text-aura-cobalt-hover">Google API Services User Data Policy:</strong>{" "}
           AURA&apos;s use and transfer to any other app of information received from Google
           APIs will adhere to the{" "}
@@ -98,12 +95,11 @@ export function PrivacyPolicyContent() {
         </div>
       </section>
 
-      <section className="space-y-3 rounded-2xl border border-border bg-card p-6 shadow-xs">
-        <h2 className="flex items-center gap-2 text-lg font-bold text-foreground">
-          <Lock className="size-5 text-aura-cobalt" />
+      <section className="space-y-3">
+        <h2 className="text-lg font-semibold tracking-tight text-foreground">
           3. Data Storage, Security &amp; Retention
         </h2>
-        <ul className="list-disc space-y-2 pl-5 text-sm leading-relaxed text-aura-navy-soft">
+        <ul className="list-disc space-y-2 pl-5 text-base leading-relaxed text-aura-navy-soft">
           <li>
             All Google Calendar OAuth access and refresh tokens are encrypted at rest
             using authenticated symmetric encryption (Fernet) and stored in access-controlled
@@ -138,11 +134,11 @@ export function PrivacyPolicyContent() {
         </ul>
       </section>
 
-      <section className="space-y-3 rounded-2xl border border-border bg-card p-6 shadow-xs">
-        <h2 className="text-lg font-bold text-foreground">
+      <section className="space-y-3">
+        <h2 className="text-lg font-semibold tracking-tight text-foreground">
           4. Data Deletion &amp; Contact
         </h2>
-        <p className="text-sm leading-relaxed text-aura-navy-soft">
+        <p className="text-base leading-relaxed text-aura-navy-soft">
           You can delete your chat threads, clear saved API keys, or disconnect your
           Google Calendar directly inside AURA. For account data deletion requests or
           privacy questions, contact the AURA administration team at{" "}
@@ -155,6 +151,6 @@ export function PrivacyPolicyContent() {
           .
         </p>
       </section>
-    </>
+    </div>
   )
 }

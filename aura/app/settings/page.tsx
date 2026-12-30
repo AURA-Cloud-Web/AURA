@@ -1,22 +1,15 @@
 "use client"
 
 import Link from "next/link"
-import { useEffect, useMemo, useState } from "react"
-import { useSession } from "next-auth/react"
+import { useEffect, useMemo, useState, type ReactNode } from "react"
+import { signOut, useSession } from "next-auth/react"
 import { useRouter } from "next/navigation"
-import {
-  ArrowUpRight,
-  CalendarCheck2,
-  CheckCircle2,
-  KeyRound,
-  Loader2,
-  Lock,
-  ShieldCheck,
-  Sliders,
-  UserCheck,
-} from "lucide-react"
+import { humanize } from "@/lib/labels"
+import { CalendarCheck2, ChevronRight, KeyRound, Lock, LogOut, ShieldCheck, UserRound, type LucideIcon } from "lucide-react"
 import { WorkspaceShell } from "@/components/ui/workspace-shell"
-import { StatusPill, SurfaceCard } from "@/components/ui/aura-primitives"
+import { ErrorNotice, StatusPill } from "@/components/ui/aura-primitives"
+import { Button } from "@/components/ui/button"
+import { PageLoading } from "@/components/ui/page-loading"
 import type { LlmKeysState } from "@/lib/llm-keys-types"
 
 interface CalendarStatusSnapshot {
@@ -26,22 +19,27 @@ interface CalendarStatusSnapshot {
   scope?: string | null
 }
 
-function formatCompact(value: number): string {
-  if (!Number.isFinite(value) || value <= 0) return "0"
-  if (value >= 1_000_000) return `${(value / 1_000_000).toFixed(1)}M`
-  if (value >= 1_000) return `${(value / 1_000).toFixed(1)}K`
-  return value.toLocaleString("en-IN")
-}
-
-function formatScopeLabel(scope: string | null | undefined): string {
-  if (!scope) return "Not granted"
-  const parts = scope
-    .trim()
-    .split(/\s+/)
-    .map((token) => token.split("/").pop() || token)
-    .filter(Boolean)
-  if (parts.length === 0) return "Not granted"
-  return parts.join(", ")
+/** One place to go, with how it stands now. */
+function SettingsRow({ href, icon: Icon, title, detail, state }: {
+  href: string
+  icon: LucideIcon
+  title: string
+  detail: string
+  state?: ReactNode
+}) {
+  return (
+    <Link href={href} className="flex items-center gap-4 px-4 py-4 transition-colors first:rounded-t-2xl last:rounded-b-2xl hover:bg-muted focus-visible:-outline-offset-2 sm:px-5">
+      <Icon className="size-5 shrink-0 text-aura-cobalt" aria-hidden="true" />
+      <span className="flex min-w-0 flex-1 flex-col gap-x-4 gap-y-1 sm:flex-row sm:items-center sm:justify-between">
+        <span className="min-w-0">
+          <span className="block text-base font-semibold tracking-tight text-foreground">{title}</span>
+          <span className="block text-pretty text-sm text-aura-slate">{detail}</span>
+        </span>
+        {state ? <span className="shrink-0">{state}</span> : null}
+      </span>
+      <ChevronRight className="size-4 shrink-0 text-quiet" aria-hidden="true" />
+    </Link>
+  )
 }
 
 function getAlphabeticInitials(name: string | null | undefined): string | null {
@@ -120,27 +118,15 @@ export default function SettingsHubPage() {
   )
 
   if (status === "loading" || status === "unauthenticated" || isGuest) {
-    return (
-      <div className="flex h-[100dvh] items-center justify-center bg-aura-surface-subtle">
-        <Loader2 className="size-7 animate-spin text-aura-cobalt" />
-      </div>
-    )
+    return <PageLoading />
   }
 
   const quota = llmState?.quota
-  const quotaPct =
-    quota && quota.limit !== null && quota.limit > 0
-      ? Math.min(100, Math.round(((quota.remaining ?? 0) / quota.limit) * 100))
-      : 100
-  const groqCount =
-    llmState?.usage?.byProvider.groq.activeKeyCount ?? (llmState?.keys.groq.set ? 1 : 0)
-  const geminiCount =
-    llmState?.usage?.byProvider.gemini.activeKeyCount ?? (llmState?.keys.gemini.set ? 1 : 0)
-  const activeKeyTotal = groqCount + geminiCount
-  const todayTokens = llmState?.usage?.todayTokens ?? 0
+  const keyCount =
+    (llmState?.usage?.byProvider.groq.activeKeyCount ?? (llmState?.keys.groq.set ? 1 : 0)) +
+    (llmState?.usage?.byProvider.gemini.activeKeyCount ?? (llmState?.keys.gemini.set ? 1 : 0))
   const someMissing = !checking && (!llmState || (hasCalendarSettings && !calStatus))
   const unavailable = checking ? "Checking…" : "Unavailable"
-  const scopeLabel = calStatus ? formatScopeLabel(calStatus.scope) : unavailable
 
   return (
     <WorkspaceShell
@@ -148,265 +134,72 @@ export default function SettingsHubPage() {
       showAdminLink={session?.user?.isAdmin === true && session.user.role !== "admin"}
       activeHref="/settings"
       title="Settings"
-      subtitle="Account status, calendar sync, API keys, and privacy permissions."
-      badge="Overview"
+      subtitle="Your account, calendar and keys."
       showCalendarSettings={hasCalendarSettings}
-      contentClassName="max-w-6xl space-y-4"
+      contentClassName="max-w-3xl space-y-6"
     >
-      {/* Account Identity Banner */}
-      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-[#102f26] via-[#104537] to-[#115b44] dark:bg-none dark:bg-card px-5 py-4 text-white shadow-[0_8px_24px_-8px_rgba(16,47,38,0.2)] dark:shadow-[0_8px_24px_-8px_rgba(23,37,84,0.28)]">
-        <div className="relative flex flex-wrap items-center justify-between gap-4">
-          <div className="flex min-w-0 items-center gap-3.5">
-            <div className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-white/15 text-sm font-bold tracking-wide text-white ring-1 ring-white/25">
-              {initials ? initials : <UserCheck className="size-5 text-white" />}
-            </div>
-            <div className="min-w-0">
-              <div className="flex flex-wrap items-center gap-2">
-                <h2 className="truncate text-base font-semibold tracking-tight text-white">
-                  {session?.user?.name || "DAU Account"}
-                </h2>
-                <span className="inline-flex items-center rounded-md bg-white/15 px-2 py-0.5 text-[11px] font-medium capitalize text-info ring-1 ring-white/20">
-                  {role.replace(/_/g, " ")}
-                </span>
-                <span className="inline-flex items-center gap-1 rounded-md bg-emerald-400/20 px-2 py-0.5 text-[11px] font-medium text-emerald-200 dark:text-emerald-700 ring-1 ring-emerald-300/30">
-                  <CheckCircle2 className="size-3" />
-                  Verified
-                </span>
-              </div>
-              <p className="mt-0.5 truncate text-xs text-info/85">
-                {session?.user?.email}
-                {session?.user?.erpId ? ` · ERP ${session.user.erpId}` : ""}
-              </p>
-            </div>
-          </div>
-
-          <Link
-            href="/dashboard"
-            className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-card px-3.5 py-2 text-xs font-semibold text-aura-navy shadow-xs transition-colors hover:bg-accent"
-          >
-            <Sliders className="size-3.5 text-aura-cobalt" />
-            Open Dashboard
-          </Link>
-        </div>
-      </div>
-
-      {someMissing && (
-        <div role="alert" className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-200 bg-amber-50 px-4 py-2.5 text-xs text-amber-800">
-          Some of your account details could not be loaded.
-          <button
-            type="button"
-            onClick={() => {
-              setChecking(true)
-              setAttempt((n) => n + 1)
-            }}
-            className="font-semibold underline underline-offset-2"
-          >
-            Try again
-          </button>
-        </div>
-      )}
-
-      {/* Aligned 3-Column Bento Grid */}
-      <div
-        className={`grid grid-cols-1 gap-4 ${
-          hasCalendarSettings ? "md:grid-cols-2 xl:grid-cols-3" : "md:grid-cols-2"
-        }`}
-      >
-        {/* Card 1: Calendar & Scheduling */}
-        {hasCalendarSettings && (
-          <SurfaceCard
-            padding="md"
-            className="flex h-full flex-col justify-between gap-4 transition-colors hover:border-hover-line"
-          >
-            <div className="flex flex-1 flex-col gap-3">
-              <div className="flex items-center justify-between gap-2">
-                <span className="inline-flex size-9 items-center justify-center rounded-xl bg-accent text-aura-cobalt ring-1 ring-blue-200/80">
-                  <CalendarCheck2 className="size-4" />
-                </span>
-                <StatusPill tone={calStatus?.linked ? "success" : "neutral"}>
-                  {!calStatus ? unavailable : calStatus.linked ? "Connected" : "Not linked"}
-                </StatusPill>
-              </div>
-
-              <div>
-                <h3 className="text-sm font-semibold text-aura-navy">
-                  {isFaculty
-                    ? "Calendar, Office Hours & Booking Policy"
-                    : "Calendar, Preferences & Automation"}
-                </h3>
-                <p className="mt-1 min-h-[36px] text-xs leading-relaxed text-quiet">
-                  {isFaculty
-                    ? "Connect Google Calendar, manage office hours, and set booking rules."
-                    : "Sync your timetable, set preferred study windows, and choose automation level."}
-                </p>
-              </div>
-
-              <div className="mt-auto flex min-h-[78px] flex-col justify-center gap-2 rounded-xl border border-border bg-aura-surface-subtle px-3.5 py-2.5 text-xs">
-                <div className="flex items-center justify-between gap-3">
-                  <span className="shrink-0 text-quiet">Sync status</span>
-                  <span className="truncate font-semibold text-aura-navy">
-                    {!calStatus ? unavailable : calStatus.linked ? "Active" : "Not connected"}
-                  </span>
-                </div>
-                <div className="flex items-center justify-between gap-3">
-                  <span className="shrink-0 text-quiet">Scope</span>
-                  <span
-                    title={calStatus?.scope ?? undefined}
-                    className="min-w-0 truncate font-mono text-[11px] font-medium text-aura-cobalt-hover"
-                  >
-                    {scopeLabel}
-                  </span>
-                </div>
-              </div>
-            </div>
-
-            <Link
-              href="/settings/calendar"
-              className="group inline-flex h-10 items-center justify-between rounded-xl border border-border bg-card px-3.5 text-xs font-semibold text-aura-navy transition-colors hover:border-aura-cobalt hover:bg-accent hover:text-aura-cobalt-hover"
-            >
-              <span>Configure Calendar</span>
-              <ArrowUpRight className="size-4 text-aura-cobalt transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
-            </Link>
-          </SurfaceCard>
-        )}
-
-        {/* Card 2: API Keys & Daily Limit */}
-        <SurfaceCard
-          padding="md"
-          className="flex h-full flex-col justify-between gap-4 transition-colors hover:border-hover-line"
-        >
-          <div className="flex flex-1 flex-col gap-3">
-            <div className="flex items-center justify-between gap-2">
-              <span className="inline-flex size-9 items-center justify-center rounded-xl bg-accent text-aura-cobalt ring-1 ring-blue-200/80">
-                <KeyRound className="size-4" />
-              </span>
-              <StatusPill tone={activeKeyTotal > 0 ? "blue" : "neutral"}>
-                {!llmState ? unavailable : activeKeyTotal > 0
-                  ? `${activeKeyTotal} active ${activeKeyTotal === 1 ? "key" : "keys"}`
-                  : "Platform tier"}
-              </StatusPill>
-            </div>
-
-            <div>
-              <h3 className="text-sm font-semibold text-aura-navy">API Keys & Daily Limit</h3>
-              <p className="mt-1 min-h-[36px] text-xs leading-relaxed text-quiet">
-                Manage Groq and Gemini API keys, automatic failover, and token usage.
-              </p>
-            </div>
-
-            <div className="mt-auto flex min-h-[78px] flex-col justify-center gap-2 rounded-xl border border-border bg-aura-surface-subtle px-3.5 py-2.5 text-xs">
-              <div className="flex items-center justify-between gap-3">
-                <span className="shrink-0 text-quiet">Daily questions</span>
-                <span className="truncate font-semibold text-aura-navy">
-                  {quota
-                    ? quota.limit === null
-                      ? "Unlimited"
-                      : `${quota.remaining ?? 0} / ${quota.limit} left`
-                    : "—"}
-                </span>
-              </div>
-              {quota && quota.limit !== null && (
-                <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-200">
-                  <div
-                    className="h-full rounded-full bg-primary transition-all"
-                    style={{ width: `${quotaPct}%` }}
-                  />
-                </div>
-              )}
-              <div className="flex items-center justify-between gap-3">
-                <span className="shrink-0 text-quiet">Tokens today</span>
-                <span className="truncate font-semibold text-aura-navy">
-                  {llmState?.usage ? formatCompact(todayTokens) : unavailable}
-                </span>
-              </div>
-            </div>
-          </div>
-
-          <Link
-            href="/settings/api-keys"
-            className="group inline-flex h-10 items-center justify-between rounded-xl border border-border bg-card px-3.5 text-xs font-semibold text-aura-navy transition-colors hover:border-aura-cobalt hover:bg-accent hover:text-aura-cobalt-hover"
-          >
-            <span>Manage Keys & Usage</span>
-            <ArrowUpRight className="size-4 text-aura-cobalt transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
-          </Link>
-        </SurfaceCard>
-
-        {/* Card 3: Privacy & Data Sharing */}
-        <SurfaceCard
-          padding="md"
-          className="flex h-full flex-col justify-between gap-4 transition-colors hover:border-hover-line"
-        >
-          <div className="flex flex-1 flex-col gap-3">
-            <div className="flex items-center justify-between gap-2">
-              <span className="inline-flex size-9 items-center justify-center rounded-xl bg-accent text-aura-cobalt ring-1 ring-blue-200/80">
-                <ShieldCheck className="size-4" />
-              </span>
-              <StatusPill tone="success">Available</StatusPill>
-            </div>
-
-            <div>
-              <h3 className="text-sm font-semibold text-aura-navy">Privacy & Data Sharing</h3>
-              <p className="mt-1 min-h-[36px] text-xs leading-relaxed text-quiet">
-                Read how AURA handles account, chat, and calendar data.
-              </p>
-            </div>
-
-            <div className="mt-auto flex min-h-[78px] flex-col justify-center gap-2 rounded-xl border border-border bg-aura-surface-subtle px-3.5 py-2.5 text-xs">
-              <div className="flex items-center justify-between gap-3">
-                <span className="shrink-0 text-quiet">Key vault</span>
-                <span className="truncate font-semibold text-aura-navy">
-                  {llmState?.storageReady == null ? "Unknown" : !llmState.storageReady ? "Disabled" : "Fernet encrypted"}
-                </span>
-              </div>
-              <div className="flex items-center justify-between gap-3">
-                <span className="shrink-0 text-quiet">Privacy policy</span>
-                <span className="truncate font-semibold text-aura-navy">Available</span>
-              </div>
-            </div>
-          </div>
-
-          <Link
-            href="/settings/privacy"
-            className="group inline-flex h-10 items-center justify-between rounded-xl border border-border bg-card px-3.5 text-xs font-semibold text-aura-navy transition-colors hover:border-aura-cobalt hover:bg-accent hover:text-aura-cobalt-hover"
-          >
-            <span>Read Privacy Policy</span>
-            <ArrowUpRight className="size-4 text-aura-cobalt transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
-          </Link>
-        </SurfaceCard>
-      </div>
-
-      <Link
-        href="/settings/security"
-        className="group flex items-center justify-between gap-3 rounded-xl border border-border bg-card px-4 py-3 text-xs transition-colors hover:border-aura-cobalt hover:bg-accent"
-      >
-        <span className="flex min-w-0 items-center gap-2.5">
-          <Lock className="size-4 shrink-0 text-aura-cobalt" />
-          <span>
-            <span className="font-semibold text-aura-navy">Two-factor login</span>
-            <span className="text-quiet"> · Ask for a code from your phone when you sign in</span>
-          </span>
+      <section aria-label="Account" className="flex items-center gap-4">
+        <span aria-hidden="true" className="flex size-14 shrink-0 items-center justify-center rounded-full bg-avatar text-lg font-semibold text-white">
+          {initials ?? <UserRound className="size-6" />}
         </span>
-        <ArrowUpRight className="size-4 shrink-0 text-aura-cobalt transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
-      </Link>
-
-      {/* System Status Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card px-4 py-2.5 text-xs text-quiet">
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-          <span className="inline-flex items-center gap-1.5 font-medium text-aura-navy-soft">
-            <span className="size-2 rounded-full bg-emerald-600" />
-            Signed in
-          </span>
-          <span className="text-quiet" aria-hidden="true">
-            ·
-          </span>
-          <span>Vault: {llmState?.storageReady == null ? "Unknown" : !llmState.storageReady ? "Disabled" : "Encrypted"}</span>
-          <span className="text-quiet" aria-hidden="true">
-            ·
-          </span>
-          <span>Quota resets 5:30 AM IST</span>
+        <div className="min-w-0 flex-1">
+          <h2 className="truncate text-xl font-semibold tracking-tight text-foreground">{session?.user?.name || "DAU account"}</h2>
+          <p className="truncate text-sm text-aura-slate">{session?.user?.email}</p>
+          <p className="text-sm text-aura-slate">
+            {humanize(role)}
+            {session?.user?.erpId ? `, ID ${session.user.erpId}` : ""}
+          </p>
         </div>
-        <span className="text-[11px] font-medium text-quiet">DAU · AURA</span>
-      </div>
+      </section>
+
+      {someMissing ? (
+        <ErrorNotice
+          retryLabel="Try again"
+          onRetry={() => {
+            setChecking(true)
+            setAttempt((n) => n + 1)
+          }}
+        >
+          Some of your account details could not be loaded.
+        </ErrorNotice>
+      ) : null}
+
+      <nav aria-label="Settings" className="divide-y divide-border rounded-2xl border border-border bg-card">
+        {hasCalendarSettings ? (
+          <SettingsRow
+            href="/settings/calendar"
+            icon={CalendarCheck2}
+            title={isFaculty ? "Calendar and office hours" : "Calendar and study times"}
+            detail={isFaculty ? "Google Calendar, office hours and booking rules" : "Google Calendar, study times and how much AURA may do"}
+            state={
+              <StatusPill tone={calStatus?.linked ? "success" : "neutral"}>
+                {!calStatus ? unavailable : calStatus.linked ? "Connected" : "Not connected"}
+              </StatusPill>
+            }
+          />
+        ) : null}
+        <SettingsRow
+          href="/settings/api-keys"
+          icon={KeyRound}
+          title="API keys and limits"
+          detail={
+            !llmState ? "Your own Groq and Gemini keys"
+            : keyCount > 0 ? `${keyCount} of your own ${keyCount === 1 ? "keys is" : "keys are"} in use`
+            : "Add your own key to ask more questions a day"
+          }
+          state={
+            <StatusPill tone={quota && quota.limit !== null && quota.remaining === 0 ? "warning" : "neutral"}>
+              {!quota ? unavailable : quota.limit === null ? "No daily limit" : `${quota.remaining ?? 0} of ${quota.limit} questions left`}
+            </StatusPill>
+          }
+        />
+        <SettingsRow href="/settings/security" icon={Lock} title="Security" detail="Two-factor login and the devices you are signed in on" />
+        <SettingsRow href="/settings/privacy" icon={ShieldCheck} title="Privacy" detail="What AURA keeps about you, and how to delete it" />
+      </nav>
+
+      <Button variant="outline" onClick={() => void signOut({ callbackUrl: "/login" })}>
+        <LogOut aria-hidden="true" /> Sign out
+      </Button>
     </WorkspaceShell>
   )
 }

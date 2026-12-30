@@ -9,8 +9,9 @@ import {
   formatCompactNumber,
   type LlmProviderMeta,
 } from "@/components/features/settings/LlmProviderPanel"
+import { Button } from "@/components/ui/button"
 import { CardsSkeleton } from "@/components/ui/skeleton"
-import { SurfaceCard } from "@/components/ui/aura-primitives"
+import { ErrorNotice, Stats } from "@/components/ui/aura-primitives"
 import { PLATFORM_KEYS_API, useLlmKeys } from "@/hooks/use-llm-keys"
 import type { LlmProvider } from "@/lib/llm-keys-types"
 
@@ -20,16 +21,6 @@ const GROQ: LlmProviderMeta = {
   ...LLM_PROVIDER_META.find((meta) => meta.id === "groq")!,
   name: "Shared Groq keys",
   tagline: "Used for guests and anyone signed in without their own key. Keys are tried from top to bottom.",
-}
-
-function Stat({ label, value, detail }: { label: string; value: string; detail: string }) {
-  return (
-    <SurfaceCard padding="sm">
-      <p className="text-xs font-semibold text-quiet">{label}</p>
-      <p className="mt-1 text-xl font-bold tracking-tight text-aura-navy">{value}</p>
-      <p className="mt-1 text-[11px] leading-snug text-quiet">{detail}</p>
-    </SurfaceCard>
-  )
 }
 
 /** Admin view of the Groq keys shared by everyone who has not saved their own. */
@@ -46,22 +37,7 @@ export function PlatformKeysManager() {
 
   if (error || !data) {
     return (
-      <div
-        role="alert"
-        className="flex items-center justify-between gap-3 rounded-2xl border border-red-200 bg-red-50 px-5 py-4 text-sm text-destructive"
-      >
-        <span className="flex items-center gap-2.5">
-          <AlertCircle className="size-4 shrink-0" />
-          {error ?? "Could not load the shared keys."}
-        </span>
-        <button
-          type="button"
-          onClick={() => void refresh()}
-          className="rounded-lg border border-red-200 bg-card px-3 py-1.5 text-xs font-semibold text-destructive hover:bg-red-50"
-        >
-          Retry
-        </button>
-      </div>
+      <ErrorNotice onRetry={() => void refresh()}>{error ?? "Could not load the shared keys."}</ErrorNotice>
     )
   }
 
@@ -107,27 +83,27 @@ export function PlatformKeysManager() {
         </div>
       )}
 
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-        <Stat
-          label="Keys in use"
-          value={String(activeCount + serverKeys)}
-          detail={`${activeCount} added here, ${serverKeys} from the server environment (used last)`}
-        />
-        <Stat
-          label="Shared questions left today"
-          value={questions ? `${questions.remaining} of ${questions.limit}` : "Unavailable"}
-          detail={
-            questions
-              ? `${questions.perKey} per key, for everyone without their own key. Resets at 5:30 AM IST.`
-              : "The question counter could not be read."
-          }
-        />
-        <Stat
-          label="Tokens today"
-          value={formatCompactNumber(usage?.todayTokens ?? 0)}
-          detail={`${usage?.todayRequests ?? 0} requests on keys added here`}
-        />
-      </div>
+      <Stats
+        items={[
+          {
+            label: "Keys in use",
+            value: activeCount + serverKeys,
+            note: `${activeCount} added here, ${serverKeys} set on the server and used last`,
+          },
+          {
+            label: "Shared questions left today",
+            value: questions ? `${questions.remaining} of ${questions.limit}` : "Unavailable",
+            note: questions
+              ? `${questions.perKey} per key, for people without their own key. Starts again at 5:30 AM IST.`
+              : "The question counter could not be read.",
+          },
+          {
+            label: "Tokens today",
+            value: formatCompactNumber(usage?.todayTokens ?? 0),
+            note: `${usage?.todayRequests ?? 0} requests on keys added here`,
+          },
+        ]}
+      />
 
       <LlmProviderPanel
         meta={GROQ}
@@ -149,15 +125,14 @@ export function PlatformKeysManager() {
         feedback={feedback}
       />
 
-      <button
-        type="button"
+      <Button variant="outline" size="sm"
         onClick={() => void refresh()}
         disabled={isLoading}
-        className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-card px-3 py-1.5 text-xs font-semibold text-aura-navy-soft transition-colors hover:border-hover-line hover:bg-accent disabled:opacity-50"
+
       >
-        <RefreshCw className={`size-3.5 text-aura-cobalt ${isLoading ? "animate-spin" : ""}`} />
+        <RefreshCw className={`${isLoading ? "animate-spin" : ""}`} />
         Refresh
-      </button>
+      </Button>
     </div>
   )
 }

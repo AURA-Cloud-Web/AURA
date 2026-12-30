@@ -301,7 +301,7 @@ describe("faculty chat presentation", () => {
 
     render(<FacultyCalendarDashboard userName="User" onSelectPrompt={vi.fn()} />)
 
-    expect(screen.getByText("Faculty")).toBeInTheDocument()
+    expect(screen.getByText("Your classes, requests and office hours")).toBeInTheDocument()
     expect(screen.queryByText("Information & Communication Technology")).not.toBeInTheDocument()
   })
 })

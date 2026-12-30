@@ -1,7 +1,6 @@
 "use client"
 
 import { useCallback, useEffect, useState } from "react"
-import { ToggleRight } from "lucide-react"
 import { RowsSkeleton } from "@/components/ui/skeleton"
 import { toastError, toastSuccess } from "@/lib/toast"
 import { cn } from "@/lib/utils"
@@ -59,10 +58,8 @@ export function FeatureSwitches() {
 
   return (
     <section aria-labelledby="features-heading" className="rounded-2xl border border-border bg-card p-5">
-      <h2 id="features-heading" className="flex items-center gap-2 text-base font-bold text-aura-navy">
-        <ToggleRight className="size-5 text-aura-cobalt" /> Features
-      </h2>
-      <p className="mb-4 mt-1 text-xs text-aura-slate">
+      <h2 id="features-heading" className="text-base font-semibold tracking-tight text-foreground">Features</h2>
+      <p className="mb-4 mt-0.5 text-sm text-quiet">
         Switching one off applies to everybody within half a minute. People who use it are told it is paused.
       </p>
       {failed ? (
@@ -78,9 +75,9 @@ export function FeatureSwitches() {
             <li key={feature.name} className="flex items-center justify-between gap-4 p-4">
               <div className="min-w-0">
                 <p id={`feature-${feature.name}`} className="text-sm font-semibold text-aura-navy">{feature.label}</p>
-                <p className="mt-0.5 text-xs leading-relaxed text-aura-slate">{feature.description}</p>
+                <p className="mt-0.5 text-pretty text-sm text-aura-slate">{feature.description}</p>
                 {feature.changed_at ? (
-                  <p className="mt-1 text-[11px] text-quiet">
+                  <p className="mt-1 text-2xs text-quiet">
                     Changed by {feature.changed_by} on {new Date(feature.changed_at).toLocaleDateString("en-IN", { day: "numeric", month: "short" })}
                   </p>
                 ) : null}
@@ -98,7 +95,7 @@ export function FeatureSwitches() {
                 )}
               >
                 <span className={cn(
-                  "absolute left-0.5 top-0.5 size-5.5 rounded-full bg-white shadow-sm transition-transform",
+                  "absolute left-0.5 top-0.5 size-5.5 rounded-full bg-white transition-transform",
                   feature.is_on && "translate-x-5",
                 )} />
               </button>

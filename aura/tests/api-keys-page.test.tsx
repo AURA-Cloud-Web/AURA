@@ -63,8 +63,8 @@ describe('Settings > API keys page', () => {
     mockServer(state())
     render(<ApiKeysSettingsPage />)
     expect(await screen.findByText('2 of 3 questions left today')).toBeInTheDocument()
-    expect(screen.getByText(/from 3 to 20/)).toBeInTheDocument()
-    expect(screen.getByText(/5:30 AM IST/)).toBeInTheDocument()
+    expect(screen.getByText(/key to ask 20 a day/)).toBeInTheDocument()
+    expect(screen.getByText(/5:30 AM IST/i)).toBeInTheDocument()
   })
 
   it('keeps Save disabled until the key looks plausible, then sends it trimmed and clears the field', async () => {
@@ -81,7 +81,7 @@ describe('Settings > API keys page', () => {
     expect(save).toBeEnabled()
     fireEvent.click(save)
 
-    await waitFor(() => expect(screen.getByText(/Saved ····abcd/)).toBeInTheDocument())
+    await waitFor(() => expect(screen.getByText("Key ending abcd")).toBeInTheDocument())
     const put = vi.mocked(global.fetch).mock.calls.find(([, init]) => init?.method === 'PUT')!
     expect(String(put[0])).toBe('/api/settings/llm-keys/gemini')
     expect(JSON.parse(String(put[1]?.body))).toEqual({ apiKey: KEY })
@@ -94,12 +94,12 @@ describe('Settings > API keys page', () => {
     const quota = { limit: 40, remaining: 31, ownKey: true, limits: { noKey: 3, ownKey: 20, nextKey: 60 } }
     mockServer(state({ quota }))
     const { unmount } = render(<ApiKeysSettingsPage />)
-    expect(await screen.findByText(/Add another key to raise from 40 to 60/)).toBeInTheDocument()
+    expect(await screen.findByText(/Add another key to ask 60 a day/)).toBeInTheDocument()
     unmount()
     mockServer(state({ quota: { ...quota, limit: 100, limits: { ...quota.limits, nextKey: 100 } } }))
     render(<ApiKeysSettingsPage />)
     expect(await screen.findByText('31 of 100 questions left today')).toBeInTheDocument()
-    expect(screen.queryByText(/to raise from/)).toBeNull()
+    expect(screen.queryByText(/key to ask \d/)).toBeNull()
   })
 
   it('treats the key field as a secret', async () => {
@@ -150,10 +150,10 @@ describe('Settings > API keys page', () => {
       }),
     )
     render(<ApiKeysSettingsPage />)
-    expect(await screen.findByText(/Saved ····wxyz/)).toBeInTheDocument()
+    expect(await screen.findByText("Key ending wxyz")).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: /Remove/ }))
     expect(await screen.findByText('Key removed.')).toBeInTheDocument()
-    await waitFor(() => expect(screen.queryByText(/Saved ····wxyz/)).toBeNull())
+    await waitFor(() => expect(screen.queryByText("Key ending wxyz")).toBeNull())
   })
 
   it('adds a second key on Enter instead of overwriting the first', async () => {
@@ -185,7 +185,7 @@ describe('Settings > API keys page', () => {
   it('says no limit applies for an exempted role', async () => {
     mockServer(state({ quota: { limit: null, remaining: null, ownKey: false, limits: { noKey: null, ownKey: null } } }))
     render(<ApiKeysSettingsPage />)
-    expect(await screen.findByText(/No daily question limit applies/)).toBeInTheDocument()
+    expect(await screen.findByText("No daily limit")).toBeInTheDocument()
   })
 
   it('shows an error state when the settings cannot be loaded', async () => {

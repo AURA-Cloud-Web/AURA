@@ -1,7 +1,8 @@
 "use client"
 
 import { useCallback, useEffect, useState } from "react"
-import { Check, RefreshCw, TriangleAlert } from "lucide-react"
+import { Check, RefreshCw } from "lucide-react"
+import { Button } from "@/components/ui/button"
 import { RowsSkeleton } from "@/components/ui/skeleton"
 import { toastError, toastSuccess } from "@/lib/toast"
 
@@ -64,17 +65,15 @@ export function ErrorReportsPanel() {
     <section aria-labelledby="errors-heading" className="mt-6 rounded-2xl border border-border bg-card p-5">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 id="errors-heading" className="flex items-center gap-2 text-sm font-semibold text-aura-navy-soft">
-            <TriangleAlert className="size-4 text-destructive" /> Errors
-          </h2>
-          <p className="mt-0.5 text-xs text-aura-slate">
+          <h2 id="errors-heading" className="text-base font-semibold tracking-tight text-foreground">Errors</h2>
+          <p className="mt-0.5 text-pretty text-sm text-quiet">
             Noticed by AURA itself in the last 30 days. Only where the code failed is kept, never what someone typed.
           </p>
         </div>
-        <button type="button" onClick={() => void load()}
-          className="inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-aura-navy-soft hover:bg-aura-surface-subtle">
+        <Button variant="outline" size="sm" onClick={() => void load()}
+         >
           <RefreshCw className="size-3.5" /> Refresh
-        </button>
+        </Button>
       </div>
 
       {!collecting ? (
@@ -83,11 +82,11 @@ export function ErrorReportsPanel() {
         </p>
       ) : null}
       {failed ? (
-        <p role="alert" className="text-xs text-destructive">Could not load errors.</p>
+        <p role="alert" className="text-sm text-destructive">Could not load errors.</p>
       ) : errors === null ? (
         <RowsSkeleton label="Loading errors…" rows={3} className="p-0" />
       ) : errors.length === 0 ? (
-        <p className="rounded-xl border border-dashed border-input py-8 text-center text-xs text-quiet">No open errors.</p>
+        <p className="rounded-xl bg-muted px-4 py-6 text-center text-sm text-aura-slate">No open errors.</p>
       ) : (
         <ul className="divide-y divide-border rounded-xl border border-border">
           {errors.map((error) => (
@@ -98,19 +97,19 @@ export function ErrorReportsPanel() {
                     {error.kind}{error.message ? `: ${error.message}` : ""}
                   </span>
                   <span className="mt-1 block text-aura-slate">
-                    {SOURCES[error.source]} · {error.occurrences === 1 ? "once" : `${error.occurrences} times`} · last {when(error.last_seen)} · {error.location}
+                    {SOURCES[error.source]}, {error.occurrences === 1 ? "once" : `${error.occurrences} times`}, last {when(error.last_seen)}, in {error.location}
                   </span>
                 </summary>
-                <pre className="mt-2 max-h-48 overflow-auto rounded-lg bg-aura-surface-subtle p-3 text-[11px] leading-relaxed text-aura-navy-soft">{error.stack || "No code lines were recorded."}</pre>
+                <pre className="mt-2 max-h-48 overflow-auto rounded-lg bg-aura-surface-subtle p-3 text-2xs leading-relaxed text-aura-navy-soft">{error.stack || "No code lines were recorded."}</pre>
                 <p className="mt-1.5 text-quiet">
                   First seen {when(error.first_seen)}.
                   {error.last_request_id ? <> Search the backend log for <code className="font-mono">{error.last_request_id}</code>.</> : null}
                 </p>
               </details>
-              <button type="button" onClick={() => void resolve(error.fingerprint)}
-                className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-border px-2.5 py-1.5 text-xs font-medium text-aura-navy-soft hover:border-emerald-200 hover:bg-emerald-50 hover:text-emerald-700">
+              <Button variant="outline" size="sm" onClick={() => void resolve(error.fingerprint)}
+               >
                 <Check className="size-3.5" /> Fixed
-              </button>
+              </Button>
             </li>
           ))}
         </ul>

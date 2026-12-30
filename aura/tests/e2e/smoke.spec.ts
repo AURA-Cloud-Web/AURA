@@ -3,7 +3,7 @@ import { test, expect } from "@playwright/test";
 test.describe("AURA PWA - Smoke Tests", () => {
   test("@pwa preserves a draft across disconnection and reconnection", async ({ page, context }) => {
     await page.goto("/login");
-    await page.getByRole("button", { name: "Continue as Guest" }).click();
+    await page.getByRole("button", { name: "Continue as guest" }).click();
     await expect(page.getByText("3 messages left")).toBeVisible();
     const input = page.getByLabel("Message AURA");
     const send = page.getByLabel("Send message");
@@ -22,11 +22,11 @@ test.describe("AURA PWA - Smoke Tests", () => {
   test("guest user sees limited chat access and a sign-in action", async ({ page }) => {
     await page.goto("/");
 
-    await page.getByRole("button", { name: "Continue as Guest" }).click();
+    await page.getByRole("button", { name: "Continue as guest" }).click();
     await expect(page.getByRole("textbox", { name: "Message AURA" })).toBeVisible();
     await expect(page.getByText("3 messages left")).toBeVisible();
     await page.getByRole("link", { name: "Sign in", exact: true }).click();
-    await expect(page.getByRole("button", { name: "Continue with Google Workspace" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Continue with your DAU account" })).toBeVisible();
   });
 
   test("is redirected to /login when visiting a protected route", async ({ page }) => {
@@ -70,11 +70,11 @@ test.describe("AURA PWA - Smoke Tests", () => {
   test("login page renders all sign-in options", async ({ page }) => {
     await page.goto("/login");
 
-    const googleBtn = page.locator("button:has-text('Continue with Google Workspace')");
+    const googleBtn = page.locator("button:has-text('Continue with your DAU account')");
     await expect(googleBtn).toBeVisible();
 
-    await expect(page.getByText("AURA", { exact: true })).toBeVisible();
-    await expect(page.locator("text=DAU AI Assistant")).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Sign in to AURA");
+    await expect(page.getByRole("button", { name: "Continue as guest" })).toBeVisible();
   });
 
   // Test 3: Offline fallback route check
@@ -83,7 +83,7 @@ test.describe("AURA PWA - Smoke Tests", () => {
 
     // Verify offline message elements
     await expect(page.locator("h1")).toHaveText("You are offline");
-    await expect(page.locator("text=retry").or(page.locator("text=Retry"))).toBeVisible();
-    await expect(page.locator("text=Go to Home")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Try again" })).toBeVisible();
+    await expect(page.locator("text=Go to home")).toBeVisible();
   });
 });

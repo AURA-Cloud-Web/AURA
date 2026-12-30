@@ -2,8 +2,8 @@
 
 import { useEffect } from "react"
 import { useSession } from "next-auth/react"
-import { Loader2 } from "lucide-react"
 import { useRouter } from "next/navigation"
+import { PageLoading } from "@/components/ui/page-loading"
 import { WorkspaceShell } from "@/components/ui/workspace-shell"
 import { SignedInDevices } from "@/components/features/settings/SignedInDevices"
 import { TwoFactorSettings } from "@/components/features/settings/TwoFactorSettings"
@@ -23,11 +23,7 @@ export default function SecuritySettingsPage() {
   }, [status, isGuest, router])
 
   if (status === "loading" || status === "unauthenticated" || isGuest) {
-    return (
-      <div className="flex h-[100dvh] items-center justify-center bg-aura-canvas">
-        <Loader2 className="size-7 animate-spin text-aura-cobalt" />
-      </div>
-    )
+    return <PageLoading />
   }
 
   return (
@@ -37,7 +33,6 @@ export default function SecuritySettingsPage() {
       activeHref="/settings/security"
       title="Security"
       subtitle="How and where you sign in to AURA."
-      badge="Security"
       showCalendarSettings={hasCalendarSettings}
       contentClassName="max-w-3xl space-y-5"
     >

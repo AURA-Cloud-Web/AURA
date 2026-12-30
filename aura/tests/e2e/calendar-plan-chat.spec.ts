@@ -132,10 +132,10 @@ test.describe("Calendar Phase 2 agentic plan chat flows", () => {
     await input.fill("Schedule an ML revision session")
     await input.press("Enter")
 
-    await expect(page.getByText("Waiting for confirmation")).toBeVisible()
+    await expect(page.getByText("Waiting for your OK")).toBeVisible()
     await expect(page.getByText("ML Revision Session 1")).toBeVisible()
 
-    await page.getByRole("button", { name: "Modify" }).click()
+    await page.getByRole("button", { name: "Change" }).click()
     await page.getByLabel("Describe plan changes").fill("Move to Friday evening")
     await page.getByRole("button", { name: "Apply changes" }).click()
 
@@ -148,8 +148,8 @@ test.describe("Calendar Phase 2 agentic plan chat flows", () => {
     })
 
     await page.getByRole("button", { name: "Confirm", exact: true }).click()
-    await expect(page.getByText("Completed", { exact: true })).toBeVisible()
-    await expect(page.getByText("Verified 1 of 1 actions")).toBeVisible()
+    await expect(page.getByText("Done", { exact: true })).toBeVisible()
+    await expect(page.getByText("1 of 1 changes checked in your calendar")).toBeVisible()
     expect(requests[2]?.calendarAction).toEqual({ taskId: "task-e2e-1", planRevision: 2, decision: "confirm" })
 
     // Second plan: verify backend Cancel transitions card to Cancelled

@@ -4,6 +4,8 @@ import { useCallback, useEffect, useRef, useState } from "react"
 import Link from "next/link"
 import { ArrowRight, Loader2, RotateCcw, SendHorizontal } from "lucide-react"
 import { BrandMark } from "@/components/ui/brand-mark"
+import { Button } from "@/components/ui/button"
+import { choiceClass } from "@/components/ui/fields"
 import { WorkspaceShell } from "@/components/ui/workspace-shell"
 import { useGuidedChat, type Talk } from "@/hooks/use-guided-chat"
 import { bookingScript, type Topic } from "@/lib/booking-chat/script"
@@ -54,19 +56,14 @@ export function BookingAssistant({ erpId, isFaculty, isAdmin = false, topic }: B
     <WorkspaceShell
       section="dashboard"
       activeHref="/book"
-      title="Booking Assistant"
+      title="Booking assistant"
       subtitle="Tap an option or type your answer. Nothing is saved until you say yes."
       showAdminLink={isAdmin}
       contentClassName="flex min-h-full max-w-3xl flex-col"
       headerActions={
-        <button
-          type="button"
-          onClick={restart}
-          disabled={busy !== null || !answered}
-          className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-aura-surface-subtle px-3 py-1.5 text-xs font-semibold text-aura-navy-soft transition-colors hover:border-hover-line hover:bg-accent hover:text-aura-cobalt-hover disabled:opacity-50"
-        >
-          <RotateCcw className="size-3.5" /> Main menu
-        </button>
+        <Button variant="ghost" size="sm" onClick={restart} disabled={busy !== null || !answered}>
+          <RotateCcw aria-hidden="true" /> <span className="max-sm:sr-only">Start over</span>
+        </Button>
       }
     >
       <div className="flex-1">
@@ -88,7 +85,7 @@ export function BookingAssistant({ erpId, isFaculty, isAdmin = false, topic }: B
               </p>
               {line.link ? (
                 <Link href={line.link.href} className="mt-1.5 inline-flex items-center gap-1 text-xs font-semibold text-aura-cobalt hover:underline">
-                  {line.link.label} <ArrowRight className="size-3.5" />
+                  {line.link.label} <ArrowRight className="size-3.5" aria-hidden="true" />
                 </Link>
               ) : null}
             </div>
@@ -102,13 +99,13 @@ export function BookingAssistant({ erpId, isFaculty, isAdmin = false, topic }: B
       </div>
 
       {question && question.choices.length > 0 ? (
-        <div ref={options} tabIndex={-1} role="group" aria-label="Options" className="mt-4 flex flex-wrap gap-2 pl-9 outline-none">
+        <div ref={options} tabIndex={-1} role="group" aria-label="Options" className="mt-4 flex flex-wrap gap-2 outline-none sm:pl-9">
           {question.choices.map((choice, index) => (
             <button
               key={index}
               type="button"
               onClick={() => { setDraft(""); pick(choice) }}
-              className="flex min-h-10 flex-col items-start justify-center rounded-xl border border-border bg-aura-surface-subtle px-3.5 py-2 text-left text-sm font-medium text-aura-navy transition-colors hover:border-hover-line hover:bg-accent hover:text-aura-cobalt-hover"
+              className={`${choiceClass(false)} flex min-h-11 flex-col items-start justify-center text-left`}
             >
               {choice.label}
               {choice.detail ? <span className="text-xs font-normal text-quiet">{choice.detail}</span> : null}

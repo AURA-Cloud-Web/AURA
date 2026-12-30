@@ -27,17 +27,17 @@ export default function TwoFactorPage() {
   }
 
   return (
-    <main id="main-content" className="flex min-h-dvh flex-col items-center justify-center bg-aura-canvas px-4 py-8">
+    <main id="main-content" className="flex min-h-dvh flex-col items-center justify-center bg-background px-5 py-12">
       <div className="absolute right-3 top-3 sm:right-5 sm:top-5"><ThemeToggle /></div>
-      <div className="w-full max-w-[24rem] space-y-6">
+      <div className="w-full max-w-sm space-y-6">
         <div className="text-center">
-          <BrandMark className="mx-auto size-12" />
-          <h1 className="mt-4 text-xl font-semibold tracking-tight text-aura-navy">Enter your code</h1>
-          <p className="mt-1 text-sm text-aura-slate">
+          <BrandMark className="mx-auto size-14" />
+          <h1 className="mt-5 text-3xl font-semibold tracking-[-0.035em] text-foreground">Enter your code</h1>
+          <p className="mt-2 text-pretty text-base text-aura-slate [overflow-wrap:anywhere]">
             {pending ? `One more step to sign in as ${session.user.email}.` : "One more step to sign in."}
           </p>
         </div>
-        <div className="rounded-2xl border border-border bg-card p-6 shadow-sm">
+        <div>
           {pending ? (
             <TwoFactorCodeForm action="Continue" autoFocus onSubmit={verify} />
           ) : (
@@ -50,7 +50,7 @@ export default function TwoFactorPage() {
         <button
           type="button"
           onClick={() => void signOut({ callbackUrl: "/login" })}
-          className="w-full text-center text-sm text-aura-slate hover:text-aura-navy hover:underline"
+          className="min-h-10 w-full text-center text-sm text-aura-slate hover:text-aura-navy hover:underline"
         >
           Sign out
         </button>

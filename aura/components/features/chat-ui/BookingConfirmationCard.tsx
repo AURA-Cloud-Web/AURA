@@ -1,22 +1,12 @@
 "use client"
 
 import { useState } from "react"
-import {
-  AlertTriangle,
-  CalendarCheck,
-  CalendarClock,
-  CalendarX2,
-  Check,
-  CheckCircle2,
-  ExternalLink,
-  Loader2,
-  MapPin,
-  Users,
-  Video,
-  XCircle,
-} from "lucide-react"
-import { cn } from "@/lib/utils"
+import { ExternalLink, Loader2, MapPin, Video } from "lucide-react"
 import type { CalendarActionData, CalendarPlanDecision } from "@/lib/chat-types"
+import { StatusPill, type StatusTone } from "@/components/ui/aura-primitives"
+import { Button } from "@/components/ui/button"
+import { inputClass, labelClass } from "@/components/ui/fields"
+import { humanize, shortDay } from "@/lib/labels"
 
 interface BookingConfirmationCardProps {
   action: CalendarActionData
@@ -24,16 +14,16 @@ interface BookingConfirmationCardProps {
   onPromptAction?: (text: string) => void
 }
 
-const BOOKING_STATUS_META: Record<string, { label: string; border: string; text: string }> = {
-  proposed: { label: "Appointment proposal", border: "border-sky-200 bg-sky-50/40", text: "text-sky-700" },
-  pending: { label: "Calendar event pending", border: "border-blue-200 bg-aura-surface-subtle", text: "text-aura-cobalt-hover" },
-  pending_confirmation: { label: "Pending confirmation", border: "border-blue-200 bg-aura-surface-subtle", text: "text-aura-cobalt-hover" },
-  confirmed: { label: "Calendar event confirmed", border: "border-emerald-200 bg-emerald-50/40", text: "text-emerald-700" },
-  rescheduled: { label: "Booking rescheduled", border: "border-amber-200 bg-amber-50/40", text: "text-amber-800" },
-  completed: { label: "Booking completed", border: "border-emerald-200 bg-emerald-50/40", text: "text-emerald-700" },
-  cancelled: { label: "Booking cancelled", border: "border-border bg-aura-surface-subtle", text: "text-aura-slate" },
-  expired: { label: "Proposal expired", border: "border-border bg-aura-surface-subtle", text: "text-aura-slate" },
-  failed: { label: "Calendar event could not be created", border: "border-red-200 bg-red-50/40", text: "text-destructive" },
+const BOOKING_STATUS_META: Record<string, { label: string; tone: StatusTone }> = {
+  proposed: { label: "Appointment proposal", tone: "blue" },
+  pending: { label: "Waiting for your calendar", tone: "blue" },
+  pending_confirmation: { label: "Waiting for an answer", tone: "warning" },
+  confirmed: { label: "Confirmed", tone: "success" },
+  rescheduled: { label: "Moved", tone: "warning" },
+  completed: { label: "Done", tone: "success" },
+  cancelled: { label: "Cancelled", tone: "neutral" },
+  expired: { label: "Expired", tone: "neutral" },
+  failed: { label: "Could not add it to the calendar", tone: "error" },
 }
 
 function buildRescheduleRange(dateStr: string, timeStr: string, durationMinutes?: number | null): { startAt: string; endAt: string } | null {
@@ -57,7 +47,6 @@ export function BookingConfirmationCard({
   const meta = BOOKING_STATUS_META[rawStatus] ?? BOOKING_STATUS_META.pending
   const isFailed = rawStatus === "failed"
   const isCancelled = rawStatus === "cancelled" || rawStatus === "expired"
-  const isConfirmed = rawStatus === "confirmed" || rawStatus === "completed" || rawStatus === "rescheduled"
   const canConfirmStatus = rawStatus === "proposed" || rawStatus === "pending" || rawStatus === "pending_confirmation"
   const canLifecycleAct = !isFailed && !isCancelled && rawStatus !== "completed"
 
@@ -105,137 +94,120 @@ export function BookingConfirmationCard({
     }
   }
 
-  const Icon = isFailed ? XCircle : isCancelled ? CalendarX2 : isConfirmed ? CheckCircle2 : CalendarCheck
-
   return (
-    <div className={cn("mt-3 rounded-2xl border p-4 shadow-2xs animate-in fade-in slide-in-from-bottom-1 duration-300", meta.border)}>
-      <div className="flex items-start gap-2.5">
-        <Icon className={cn("mt-0.5 size-4 shrink-0", meta.text)} />
-        <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className={cn("text-xs font-semibold", meta.text)}>{meta.label}</p>
-            {action.booking_id ? (
-              <span className="font-mono text-[10px] text-quiet">#{action.booking_id}</span>
-            ) : null}
-          </div>
+    <div className="mt-3 rounded-2xl border border-border bg-card p-4 animate-in fade-in slide-in-from-bottom-1 duration-300">
+      <StatusPill tone={meta.tone}>{meta.label}</StatusPill>
 
-          {action.event_title ? (
-            <p className="mt-1 text-sm font-semibold text-foreground">{action.event_title}</p>
-          ) : null}
-          {action.description ? (
-            <p className="mt-0.5 text-xs text-aura-slate">{action.description}</p>
-          ) : null}
-          {(action.date || action.time) ? (
-            <p className="mt-1.5 flex items-center gap-1.5 text-xs font-medium text-aura-navy-soft">
-              <CalendarCheck className="size-3.5 shrink-0 text-aura-cobalt" />
-              {[action.date, action.time, action.duration_minutes ? `${action.duration_minutes}m` : null].filter(Boolean).join(" · ")}
-            </p>
-          ) : null}
-          {action.faculty_name ? (
-            <p className="mt-1 text-xs text-aura-slate">Faculty: {action.faculty_name}</p>
-          ) : null}
-          {action.location ? (
-            <p className="mt-1 flex items-center gap-1.5 text-xs text-aura-slate">
-              <MapPin className="size-3 shrink-0" /> {action.location}
-            </p>
-          ) : null}
-          {action.meeting_link ? (
-            <a href={action.meeting_link} target="_blank" rel="noopener noreferrer" className="mt-1 inline-flex items-center gap-1 text-xs font-medium text-aura-cobalt hover:underline">
-              <Video className="size-3.5" /> Meeting link
-            </a>
-          ) : null}
+      {action.event_title ? (
+        <p className="mt-2.5 text-base font-semibold text-foreground">{action.event_title}</p>
+      ) : null}
+      {action.description ? (
+        <p className="mt-0.5 text-sm text-aura-slate">{action.description}</p>
+      ) : null}
+      {(action.date || action.time) ? (
+        <p className="mt-1 text-sm font-medium tabular-nums text-foreground">
+          {[
+            action.date ? shortDay(action.date) : null,
+            action.time,
+            action.duration_minutes ? `${action.duration_minutes} minutes` : null,
+          ].filter(Boolean).join(", ")}
+        </p>
+      ) : null}
+      {action.faculty_name ? (
+        <p className="mt-1 text-sm text-aura-slate">With {action.faculty_name}</p>
+      ) : null}
+      {action.location ? (
+        <p className="mt-1 flex items-center gap-1.5 text-sm text-aura-slate">
+          <MapPin className="size-3.5 shrink-0" aria-hidden="true" /> {action.location}
+        </p>
+      ) : null}
+      {action.meeting_link ? (
+        <a href={action.meeting_link} target="_blank" rel="noopener noreferrer" className="mt-1 inline-flex items-center gap-1 text-xs font-medium text-aura-cobalt hover:underline">
+          <Video className="size-3.5" /> Meeting link
+        </a>
+      ) : null}
 
-          {action.participants && action.participants.length > 0 ? (
-            <div className="mt-2 flex flex-wrap items-center gap-1.5">
-              <Users className="size-3.5 text-quiet" />
-              {action.participants.map((p, idx) => (
-                <span key={p.erp_id ?? p.participant_erp_id ?? p.email ?? p.participant_email ?? idx} className="rounded-full border border-border bg-card px-2 py-0.5 text-[10px] font-medium text-aura-navy-soft">
-                  {p.name ?? p.display_name ?? p.full_name ?? p.email ?? p.participant_email ?? p.erp_id ?? p.participant_erp_id}
-                  {p.rsvp_status ? ` · ${p.rsvp_status}` : ""}
-                </span>
-              ))}
-            </div>
-          ) : action.attendees && action.attendees.length > 0 ? (
-            <p className="mt-1 text-xs text-aura-slate">With: {action.attendees.join(", ")}</p>
-          ) : null}
+      {action.participants && action.participants.length > 0 ? (
+        <ul className="mt-2.5 flex flex-wrap gap-1.5">
+          {action.participants.map((p, idx) => (
+            <li key={p.erp_id ?? p.participant_erp_id ?? p.email ?? p.participant_email ?? idx}>
+              <StatusPill tone="neutral">
+                {p.name ?? p.display_name ?? p.full_name ?? p.email ?? p.participant_email ?? p.erp_id ?? p.participant_erp_id}
+                {p.rsvp_status ? `: ${humanize(p.rsvp_status).toLowerCase()}` : ""}
+              </StatusPill>
+            </li>
+          ))}
+        </ul>
+      ) : action.attendees && action.attendees.length > 0 ? (
+        <p className="mt-1 text-sm text-aura-slate">With {action.attendees.join(", ")}</p>
+      ) : null}
 
-          {action.completeness && action.completeness !== "complete" ? (
-            <p className="mt-2 flex items-center gap-1.5 text-[11px] font-medium text-amber-800">
-              <AlertTriangle className="size-3.5 shrink-0 text-amber-600" />
-              Availability data: {action.completeness.replace(/_/g, " ")}
-            </p>
-          ) : null}
+      {action.completeness && action.completeness !== "complete" ? (
+        <p className="mt-2 text-xs text-amber-800">
+          Some calendars could not be checked ({action.completeness.replace(/_/g, " ")}).
+        </p>
+      ) : null}
 
-          {action.calendar_link ? (
-            <a
-              href={action.calendar_link}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="mt-2 inline-flex items-center gap-1 text-xs font-medium text-aura-cobalt transition-colors hover:underline"
-            >
-              View in Google Calendar <ExternalLink className="size-3" />
-            </a>
-          ) : null}
+      {action.calendar_link ? (
+        <a
+          href={action.calendar_link}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="mt-2 inline-flex items-center gap-1 text-xs font-medium text-aura-cobalt transition-colors hover:underline"
+        >
+          View in Google Calendar <ExternalLink className="size-3" />
+        </a>
+      ) : null}
 
-          {rescheduleOpen && canInteract ? (
-            <form
-              onSubmit={(e) => {
-                e.preventDefault()
-                const range = buildRescheduleRange(newDate, newTime, action.duration_minutes)
-                if (!range) return
-                const reason = note.trim() || undefined
-                dispatchAction("reschedule", {
-                  startAt: range.startAt,
-                  endAt: range.endAt,
-                  ...(reason ? { reason, note: reason } : {}),
-                })
-              }}
-              className="mt-3 flex flex-wrap items-center gap-2"
-            >
-              <input type="date" aria-label="Reschedule date" value={newDate} onChange={(e) => setNewDate(e.target.value)} className="rounded-lg border border-input bg-card px-2 py-1 text-xs text-foreground" />
-              <input type="time" aria-label="Reschedule time" value={newTime} onChange={(e) => setNewTime(e.target.value)} className="rounded-lg border border-input bg-card px-2 py-1 text-xs text-foreground" />
-              <input type="text" aria-label="Reschedule note" value={note} onChange={(e) => setNote(e.target.value)} maxLength={500} placeholder="Reason (optional)…" className="min-w-[140px] flex-1 rounded-lg border border-input bg-card px-2.5 py-1 text-xs text-foreground placeholder:text-quiet" />
-              <button type="submit" disabled={isSubmitting || !newDate || !newTime} className="rounded-lg bg-primary px-3 py-1 text-xs font-semibold text-primary-foreground hover:bg-action-hover disabled:opacity-50">
-                Apply Reschedule
-              </button>
-            </form>
-          ) : null}
+      {rescheduleOpen && canInteract ? (
+        <form
+          onSubmit={(e) => {
+            e.preventDefault()
+            const range = buildRescheduleRange(newDate, newTime, action.duration_minutes)
+            if (!range) return
+            const reason = note.trim() || undefined
+            dispatchAction("reschedule", {
+              startAt: range.startAt,
+              endAt: range.endAt,
+              ...(reason ? { reason, note: reason } : {}),
+            })
+          }}
+          className="mt-4 grid grid-cols-2 gap-3 border-t border-border pt-4"
+        >
+          <label>
+            <span className={labelClass}>New date</span>
+            <input type="date" value={newDate} onChange={(e) => setNewDate(e.target.value)} className={inputClass} />
+          </label>
+          <label>
+            <span className={labelClass}>New time</span>
+            <input type="time" value={newTime} onChange={(e) => setNewTime(e.target.value)} className={inputClass} />
+          </label>
+          <label className="col-span-2">
+            <span className={labelClass}>Reason (optional)</span>
+            <input type="text" value={note} onChange={(e) => setNote(e.target.value)} maxLength={500} className={inputClass} />
+          </label>
+          <Button type="submit" className="col-span-2 sm:justify-self-end" disabled={isSubmitting || !newDate || !newTime}>
+            Move it
+          </Button>
+        </form>
+      ) : null}
 
-          {canInteract ? (
-            <div className="mt-3 flex flex-wrap items-center gap-2">
-              {canConfirmStatus ? (
-                <button
-                  type="button"
-                  disabled={isSubmitting}
-                  onClick={() => dispatchAction("confirm")}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-primary px-3.5 py-1.5 text-xs font-semibold text-primary-foreground shadow-xs hover:bg-action-hover disabled:opacity-60"
-                >
-                  {isSubmitting ? <Loader2 className="size-3.5 animate-spin" /> : <Check className="size-3.5" />}
-                  Confirm
-                </button>
-              ) : null}
-              <button
-                type="button"
-                disabled={isSubmitting}
-                onClick={() => setRescheduleOpen((v) => !v)}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-card px-3 py-1.5 text-xs font-medium text-aura-navy-soft hover:bg-muted disabled:opacity-50"
-              >
-                <CalendarClock className="size-3.5" />
-                Reschedule
-              </button>
-              <button
-                type="button"
-                disabled={isSubmitting}
-                onClick={() => dispatchAction("cancel")}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-red-200 bg-card px-3 py-1.5 text-xs font-medium text-destructive hover:bg-red-50 disabled:opacity-50"
-              >
-                <CalendarX2 className="size-3.5" />
-                Cancel
-              </button>
-            </div>
+      {canInteract ? (
+        <div className="mt-4 flex flex-wrap items-center gap-2">
+          {canConfirmStatus ? (
+            <Button disabled={isSubmitting} onClick={() => dispatchAction("confirm")}>
+              {isSubmitting ? <Loader2 className="animate-spin" aria-hidden="true" /> : null}
+              Confirm
+            </Button>
           ) : null}
+          <Button variant="outline" disabled={isSubmitting} onClick={() => setRescheduleOpen((v) => !v)} aria-expanded={rescheduleOpen}>
+            Reschedule
+          </Button>
+          <Button variant="destructive" disabled={isSubmitting} onClick={() => dispatchAction("cancel")}>
+            Cancel
+          </Button>
         </div>
-      </div>
+      ) : null}
     </div>
   )
 }

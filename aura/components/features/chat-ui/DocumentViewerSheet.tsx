@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react"
 import { FileText, Loader2, X } from "lucide-react"
 import { useDocumentViewer, type DocumentViewerTarget } from "@/hooks/use-document-viewer"
+import { Button } from "@/components/ui/button"
 import { Dialog } from "@/components/ui/dialog"
 import { MarkdownContent } from "@/components/ui/markdown-content"
 import { lineLabel } from "@/components/ui/source-reference"
@@ -40,10 +41,10 @@ function DocumentViewerPanel({ target, onClose }: { target: DocumentViewerTarget
             <h2 className="text-sm font-semibold">{target.title || target.path}</h2>
             {target.title !== target.path && <p className="text-xs text-aura-slate">{target.path}</p>}
           </div>
-          <button type="button" onClick={onClose} aria-label="Close document viewer"
-            className="rounded-lg p-2.5 text-aura-slate hover:bg-card hover:text-aura-navy">
+          <Button variant="ghost" size="icon" onClick={onClose} aria-label="Close document viewer"
+           >
             <X className="size-5" />
-          </button>
+          </Button>
         </div>
         <div className="chat-v2-scroll flex-1 overflow-y-auto overscroll-contain p-5 text-[15px] leading-relaxed sm:p-6">
           {failed ? (

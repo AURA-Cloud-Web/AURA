@@ -27,7 +27,7 @@ test("a student books a professor by chat, from the sidebar", async ({ page }) =
   })
 
   await page.goto("/dashboard")
-  await page.getByRole("link", { name: "Booking Assistant" }).click()
+  await page.getByRole("link", { name: "Booking assistant" }).click()
   await page.getByRole("button", { name: "Meet a professor" }).click()
 
   // The next answer can be typed at once, without clicking the box.

@@ -131,7 +131,7 @@ describe("booking assistant", { timeout: 15_000 }, () => {
     await reachSummary()
     await type("start over")
     await tap("Something else")
-    await says("The AI Assistant can answer other questions.")
+    await says("The AI assistant can answer other questions.")
     expect(posts("/api/calendar/bookings")).toHaveLength(0)
   })
 
@@ -140,7 +140,7 @@ describe("booking assistant", { timeout: 15_000 }, () => {
     backend({ "/api/calendar/bookings": () => new Promise<Response>((resolve) => { arrive = resolve }) })
     const { rerender } = render(<BookingAssistant {...student} topic="bookings" />)
     await screen.findByText(/Finding your bookings/)
-    expect(screen.getByRole("button", { name: "Main menu" })).toBeDisabled()
+    expect(screen.getByRole("button", { name: "Start over" })).toBeDisabled()
     rerender(<BookingAssistant {...student} topic="goal" />)
     await says("What do you want to study or finish?")
     await act(async () => arrive(jsonResponse({ bookings: [booking()] })))

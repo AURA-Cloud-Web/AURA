@@ -1,31 +1,21 @@
 "use client"
 
 import { useState } from "react"
-import {
-  AlertTriangle, CalendarCheck, CalendarClock, CalendarX2, Check,
-  CheckCircle2, HelpCircle, Loader2, Pencil, RefreshCw, X, XCircle,
-} from "lucide-react"
-import { cn } from "@/lib/utils"
-import type { CalendarActionData, CalendarPlanDecision, CalendarPlanPhase } from "@/lib/chat-types"
+import { AlertTriangle, Loader2 } from "lucide-react"
+import type { CalendarActionData, CalendarPlanDecision } from "@/lib/chat-types"
 import {
   PHASE_META, formatPlanDuration, resolvePlanPhase,
 } from "./calendar-plan-presentation"
 import { PlanExplanationBlock } from "./PlanExplanationBlock"
 import { PlanBookingMeta, PlanItemRow } from "./PlanItemRow"
+import { StatusPill } from "@/components/ui/aura-primitives"
+import { Button } from "@/components/ui/button"
+import { choiceClass, inputClass } from "@/components/ui/fields"
+import { shortDay } from "@/lib/labels"
 
 interface CalendarPlanCardProps {
   action: CalendarActionData
   onDecision?: (decision: CalendarPlanDecision) => void
-}
-
-function PlanPhaseIcon({ phase, className }: { phase: CalendarPlanPhase; className: string }) {
-  if (phase === "completed") return <CheckCircle2 className={className} />
-  if (phase === "failed") return <XCircle className={className} />
-  if (phase === "cancelled") return <CalendarX2 className={className} />
-  if (phase === "waiting_for_clarification") return <HelpCircle className={className} />
-  if (phase === "partially_completed" || phase === "partial_failure") return <AlertTriangle className={className} />
-  if (phase === "executing" || phase === "verifying") return <Loader2 className={className} />
-  return <CalendarCheck className={className} />
 }
 
 export function CalendarPlanCard({ action, onDecision }: CalendarPlanCardProps) {
@@ -73,26 +63,19 @@ export function CalendarPlanCard({ action, onDecision }: CalendarPlanCardProps) 
   }
 
   return (
-    <div className={cn("mt-3 rounded-2xl border p-4 shadow-2xs animate-in fade-in slide-in-from-bottom-1 duration-300", meta.borderClass)}>
+    <div className="mt-3 rounded-2xl border border-border bg-card p-4 animate-in fade-in slide-in-from-bottom-1 duration-300">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
-          <PlanPhaseIcon phase={phase} className={cn("size-4 shrink-0", meta.iconClass)} />
-          <span className={cn("inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-semibold", meta.badgeClass)}>
-            {meta.label}
-          </span>
-          {typeof action.plan_revision === "number" ? (
-            <span className="font-mono text-[11px] text-quiet">Rev {action.plan_revision}</span>
-          ) : null}
-        </div>
+        <StatusPill tone={meta.tone}>
+          {phase === "executing" || phase === "verifying" ? <Loader2 className="size-3 animate-spin" aria-hidden="true" /> : null}
+          {meta.label}
+        </StatusPill>
         {affectedCount > 0 ? (
-          <span className="text-xs font-medium text-aura-slate">
-            {affectedCount} {affectedCount === 1 ? "event" : "events"} affected
-          </span>
+          <span className="text-xs text-quiet">{affectedCount} {affectedCount === 1 ? "event" : "events"}</span>
         ) : null}
       </div>
 
       {(action.objective || action.message) ? (
-        <p className="mt-2 text-sm font-semibold text-foreground">{action.objective ?? action.message}</p>
+        <p className="mt-2.5 text-base font-semibold text-foreground">{action.objective ?? action.message}</p>
       ) : null}
 
       <PlanBookingMeta
@@ -103,39 +86,34 @@ export function CalendarPlanCard({ action, onDecision }: CalendarPlanCardProps) 
       />
 
       {action.clarification ? (
-        <div className="mt-3 rounded-xl border border-sky-200 bg-card p-3">
-          <p className="text-xs font-medium text-foreground">{action.clarification.prompt}</p>
+        <div className="mt-3 rounded-xl bg-accent px-3.5 py-3">
+          <p className="text-sm font-medium text-foreground">{action.clarification.prompt}</p>
           {action.clarification.missing_fields.length > 0 ? (
-            <div className="mt-2 flex flex-wrap gap-1.5">
-              {action.clarification.missing_fields.map((field) => (
-                <span key={field} className="rounded-md border border-sky-200 bg-sky-50 px-2 py-0.5 text-[11px] font-medium text-sky-700">
-                  {field}
-                </span>
-              ))}
-            </div>
+            <p className="mt-1 text-xs text-aura-slate">
+              Still needed: {action.clarification.missing_fields.map((name) => name.replace(/_/g, " ")).join(", ")}
+            </p>
           ) : null}
         </div>
       ) : null}
 
       {items.length > 0 ? (
-        <ul className="mt-3 space-y-2">
+        <ul className="mt-3 divide-y divide-border border-y border-border">
           {items.map((item) => <PlanItemRow key={item.action_id} item={item} />)}
         </ul>
       ) : null}
 
       <PlanExplanationBlock
         goalId={action.goal_id}
-        automationLevel={action.automation_level}
         goalProgress={action.goal_progress}
         explanation={action.explanation}
         recommendations={action.recommendations}
       />
 
       {warnings.length > 0 ? (
-        <div className="mt-3 rounded-xl border border-amber-200 bg-amber-50 p-2.5 text-xs text-amber-800">
+        <div className="mt-3 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-sm text-amber-800">
           {warnings.map((w, idx) => (
             <p key={idx} className="flex items-start gap-1.5">
-              <AlertTriangle className="mt-0.5 size-3.5 shrink-0 text-amber-600" />
+              <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
               <span>{w}</span>
             </p>
           ))}
@@ -143,21 +121,19 @@ export function CalendarPlanCard({ action, onDecision }: CalendarPlanCardProps) 
       ) : null}
 
       {action.verification_summary ? (
-        <div className="mt-3 rounded-xl border border-border bg-card p-2.5 text-xs text-aura-navy-soft">
-          <p className="flex items-center gap-1.5 font-semibold text-foreground">
-            <Check className="size-3.5 text-emerald-600" />
-            Verified {action.verification_summary.verified_count} of {action.verification_summary.total_count} actions
-            {action.verification_summary.complete ? "" : " (incomplete)"}
+        <div className="mt-3 text-sm text-aura-slate">
+          <p className="font-medium text-foreground">
+            {action.verification_summary.verified_count} of {action.verification_summary.total_count} changes checked in your calendar
           </p>
           {action.verification_summary.notes.map((note, idx) => (
-            <p key={idx} className="mt-1 text-aura-slate">{note}</p>
+            <p key={idx} className="mt-1">{note}</p>
           ))}
         </div>
       ) : null}
 
       {alternatives.length > 0 ? (
         <div className="mt-3">
-          <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-aura-slate">Alternative slots</p>
+          <p className="mb-1.5 text-xs font-medium text-aura-navy-soft">Other times</p>
           <div className="flex flex-wrap gap-2">
             {alternatives.map((alt) => (
               <button
@@ -165,20 +141,22 @@ export function CalendarPlanCard({ action, onDecision }: CalendarPlanCardProps) 
                 type="button"
                 disabled={!canAct || isSubmitting}
                 onClick={() => submit("alternatives", { slotIndex: alt.slot_index })}
-                className="rounded-xl border border-border bg-card px-3 py-2 text-left text-xs text-foreground transition-colors hover:border-aura-cobalt hover:bg-accent disabled:cursor-not-allowed disabled:opacity-50"
+                className={`${choiceClass(false)} text-left disabled:cursor-not-allowed disabled:opacity-50`}
               >
-                <span className="font-semibold">
-                  {alt.label ? `${alt.label} · ` : ""}{alt.date} · {alt.start_time}–{alt.end_time} ({formatPlanDuration(alt.duration_minutes)})
+                <span className="block font-semibold tabular-nums text-foreground">
+                  {shortDay(alt.date)}, {alt.start_time}–{alt.end_time}
                 </span>
-                {typeof alt.available_count === "number" && typeof alt.total_count === "number" ? (
-                  <span className="block text-[10px] font-medium text-aura-cobalt-hover">
-                    {alt.available_count}/{alt.total_count} free{alt.required_available === false ? " (optional conflict)" : ""}
-                  </span>
-                ) : null}
-                {alt.reason ? <span className="block text-[10px] text-aura-slate">{alt.reason}</span> : null}
-                {alt.rank_reasons && alt.rank_reasons.length > 0 ? (
-                  <span className="block text-[10px] text-aura-slate">{alt.rank_reasons.join(" · ")}</span>
-                ) : null}
+                <span className="block text-xs font-normal text-quiet">
+                  {[
+                    alt.label,
+                    formatPlanDuration(alt.duration_minutes),
+                    typeof alt.available_count === "number" && typeof alt.total_count === "number"
+                      ? `${alt.available_count} of ${alt.total_count} free${alt.required_available === false ? ", an optional person is busy" : ""}`
+                      : null,
+                    alt.reason,
+                    ...(alt.rank_reasons ?? []),
+                  ].filter(Boolean).join(", ")}
+                </span>
               </button>
             ))}
           </div>
@@ -193,95 +171,51 @@ export function CalendarPlanCard({ action, onDecision }: CalendarPlanCardProps) 
             if (!note) return
             submit("modify", { note })
           }}
-          className="mt-3 flex flex-wrap items-center gap-2"
+          className="mt-3 flex items-center gap-2"
         >
           <input
             type="text"
             value={modifyNote}
             onChange={(e) => setModifyNote(e.target.value)}
-            placeholder="Describe changes (e.g., move second session to Friday)…"
+            placeholder="Move the second session to Friday"
             aria-label="Describe plan changes"
-            className="min-w-0 flex-1 rounded-xl border border-input bg-card px-3 py-1.5 text-xs text-foreground placeholder:text-quiet focus:border-aura-cobalt focus:outline-none"
+            className={`${inputClass} min-w-0 flex-1`}
           />
-          <button
-            type="submit"
-            disabled={!modifyNote.trim() || isSubmitting}
-            className="rounded-xl bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground hover:bg-action-hover disabled:opacity-50"
-          >
+          <Button type="submit" disabled={!modifyNote.trim() || isSubmitting}>
             Apply changes
-          </button>
+          </Button>
         </form>
       ) : null}
 
       {isInteractive ? (
         canAct ? (
-          <div className="mt-3 flex flex-wrap items-center gap-2">
+          <div className="mt-4 flex flex-wrap items-center gap-2">
+            {/* The server reads "approve" as "confirm" and "reject" as "cancel", so each is one button. */}
             {canConfirm ? (
-              <button
-                type="button"
-                disabled={isSubmitting}
-                onClick={() => submit("confirm")}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground shadow-xs transition-colors hover:bg-action-hover disabled:opacity-60"
-              >
-                {isSubmitting ? <Loader2 className="size-3.5 animate-spin" /> : <CalendarCheck className="size-3.5" />}
-                Confirm
-              </button>
+              <Button disabled={isSubmitting} onClick={() => submit(phase === "approval_required" ? "approve" : "confirm")}>
+                {isSubmitting ? <Loader2 className="animate-spin" aria-hidden="true" /> : null}
+                {phase === "approval_required" ? "Approve" : "Confirm"}
+              </Button>
             ) : null}
-            {phase === "approval_required" && canAct ? (
-              <>
-                <button
-                  type="button"
-                  disabled={isSubmitting}
-                  onClick={() => submit("approve")}
-                  className="inline-flex items-center gap-1 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-700 hover:bg-emerald-100 disabled:opacity-50"
-                >
-                  <Check className="size-3.5" />
-                  Approve
-                </button>
-                <button
-                  type="button"
-                  disabled={isSubmitting}
-                  onClick={() => submit("reject")}
-                  className="inline-flex items-center gap-1 rounded-xl border border-red-200 bg-card px-3 py-2 text-xs font-semibold text-destructive hover:bg-red-50 disabled:opacity-50"
-                >
-                  <X className="size-3.5" />
-                  Reject
-                </button>
-              </>
-            ) : null}
-            <button
-              type="button"
-              disabled={isSubmitting}
-              onClick={() => setModifyOpen((v) => !v)}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-card px-3 py-2 text-xs font-medium text-aura-navy-soft hover:bg-muted disabled:opacity-50"
-            >
-              <Pencil className="size-3.5" />
-              {phase === "waiting_for_clarification" ? "Reply" : "Modify"}
-            </button>
+            <Button variant="outline" disabled={isSubmitting} onClick={() => setModifyOpen((v) => !v)} aria-expanded={modifyOpen}>
+              {phase === "waiting_for_clarification" ? "Reply" : "Change"}
+            </Button>
             {phase !== "waiting_for_clarification" ? (
-              <button
-                type="button"
-                disabled={isSubmitting}
-                onClick={() => submit("alternatives")}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-card px-3 py-2 text-xs font-medium text-aura-navy-soft hover:bg-muted disabled:opacity-50"
-              >
-                <RefreshCw className="size-3.5" />
-                Alternatives
-              </button>
+              <Button variant="outline" disabled={isSubmitting} onClick={() => submit("alternatives")}>
+                Other times
+              </Button>
             ) : null}
-            <button
-              type="button"
+            <Button
+              variant="destructive"
               disabled={isSubmitting}
-              onClick={() => submit("cancel")}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-red-200 bg-card px-3 py-2 text-xs font-medium text-destructive hover:bg-red-50 disabled:opacity-50"
+              onClick={() => submit(phase === "approval_required" ? "reject" : "cancel")}
             >
-              <CalendarClock className="size-3.5" />
-              Cancel
-            </button>
+              {phase === "approval_required" ? "Reject" : "Cancel"}
+            </Button>
           </div>
         ) : (
           <p className="mt-3 text-xs text-quiet">
-            {isSubmitting ? "Submitting your choice…" : "This plan revision is no longer active."}
+            {isSubmitting ? "Sending your choice…" : "This plan is no longer active."}
           </p>
         )
       ) : null}

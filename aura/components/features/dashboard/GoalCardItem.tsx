@@ -1,21 +1,23 @@
 "use client"
 
 import { useState } from "react"
-import { Calendar, Clock, Pause, Pencil, Play, RefreshCw, XCircle } from "lucide-react"
+import { StatusPill, type StatusTone } from "@/components/ui/aura-primitives"
+import { Button } from "@/components/ui/button"
 import { FieldError } from "@/components/ui/field-error"
+import { inputClass, labelClass } from "@/components/ui/fields"
 import { useFieldErrors } from "@/hooks/use-field-errors"
-import { cn } from "@/lib/utils"
+import { humanize, shortDay } from "@/lib/labels"
 import type { GoalStatus, SchedulingGoal } from "@/lib/chat-types"
 import type { CreateGoalInput, GoalActionType } from "@/hooks/use-scheduling-goals"
 import { formatPlanDuration } from "@/components/features/chat-ui/calendar-plan-presentation"
 
-const STATUS_BADGE: Record<GoalStatus, string> = {
-  ACTIVE: "border-emerald-200 bg-emerald-50 text-emerald-700",
-  PAUSED: "border-amber-200 bg-amber-50 text-amber-800",
-  COMPLETED: "border-blue-200 bg-accent text-aura-cobalt",
-  EXPIRED: "border-neutral-600/40 bg-border/30 text-aura-slate",
-  CANCELLED: "border-red-200 bg-red-50 text-destructive",
-  BLOCKED: "border-red-300 bg-red-50 text-destructive",
+const STATUS_TONE: Record<GoalStatus, StatusTone> = {
+  ACTIVE: "success",
+  PAUSED: "warning",
+  COMPLETED: "blue",
+  EXPIRED: "neutral",
+  CANCELLED: "neutral",
+  BLOCKED: "error",
 }
 
 interface GoalCardItemProps {
@@ -59,151 +61,96 @@ export function GoalCardItem({ goal, busy, onAction, onUpdate }: GoalCardItemPro
   }
 
   return (
-    <article className="rounded-2xl border border-border bg-card p-4">
-      <div className="flex flex-wrap items-start justify-between gap-2">
-        <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-2">
-            <h4 className="text-sm font-semibold text-foreground">{goal.title}</h4>
-            <span className={cn("rounded-full border px-2 py-0.5 text-[10px] font-semibold", STATUS_BADGE[goal.status])}>
-              {goal.status}
-            </span>
-            <span className="rounded-full border border-border bg-aura-surface-subtle px-2 py-0.5 text-[10px] text-aura-navy-soft">
-              Auto L{goal.automation_level}
-            </span>
-          </div>
-          {goal.description ? (
-            <p className="mt-1 text-xs text-aura-slate">{goal.description}</p>
-          ) : null}
+    <article className="p-4 text-sm sm:p-5">
+      <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1.5">
+        <div className="min-w-0">
+          <h3 className="text-pretty text-base font-semibold leading-snug tracking-tight text-foreground">{goal.title}</h3>
+          <p className="mt-0.5 text-aura-slate">
+            {goal.deadline_at ? `Due ${shortDay(goal.deadline_at)}. ` : ""}Priority {goal.priority} of 5.
+          </p>
         </div>
-        <span className="text-xs font-mono text-aura-slate">Priority {goal.priority}</span>
+        <StatusPill tone={STATUS_TONE[goal.status]}>{humanize(goal.status)}</StatusPill>
       </div>
+      {goal.description ? <p className="mt-2 max-w-prose text-pretty text-aura-slate">{goal.description}</p> : null}
 
       <div className="mt-3">
-        <div className="mb-1 flex flex-wrap items-center justify-between gap-2 text-xs text-aura-navy-soft">
-          <span>
-            {formatPlanDuration(goal.completed_minutes)} / {formatPlanDuration(goal.target_minutes)} completed ({pct}%)
-          </span>
-          <span className="text-aura-slate">
-            {formatPlanDuration(remaining)} remaining · {formatPlanDuration(goal.scheduled_minutes)} scheduled
-          </span>
+        <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5">
+          <p className="font-medium text-foreground">
+            {formatPlanDuration(goal.completed_minutes)} of {formatPlanDuration(goal.target_minutes)} done
+          </p>
+          <p className="text-aura-slate">
+            {formatPlanDuration(remaining)} left, {formatPlanDuration(goal.scheduled_minutes)} planned
+          </p>
         </div>
-        <div className="h-2 w-full overflow-hidden rounded-full bg-aura-surface-subtle">
-          <div
-            className="h-full rounded-full bg-primary text-primary-foreground hover:bg-action-hover transition-all"
-            style={{ width: `${pct}%` }}
-          />
+        <div
+          role="progressbar"
+          aria-label={`Progress on ${goal.title}`}
+          aria-valuenow={pct}
+          aria-valuemin={0}
+          aria-valuemax={100}
+          className="mt-2 h-2 overflow-hidden rounded-full bg-muted"
+        >
+          <div className="h-full rounded-full bg-primary transition-all" style={{ width: `${pct}%` }} />
         </div>
-      </div>
-
-      <div className="mt-3 flex flex-wrap items-center gap-3 text-[11px] text-aura-slate">
-        {goal.deadline_at ? (
-          <span className="inline-flex items-center gap-1">
-            <Calendar className="size-3 text-aura-cobalt" />
-            Deadline: {goal.deadline_at.slice(0, 10)}
-          </span>
-        ) : null}
-        {goal.last_evaluated_at ? (
-          <span className="inline-flex items-center gap-1">
-            <Clock className="size-3" />
-            Evaluated: {goal.last_evaluated_at.slice(0, 16).replace("T", " ")}
-          </span>
-        ) : null}
       </div>
 
       {goal.event_refs && goal.event_refs.length > 0 ? (
-        <div className="mt-3 rounded-xl border border-border bg-aura-surface-subtle p-2.5">
-          <p className="mb-1 text-[10px] font-semibold uppercase tracking-wider text-aura-slate">
-            Scheduled Sessions ({goal.event_refs.length})
-          </p>
-          <ul className="space-y-1 text-xs text-aura-navy-soft">
-            {goal.event_refs.slice(0, 4).map((ev, idx) => (
-              <li key={ev.event_id ?? idx}>
-                {ev.title ?? "Study session"}
-                {ev.date ? ` · ${ev.date}` : ""}
-                {ev.start_time && ev.end_time ? ` ${ev.start_time}–${ev.end_time}` : ""}
-              </li>
-            ))}
-          </ul>
-        </div>
+        <ul aria-label="Planned sessions" className="mt-3 space-y-1 text-aura-navy-soft">
+          {goal.event_refs.slice(0, 4).map((ev, idx) => (
+            <li key={ev.event_id ?? idx} className="flex flex-wrap gap-x-3">
+              {ev.date ? (
+                <span className="font-medium tabular-nums">
+                  {shortDay(ev.date)}
+                  {ev.start_time && ev.end_time ? `, ${ev.start_time} to ${ev.end_time}` : ""}
+                </span>
+              ) : null}
+              <span className="text-aura-slate">{ev.title ?? "Study session"}</span>
+            </li>
+          ))}
+          {goal.event_refs.length > 4 ? <li className="text-quiet">and {goal.event_refs.length - 4} more</li> : null}
+        </ul>
       ) : null}
 
       {editing ? (
-        <form noValidate onChange={clearEdited} onSubmit={(e) => void handleSaveEdit(e)} className="mt-3 grid grid-cols-1 gap-2 rounded-xl border border-border bg-aura-surface-subtle p-3 sm:grid-cols-3">
-          <div className="text-xs">
+        <form noValidate onChange={clearEdited} onSubmit={(e) => void handleSaveEdit(e)} className="mt-3 grid grid-cols-1 gap-3 rounded-xl bg-muted p-4 sm:grid-cols-3">
+          <div>
             <label>
-              <span className="mb-1 block text-aura-slate">Target hours</span>
-              <input {...field("hours")} type="number" min={1} max={200} value={targetHours} onChange={(e) => setTargetHours(e.target.value)} className="w-full rounded-lg border border-border bg-aura-surface-subtle px-2.5 py-1.5 text-xs text-foreground" />
+              <span className={labelClass}>Hours needed</span>
+              <input {...field("hours")} type="number" min={1} max={200} value={targetHours} onChange={(e) => setTargetHours(e.target.value)} className={inputClass} />
             </label>
             <FieldError {...fieldError("hours")} />
           </div>
-          <label className="text-xs">
-            <span className="mb-1 block text-aura-slate">Deadline</span>
-            <input type="date" value={deadline} onChange={(e) => setDeadline(e.target.value)} className="w-full rounded-lg border border-border bg-aura-surface-subtle px-2.5 py-1.5 text-xs text-foreground" />
+          <label>
+            <span className={labelClass}>Deadline</span>
+            <input type="date" value={deadline} onChange={(e) => setDeadline(e.target.value)} className={inputClass} />
           </label>
-          <div className="text-xs">
+          <div>
             <label>
-              <span className="mb-1 block text-aura-slate">Priority (1-5)</span>
-              <input {...field("priority")} type="number" min={1} max={5} value={priority} onChange={(e) => setPriority(e.target.value)} className="w-full rounded-lg border border-border bg-aura-surface-subtle px-2.5 py-1.5 text-xs text-foreground" />
+              <span className={labelClass}>Priority, 1 to 5</span>
+              <input {...field("priority")} type="number" min={1} max={5} value={priority} onChange={(e) => setPriority(e.target.value)} className={inputClass} />
             </label>
             <FieldError {...fieldError("priority")} />
           </div>
           <div className="flex gap-2 sm:col-span-3">
-            <button type="submit" disabled={busy} className="rounded-lg bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground hover:bg-action-hover disabled:opacity-50">
-              Save
-            </button>
-            <button type="button" onClick={() => setEditing(false)} className="rounded-lg border border-border px-3 py-1.5 text-xs text-aura-navy-soft">
-              Close
-            </button>
+            <Button type="submit" size="sm" disabled={busy}>Save</Button>
+            <Button variant="ghost" size="sm" onClick={() => setEditing(false)}>Close</Button>
           </div>
         </form>
       ) : null}
 
       {isMutable ? (
-        <div className="mt-3 flex flex-wrap items-center gap-2">
+        <div className="mt-3 flex flex-wrap items-center gap-1.5">
           {goal.status === "ACTIVE" ? (
-            <button
-              type="button"
-              disabled={busy}
-              onClick={() => void onAction(goal.goal_id, "pause")}
-              className="inline-flex items-center gap-1 rounded-xl border border-border px-2.5 py-1.5 text-xs font-medium text-aura-navy-soft hover:bg-aura-surface-muted disabled:opacity-50"
-            >
-              <Pause className="size-3" /> Pause
-            </button>
+            <Button variant="outline" size="sm" disabled={busy} onClick={() => void onAction(goal.goal_id, "pause")}>Pause</Button>
           ) : null}
           {goal.status === "PAUSED" ? (
-            <button
-              type="button"
-              disabled={busy}
-              onClick={() => void onAction(goal.goal_id, "resume")}
-              className="inline-flex items-center gap-1 rounded-xl border border-emerald-200 bg-emerald-50 px-2.5 py-1.5 text-xs font-medium text-emerald-700 hover:bg-emerald-50 disabled:opacity-50"
-            >
-              <Play className="size-3" /> Resume
-            </button>
+            <Button size="sm" disabled={busy} onClick={() => void onAction(goal.goal_id, "resume")}>Resume</Button>
           ) : null}
-          <button
-            type="button"
-            disabled={busy}
-            onClick={() => void onAction(goal.goal_id, "replan")}
-            className="inline-flex items-center gap-1 rounded-xl border border-border px-2.5 py-1.5 text-xs font-medium text-aura-navy-soft hover:bg-aura-surface-muted disabled:opacity-50"
-          >
-            <RefreshCw className="size-3" /> Replan
-          </button>
-          <button
-            type="button"
-            disabled={busy}
-            onClick={() => setEditing((v) => !v)}
-            className="inline-flex items-center gap-1 rounded-xl border border-border px-2.5 py-1.5 text-xs font-medium text-aura-navy-soft hover:bg-aura-surface-muted disabled:opacity-50"
-          >
-            <Pencil className="size-3" /> Edit Constraints
-          </button>
-          <button
-            type="button"
-            disabled={busy}
-            onClick={() => void onAction(goal.goal_id, "cancel")}
-            className="inline-flex items-center gap-1 rounded-xl border border-red-200 px-2.5 py-1.5 text-xs font-medium text-destructive hover:bg-red-50 disabled:opacity-50"
-          >
-            <XCircle className="size-3" /> Cancel Goal
-          </button>
+          <Button variant="outline" size="sm" disabled={busy} onClick={() => void onAction(goal.goal_id, "replan")}>Replan</Button>
+          <Button variant="outline" size="sm" disabled={busy} aria-expanded={editing} onClick={() => setEditing((v) => !v)}>Edit</Button>
+          <Button variant="destructive" size="sm" disabled={busy} onClick={() => void onAction(goal.goal_id, "cancel")} className="sm:ml-auto">
+            Cancel goal
+          </Button>
         </div>
       ) : null}
     </article>

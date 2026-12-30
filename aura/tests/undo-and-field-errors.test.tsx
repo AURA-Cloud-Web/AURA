@@ -26,10 +26,10 @@ beforeEach(() => {
 describe("field errors", () => {
   it("names each field that needs fixing, moves to the first, and lets go once it is edited", async () => {
     render(<SharedEventsPanel allowCreateOverride />)
-    fireEvent.click(await screen.findByRole("button", { name: /Create Event/ }))
+    fireEvent.click(await screen.findByRole("button", { name: /Create event/ }))
     fireEvent.change(screen.getByLabelText("Start time"), { target: { value: "16:00" } })
     fireEvent.change(screen.getByLabelText("End time"), { target: { value: "15:00" } })
-    fireEvent.click(screen.getByRole("button", { name: "Publish Event" }))
+    fireEvent.click(screen.getByRole("button", { name: "Publish event" }))
 
     const title = screen.getByLabelText("Event title")
     expect(title).toHaveFocus()

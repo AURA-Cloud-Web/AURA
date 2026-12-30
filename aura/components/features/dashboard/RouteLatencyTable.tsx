@@ -39,9 +39,9 @@ export function RouteLatencyTable() {
 
   return (
     <section className="mt-8" aria-labelledby="route-latency-heading">
-      <h3 id="route-latency-heading" className="text-sm font-bold text-aura-navy">API routes, last hour</h3>
+      <h3 id="route-latency-heading" className="text-base font-semibold tracking-tight text-foreground">API routes, last hour</h3>
       <p className="mb-3 mt-1 text-xs text-quiet">
-        95 of 100 requests finish within p95. The list starts empty after each backend restart.
+        “Typical” is the middle request. 95 of 100 finish within “Slow”. The list starts empty after each backend restart.
       </p>
       {failed ? (
         <p role="alert" className="text-xs text-destructive">Could not load route latency.</p>
@@ -56,8 +56,8 @@ export function RouteLatencyTable() {
               <tr>
                 <th scope="col" className="px-3 py-2 font-medium">Route</th>
                 <th scope="col" className="px-3 py-2 text-right font-medium">Requests</th>
-                <th scope="col" className="px-3 py-2 text-right font-medium">p50</th>
-                <th scope="col" className="px-3 py-2 text-right font-medium">p95</th>
+                <th scope="col" className="px-3 py-2 text-right font-medium">Typical</th>
+                <th scope="col" className="px-3 py-2 text-right font-medium">Slow</th>
                 <th scope="col" className="px-3 py-2 text-right font-medium">Errors</th>
               </tr>
             </thead>

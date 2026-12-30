@@ -3,6 +3,10 @@
 import { useId, useState, type FormEvent } from "react"
 import { Loader2 } from "lucide-react"
 
+import { inputClass } from "@/components/ui/fields"
+import { cn } from "@/lib/utils"
+import { Button } from "@/components/ui/button"
+
 /**
  * Asks for one code. `onSubmit` resolves to what went wrong, or null.
  * Remounts are cheap: give it a new `key` to start over.
@@ -58,20 +62,16 @@ export function TwoFactorCodeForm({ action, onSubmit, recovery = true, autoFocus
           placeholder={useRecovery ? "ABCD-EFGH-IJKL" : "123456"}
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? `${id}-error` : undefined}
-          className="h-12 w-full rounded-xl border border-border bg-aura-surface-subtle px-4 text-center font-mono text-lg tracking-[0.2em] text-aura-navy outline-none placeholder:text-quiet focus:border-aura-cobalt focus:bg-card aria-invalid:border-destructive"
+          className={cn(inputClass, "h-12 text-center font-mono text-lg tracking-[0.2em]")}
         />
         {error ? (
           <p id={`${id}-error`} role="alert" className="mt-1.5 text-xs font-medium text-destructive">{error}</p>
         ) : null}
       </div>
-      <button
-        type="submit"
-        disabled={busy}
-        className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-action-hover disabled:opacity-60"
-      >
+      <Button type="submit" disabled={busy} className="h-11 w-full">
         {busy ? <Loader2 className="size-4 animate-spin" /> : null}
         {action}
-      </button>
+      </Button>
       {recovery ? (
         <button
           type="button"
@@ -80,7 +80,7 @@ export function TwoFactorCodeForm({ action, onSubmit, recovery = true, autoFocus
             setCode("")
             setError(null)
           }}
-          className="w-full py-1 text-center text-xs font-medium text-aura-cobalt hover:underline"
+          className="min-h-9 w-full text-center text-sm font-medium text-aura-cobalt hover:underline"
         >
           {useRecovery ? "Use a code from your app" : "Can't open your app? Use a recovery code"}
         </button>

@@ -1,17 +1,11 @@
 "use client"
 
 import { useState } from "react"
-import {
-  AlertTriangle,
-  Bell,
-  Check,
-  CheckCircle2,
-  ChevronDown,
-  ChevronUp,
-  History,
-  Lightbulb,
-  X,
-} from "lucide-react"
+import { AlertTriangle, Bell, CheckCircle2, ChevronDown, X } from "lucide-react"
+import { StatusPill } from "@/components/ui/aura-primitives"
+import { Button } from "@/components/ui/button"
+import { formatMoment } from "@/lib/format"
+import { humanize, shortDay } from "@/lib/labels"
 import { cn } from "@/lib/utils"
 import type {
   GoalActionHistoryItem,
@@ -26,7 +20,6 @@ interface GoalRecommendationsPanelProps {
   pendingApprovals: GoalRevision[]
   recommendations: GoalRecommendation[]
   notifications: GoalNotification[]
-  actionHistory: GoalActionHistoryItem[]
   busyGoalId: string | null
   onGoalAction: (
     goalId: string,
@@ -40,144 +33,91 @@ export function GoalRecommendationsPanel({
   pendingApprovals,
   recommendations,
   notifications,
-  actionHistory,
   busyGoalId,
   onGoalAction,
   onDismissNotification,
 }: GoalRecommendationsPanelProps) {
-  const [historyOpen, setHistoryOpen] = useState(false)
   const unreadNotifications = notifications.filter((n) => !n.read_at)
 
+  if (!unreadNotifications.length && !pendingApprovals.length && !recommendations.length) return null
+
   return (
-    <div className="space-y-5">
-      {unreadNotifications.length > 0 ? (
-        <section aria-label="Warnings and notifications" className="space-y-2">
-          <h3 className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-aura-slate">
-            <Bell className="size-3.5 text-aura-cobalt" />
-            Warnings &amp; Alerts ({unreadNotifications.length})
+    <div className="space-y-6">
+      {pendingApprovals.length > 0 ? (
+        <section aria-label="Pending approval requests" className="space-y-3">
+          <h3 className="text-base font-semibold tracking-tight text-foreground">
+            Waiting for your OK ({pendingApprovals.length})
           </h3>
-          {unreadNotifications.map((notif) => {
-            const isDanger = notif.severity === "critical" || notif.severity === "error"
-            const isWarning = notif.severity === "warning"
-            const isSuccess = notif.severity === "success"
+          {pendingApprovals.map((rev) => {
+            const busy = busyGoalId === rev.goal_id
+            const items = rev.plan_snapshot?.plan_items ?? []
             return (
-              <div
-                key={notif.notification_id}
-                className={cn(
-                  "flex items-start justify-between gap-3 rounded-xl border p-3.5 text-xs",
-                  isDanger
-                    ? "border-red-200 bg-red-50 text-destructive"
-                    : isWarning
-                      ? "border-amber-200 bg-amber-50 text-amber-800"
-                      : isSuccess
-                        ? "border-emerald-200 bg-emerald-50 text-emerald-800"
-                        : "border-border bg-card text-aura-navy-soft",
-                )}
-              >
-                <div className="min-w-0 flex-1">
-                  <p className="flex items-center gap-1.5 font-semibold">
-                    {isSuccess ? (
-                      <CheckCircle2 className="size-3.5 shrink-0 text-emerald-700" />
-                    ) : (
-                      <AlertTriangle className={cn("size-3.5 shrink-0", isDanger ? "text-destructive" : "text-aura-cobalt")} />
-                    )}
-                    {notif.title}
-                  </p>
-                  <p className="mt-1 text-aura-navy-soft">{notif.body}</p>
+              <div key={`${rev.goal_id}-rev-${rev.revision}`} className="rounded-2xl border border-hover-line bg-card p-4 text-sm sm:p-5">
+                <p className="text-base font-semibold tracking-tight text-foreground">
+                  {rev.plan_snapshot?.objective ?? "New plan for your goal"}
+                </p>
+                <p className="mt-0.5 text-aura-slate">
+                  {rev.reason_summary ?? `Why: ${humanize(rev.trigger_type).toLowerCase()}.`}
+                </p>
+
+                {items.length > 0 ? (
+                  <ul className="mt-3 divide-y divide-border border-y border-border">
+                    {items.map((item) => (
+                      <li key={item.action_id} className="flex flex-wrap items-baseline gap-x-4 py-2">
+                        <span className="min-w-0 flex-1 basis-40 font-medium text-foreground">{item.title}</span>
+                        <span className="tabular-nums text-aura-slate">
+                          {[item.date ? shortDay(item.date) : null, item.start_time && item.end_time ? `${item.start_time} to ${item.end_time}` : null]
+                            .filter(Boolean)
+                            .join(", ")}
+                        </span>
+                        {item.reason ? <span className="w-full text-xs text-quiet">{item.reason}</span> : null}
+                      </li>
+                    ))}
+                  </ul>
+                ) : null}
+
+                <PlanExplanationBlock explanation={rev.decision_metadata ?? null} />
+
+                <div className="mt-4 flex items-center gap-2">
+                  <Button size="sm" disabled={busy} onClick={() => void onGoalAction(rev.goal_id, "approve", { revision: rev.revision })}>
+                    Approve
+                  </Button>
+                  <Button variant="ghost" size="sm" disabled={busy} onClick={() => void onGoalAction(rev.goal_id, "reject", { revision: rev.revision })}>
+                    Reject
+                  </Button>
                 </div>
-                <button
-                  type="button"
-                  aria-label={`Dismiss ${notif.title}`}
-                  onClick={() => void onDismissNotification(notif.notification_id)}
-                  className="shrink-0 rounded-lg p-1 text-aura-slate hover:bg-aura-surface-subtle hover:text-foreground"
-                >
-                  <X className="size-3.5" />
-                </button>
               </div>
             )
           })}
         </section>
       ) : null}
 
-      {pendingApprovals.length > 0 ? (
-        <section aria-label="Pending approval requests" className="space-y-3">
-          <h3 className="text-xs font-semibold uppercase tracking-wider text-aura-cobalt">
-            Pending Approvals ({pendingApprovals.length})
-          </h3>
-          {pendingApprovals.map((rev) => {
-            const busy = busyGoalId === rev.goal_id
-            const items = rev.plan_snapshot?.plan_items ?? []
+      {unreadNotifications.length > 0 ? (
+        <section aria-label="Warnings and notifications" className="space-y-2">
+          {unreadNotifications.map((notif) => {
+            const isDanger = notif.severity === "critical" || notif.severity === "error"
+            const isSuccess = notif.severity === "success"
+            const isWarning = notif.severity === "warning"
+            const Icon = isSuccess ? CheckCircle2 : isDanger || isWarning ? AlertTriangle : Bell
             return (
               <div
-                key={`${rev.goal_id}-rev-${rev.revision}`}
-                className="rounded-2xl border border-blue-200 bg-aura-surface-subtle p-4"
+                key={notif.notification_id}
+                className={cn(
+                  "flex items-start gap-3 rounded-xl py-2.5 pl-4 pr-2 text-sm",
+                  isDanger ? "bg-red-50" : isWarning ? "bg-amber-50" : isSuccess ? "bg-emerald-50" : "bg-muted",
+                )}
               >
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div>
-                    <p className="text-sm font-semibold text-foreground">
-                      {rev.plan_snapshot?.objective ?? `Goal Revision #${rev.revision}`}
-                    </p>
-                    <p className="mt-0.5 text-xs text-aura-slate">
-                      Trigger: {rev.trigger_type.replace(/_/g, " ")} · Rev {rev.revision}
-                    </p>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      disabled={busy}
-                      onClick={() =>
-                        void onGoalAction(rev.goal_id, "approve", { revision: rev.revision })
-                      }
-                      className="inline-flex items-center gap-1 rounded-xl bg-primary px-3 py-1.5 text-xs font-bold text-primary-foreground hover:bg-action-hover transition-opacity hover:opacity-90 disabled:opacity-50"
-                    >
-                      <Check className="size-3.5" /> Approve
-                    </button>
-                    <button
-                      type="button"
-                      disabled={busy}
-                      onClick={() =>
-                        void onGoalAction(rev.goal_id, "reject", { revision: rev.revision })
-                      }
-                      className="inline-flex items-center gap-1 rounded-xl border border-red-200 px-3 py-1.5 text-xs font-medium text-destructive hover:bg-red-50 disabled:opacity-50"
-                    >
-                      <X className="size-3.5" /> Reject
-                    </button>
-                  </div>
+                <Icon
+                  aria-hidden="true"
+                  className={cn("mt-1.5 size-4 shrink-0", isDanger ? "text-destructive" : isSuccess ? "text-emerald-700" : isWarning ? "text-amber-800" : "text-aura-slate")}
+                />
+                <div className="min-w-0 flex-1 py-1">
+                  <p className="font-semibold text-foreground">{notif.title}</p>
+                  <p className="mt-0.5 text-aura-navy-soft">{notif.body}</p>
                 </div>
-
-                {rev.reason_summary ? (
-                  <p className="mt-2 text-xs text-aura-navy-soft">{rev.reason_summary}</p>
-                ) : null}
-
-                {items.length > 0 ? (
-                  <ul className="mt-2.5 space-y-1.5">
-                    {items.map((item) => {
-                      const timeRange =
-                        item.start_time && item.end_time
-                          ? `${item.start_time}–${item.end_time}`
-                          : null
-                      const meta = [
-                        item.action_type?.replace(/_/g, " "),
-                        item.date,
-                        timeRange,
-                      ]
-                        .filter(Boolean)
-                        .join(" · ")
-                      return (
-                        <li
-                          key={item.action_id}
-                          className="rounded-lg border border-border bg-aura-surface-subtle px-3 py-2 text-xs text-aura-navy-soft"
-                        >
-                          <span className="font-semibold text-foreground">{item.title}</span>
-                          {meta ? ` · ${meta}` : null}
-                          {item.reason ? <span className="block text-[11px] text-aura-slate">{item.reason}</span> : null}
-                        </li>
-                      )
-                    })}
-                  </ul>
-                ) : null}
-
-                <PlanExplanationBlock explanation={rev.decision_metadata ?? null} />
+                <Button variant="ghost" size="icon" aria-label={`Dismiss ${notif.title}`} onClick={() => void onDismissNotification(notif.notification_id)}>
+                  <X aria-hidden="true" />
+                </Button>
               </div>
             )
           })}
@@ -185,83 +125,49 @@ export function GoalRecommendationsPanel({
       ) : null}
 
       {recommendations.length > 0 ? (
-        <section aria-label="Schedule optimization recommendations" className="space-y-2.5">
-          <h3 className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-aura-slate">
-            <Lightbulb className="size-3.5 text-aura-cobalt" />
-            Proactive Recommendations
-          </h3>
-          {recommendations.map((rec, idx) => (
-            <div
-              key={`${rec.finding_type}-${idx}`}
-              className="rounded-xl border border-border bg-card p-3.5 text-xs"
-            >
-              <div className="flex items-center justify-between gap-2">
-                <span className="font-semibold text-foreground">{rec.title}</span>
-                <span className="rounded-full border border-blue-200 bg-accent px-2 py-0.5 text-[10px] uppercase text-aura-cobalt">
-                  {rec.severity}
-                </span>
-              </div>
-              <p className="mt-1 text-aura-navy-soft">{rec.description}</p>
-              {rec.suggested_action ? (
-                <p className="mt-1 text-[11px] text-aura-slate">
-                  Suggested: {rec.suggested_action}
+        <section aria-label="Schedule optimization recommendations" className="rounded-2xl border border-border bg-card p-4 sm:p-5">
+          <h3 className="text-base font-semibold tracking-tight text-foreground">Suggestions</h3>
+          <ul className="mt-2 divide-y divide-border">
+            {recommendations.map((rec, idx) => (
+              <li key={`${rec.finding_type}-${idx}`} className="py-2.5 text-sm last:pb-0">
+                <p className="font-medium text-foreground">{rec.title}</p>
+                <p className="mt-0.5 text-aura-slate">
+                  {rec.description} {rec.suggested_action ? <span className="text-aura-navy-soft">{rec.suggested_action}</span> : null}
                 </p>
-              ) : null}
-            </div>
-          ))}
+              </li>
+            ))}
+          </ul>
         </section>
       ) : null}
-
-      <section className="rounded-2xl border border-border bg-card p-4">
-        <button
-          type="button"
-          onClick={() => setHistoryOpen((v) => !v)}
-          aria-expanded={historyOpen}
-          className="flex w-full items-center justify-between text-left text-xs font-semibold uppercase tracking-wider text-aura-navy-soft"
-        >
-          <span className="flex items-center gap-1.5">
-            <History className="size-3.5 text-aura-cobalt" />
-            Action History &amp; Replanning Log ({actionHistory.length})
-          </span>
-          {historyOpen ? <ChevronUp className="size-4" /> : <ChevronDown className="size-4" />}
-        </button>
-
-        {historyOpen ? (
-          actionHistory.length === 0 ? (
-            <p className="mt-3 text-xs text-aura-slate">No recorded scheduling actions yet.</p>
-          ) : (
-            <ul className="mt-3 space-y-2">
-              {actionHistory.map((item, idx) => (
-                <li
-                  key={item.id ?? idx}
-                  className="rounded-xl border border-border bg-aura-surface-subtle p-3 text-xs"
-                >
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="font-semibold text-aura-navy-soft">
-                      {item.action_type.replace(/_/g, " ")}
-                    </span>
-                    <span
-                      className={cn(
-                        "rounded-full border px-2 py-0.5 text-[10px] font-medium uppercase",
-                        item.status === "failed" || item.error
-                          ? "border-red-200 bg-red-50 text-destructive"
-                          : "border-emerald-200 bg-emerald-50 text-emerald-700",
-                      )}
-                    >
-                      {item.status}
-                    </span>
-                  </div>
-                  {item.summary ? <p className="mt-1 text-aura-slate">{item.summary}</p> : null}
-                  {item.error ? <p className="mt-1 text-destructive">{item.error}</p> : null}
-                  {item.created_at ? (
-                    <p className="mt-1 text-[10px] text-aura-slate">{item.created_at}</p>
-                  ) : null}
-                </li>
-              ))}
-            </ul>
-          )
-        ) : null}
-      </section>
     </div>
+  )
+}
+
+/** What AURA did to the goals, newest first. */
+export function GoalHistory({ items }: { items: GoalActionHistoryItem[] }) {
+  const [open, setOpen] = useState(false)
+  if (items.length === 0) return null
+  return (
+    <section>
+      <Button variant="ghost" size="sm" onClick={() => setOpen((v) => !v)} aria-expanded={open} className="-ml-3">
+        What AURA changed ({items.length})
+        <ChevronDown className={cn("transition-transform", open && "rotate-180")} aria-hidden="true" />
+      </Button>
+      {open ? (
+        <ul className="mt-2 divide-y divide-border rounded-2xl border border-border bg-card text-sm">
+          {items.map((item, idx) => (
+            <li key={item.id ?? idx} className="px-4 py-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="font-medium text-foreground">{humanize(item.action_type)}</span>
+                <StatusPill tone={item.status === "failed" || item.error ? "error" : "success"}>{humanize(item.status)}</StatusPill>
+              </div>
+              {item.summary ? <p className="mt-0.5 text-aura-slate">{item.summary}</p> : null}
+              {item.error ? <p className="mt-0.5 text-destructive">{item.error}</p> : null}
+              {item.created_at ? <p className="mt-0.5 text-xs text-quiet">{formatMoment(item.created_at)}</p> : null}
+            </li>
+          ))}
+        </ul>
+      ) : null}
+    </section>
   )
 }

@@ -1,20 +1,13 @@
 "use client"
 
 import { useState } from "react"
-import {
-  AlertTriangle,
-  Check,
-  Clock,
-  Loader2,
-  Moon,
-  Plus,
-  RotateCcw,
-  SlidersHorizontal,
-  Sparkles,
-  Trash2,
-} from "lucide-react"
+import { Loader2, Plus, X } from "lucide-react"
+import { inputClass, labelClass } from "@/components/ui/fields"
+import { ErrorNotice, Updating } from "@/components/ui/aura-primitives"
+import { Button } from "@/components/ui/button"
 import { MoreOptions } from "@/components/ui/more-options"
 import { CardsSkeleton } from "@/components/ui/skeleton"
+import { humanize } from "@/lib/labels"
 import { cn } from "@/lib/utils"
 import { useSchedulingPreferences } from "@/hooks/use-scheduling-preferences"
 import type { SchedulingPreferences } from "@/lib/chat-types"
@@ -106,7 +99,6 @@ export function SchedulingPreferencesPanel({ enabled = true }: { enabled?: boole
 
   const numField = (
     label: string,
-    unit: string,
     val: number,
     min: number,
     max: number,
@@ -114,8 +106,8 @@ export function SchedulingPreferencesPanel({ enabled = true }: { enabled?: boole
     onChange: (n: number) => void,
   ) => (
     <label className="block">
-      <span className="mb-1 block truncate text-[11px] font-semibold text-aura-navy-soft">{label}</span>
-      <div className="relative">
+      <span className={`${labelClass} truncate`}>{label}</span>
+      <div>
         <input
           type="number"
           min={min}
@@ -123,69 +115,37 @@ export function SchedulingPreferencesPanel({ enabled = true }: { enabled?: boole
           step={step}
           value={val}
           onChange={(e) => onChange(Number(e.target.value) || min)}
-          className="w-full rounded-xl border border-border bg-aura-surface-subtle py-1.5 pl-2.5 pr-9 text-xs font-medium text-aura-navy transition-colors focus:border-aura-cobalt focus:bg-card focus:outline-none focus:ring-2 focus:ring-blue-500/15"
+          className={inputClass}
         />
-        <span className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-[10px] font-medium text-quiet">
-          {unit}
-        </span>
       </div>
     </label>
   )
 
   return (
     <div className="space-y-4">
-      {error ? (
-        <div role="alert" className="flex items-start justify-between gap-2 rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs text-destructive">
-          <div className="flex items-start gap-2">
-            <AlertTriangle className="mt-0.5 size-4 shrink-0" />
-            <span>{error}</span>
-          </div>
-          <button type="button" onClick={() => void refetch()} className="shrink-0 font-semibold underline underline-offset-2">
-            Retry
-          </button>
-        </div>
-      ) : null}
+      {error ? <ErrorNotice onRetry={() => void refetch()}>{error}</ErrorNotice> : null}
 
-      {/* Single-Viewport Two-Column Desktop Workspace */}
       <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-12">
-        {/* Left Column: Study Preferences Form */}
         <form
           onSubmit={handleSave}
-          className="rounded-2xl border border-border bg-card p-4 shadow-[0_1px_3px_rgba(23,37,84,0.04)] sm:p-5 lg:col-span-7"
+          className="rounded-2xl border border-border bg-card p-4 sm:p-5 lg:col-span-7"
         >
-          <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-subtle-line pb-3.5">
-            <div className="flex items-center gap-2.5">
-              <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-xl bg-accent text-aura-cobalt ring-1 ring-blue-100">
-                <SlidersHorizontal className="size-4" />
-              </span>
-              <div>
-                <h2 className="flex items-center gap-2 text-sm font-bold text-aura-navy">
-                  Scheduling Preferences
-                  {refreshing ? <Loader2 className="size-3.5 animate-spin text-quiet" /> : null}
-                </h2>
-                <p className="text-[11px] text-quiet">
-                  Default study rules used when AURA plans sessions.
-                </p>
+          <div className="mb-5 flex flex-wrap items-start justify-between gap-2">
+            <div>
+              <div className="flex items-center gap-3">
+                <h2 className="text-base font-semibold tracking-tight text-foreground">Study times</h2>
+                {refreshing ? <Updating /> : null}
               </div>
+              <p className="mt-0.5 text-sm text-aura-slate">AURA uses these when it plans your study sessions.</p>
             </div>
-            <button
-              type="button"
-              disabled={saving}
-              onClick={handleResetDefaults}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-aura-surface-subtle px-2.5 py-1.5 text-[11px] font-semibold text-aura-slate transition-colors hover:border-hover-line hover:bg-card hover:text-aura-navy disabled:opacity-50"
-            >
-              <RotateCcw className="size-3" /> Reset to Defaults
-            </button>
+            <Button variant="ghost" size="sm" className="max-sm:-ml-3" disabled={saving} onClick={handleResetDefaults}>Reset to defaults</Button>
           </div>
 
-          <div className="space-y-4">
-            {/* Row 1: Study Days & Time-of-Day Bias */}
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+          <div className="space-y-5">
+            <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
               <div className="min-w-0 flex-1">
-                <span className="mb-1.5 block text-[11px] font-semibold text-aura-navy-soft">
-                  Preferred Study Days
-                </span>
-                <div className="flex flex-wrap gap-1.5">
+                <span className={labelClass}>Study days</span>
+                <div className="grid grid-cols-7 gap-1 sm:flex sm:flex-wrap sm:gap-1.5">
                   {WEEKDAYS.map((day) => {
                     const active = draft.preferred_days.includes(day)
                     return (
@@ -195,10 +155,10 @@ export function SchedulingPreferencesPanel({ enabled = true }: { enabled?: boole
                         aria-pressed={active}
                         onClick={() => toggleDay(day)}
                         className={cn(
-                          "rounded-lg border px-2.5 py-1 text-xs font-semibold transition-all",
+                          "h-9 rounded-lg border text-sm sm:min-w-11 sm:px-2 font-medium transition-colors",
                           active
-                            ? "border-aura-cobalt bg-accent text-aura-cobalt-hover"
-                            : "border-border bg-aura-surface-subtle text-quiet hover:border-input hover:text-aura-navy",
+                            ? "border-hover-line bg-accent text-accent-foreground"
+                            : "border-border text-aura-slate hover:border-input hover:text-foreground",
                         )}
                       >
                         {day.slice(0, 3)}
@@ -209,9 +169,7 @@ export function SchedulingPreferencesPanel({ enabled = true }: { enabled?: boole
               </div>
 
               <label className="block sm:w-40">
-                <span className="mb-1.5 block text-[11px] font-semibold text-aura-navy-soft">
-                  Time-of-Day
-                </span>
+                <span className={labelClass}>Best time of day</span>
                 <select
                   value={draft.morning_evening_bias}
                   onChange={(e) =>
@@ -220,7 +178,7 @@ export function SchedulingPreferencesPanel({ enabled = true }: { enabled?: boole
                       morning_evening_bias: e.target.value as SchedulingPreferences["morning_evening_bias"],
                     }))
                   }
-                  className="w-full rounded-xl border border-border bg-aura-surface-subtle px-2.5 py-1.5 text-xs font-medium text-aura-navy focus:border-aura-cobalt focus:bg-card focus:outline-none"
+                  className={inputClass}
                 >
                   <option value="morning">Morning</option>
                   <option value="afternoon">Afternoon</option>
@@ -230,188 +188,120 @@ export function SchedulingPreferencesPanel({ enabled = true }: { enabled?: boole
               </label>
             </div>
 
-            {/* Row 2: Preferred Study Window + Late-Night Guard */}
-            <div className="grid grid-cols-1 gap-3 rounded-xl border border-border bg-aura-surface-subtle p-3 sm:grid-cols-12 sm:items-end">
-              <label className="block sm:col-span-3">
-                <span className="mb-1 flex items-center gap-1 text-[11px] font-semibold text-aura-navy-soft">
-                  <Clock className="size-3 text-aura-cobalt" /> Study Start
-                </span>
-                <input
-                  type="time"
-                  value={primaryWindow.start_time}
-                  onChange={(e) => updatePrimaryWindow("start_time", e.target.value)}
-                  className="w-full rounded-lg border border-border bg-card px-2.5 py-1.5 text-xs font-medium text-aura-navy focus:border-aura-cobalt focus:outline-none"
-                />
+            <div className="grid grid-cols-2 gap-3 sm:max-w-sm">
+              <label>
+                <span className={labelClass}>Study from</span>
+                <input type="time" value={primaryWindow.start_time} onChange={(e) => updatePrimaryWindow("start_time", e.target.value)} className={inputClass} />
               </label>
-              <label className="block sm:col-span-3">
-                <span className="mb-1 block text-[11px] font-semibold text-aura-navy-soft">Study End</span>
-                <input
-                  type="time"
-                  value={primaryWindow.end_time}
-                  onChange={(e) => updatePrimaryWindow("end_time", e.target.value)}
-                  className="w-full rounded-lg border border-border bg-card px-2.5 py-1.5 text-xs font-medium text-aura-navy focus:border-aura-cobalt focus:outline-none"
-                />
+              <label>
+                <span className={labelClass}>Study until</span>
+                <input type="time" value={primaryWindow.end_time} onChange={(e) => updatePrimaryWindow("end_time", e.target.value)} className={inputClass} />
               </label>
-              <div className="flex items-center justify-between gap-2 rounded-lg border border-border bg-card px-3 py-1.5 sm:col-span-6">
-                <label className="flex cursor-pointer items-center gap-2 text-xs font-medium text-aura-navy-soft">
-                  <input
-                    type="checkbox"
-                    checked={draft.avoid_late_night}
-                    onChange={(e) => setDraft((p) => ({ ...p, avoid_late_night: e.target.checked }))}
-                    className="size-3.5 rounded accent-aura-cobalt"
-                  />
-                  <Moon className="size-3.5 text-quiet" />
-                  <span>Avoid late night</span>
-                </label>
-                {draft.avoid_late_night ? (
-                  <label className="flex items-center gap-1.5 text-[11px] text-quiet">
-                    <span>After</span>
-                    <input
-                      type="number"
-                      min={18}
-                      max={23}
-                      value={draft.late_night_cutoff_hour}
-                      onChange={(e) =>
-                        setDraft((p) => ({ ...p, late_night_cutoff_hour: Number(e.target.value) || 22 }))
-                      }
-                      className="w-12 rounded-md border border-border bg-aura-surface-subtle px-1.5 py-0.5 text-center text-xs font-semibold text-aura-navy"
-                    />
-                    <span>h</span>
-                  </label>
-                ) : null}
-              </div>
             </div>
 
-            {/* Row 3: 5-Column Session Limits */}
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-aura-navy-soft">
+              <label className="flex min-h-10 cursor-pointer items-center gap-2.5">
+                <input
+                  type="checkbox"
+                  checked={draft.avoid_late_night}
+                  onChange={(e) => setDraft((p) => ({ ...p, avoid_late_night: e.target.checked }))}
+                  className="size-4 accent-primary"
+                />
+                Nothing late at night
+              </label>
+              {draft.avoid_late_night ? (
+                <label className="flex items-center gap-2">
+                  after
+                  <select
+                    value={draft.late_night_cutoff_hour}
+                    onChange={(e) => setDraft((p) => ({ ...p, late_night_cutoff_hour: Number(e.target.value) }))}
+                    className={`${inputClass} w-auto`}
+                  >
+                    {[18, 19, 20, 21, 22, 23].map((hour) => <option key={hour} value={hour}>{hour}:00</option>)}
+                  </select>
+                </label>
+              ) : null}
+            </div>
+
             <MoreOptions label="Session limits" hint="Length, breaks and how many a day">
-            <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-5">
-              {numField("Session", "min", draft.preferred_session_minutes, 15, 240, 15, (n) =>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              {numField("Session, minutes", draft.preferred_session_minutes, 15, 240, 15, (n) =>
                 setDraft((p) => ({ ...p, preferred_session_minutes: n })),
               )}
-              {numField("Daily Cap", "min", draft.max_daily_study_minutes, 30, 720, 30, (n) =>
+              {numField("Study a day, minutes", draft.max_daily_study_minutes, 30, 720, 30, (n) =>
                 setDraft((p) => ({ ...p, max_daily_study_minutes: n })),
               )}
-              {numField("Max / Day", "max", draft.max_sessions_per_day, 1, 8, 1, (n) =>
+              {numField("Sessions a day", draft.max_sessions_per_day, 1, 8, 1, (n) =>
                 setDraft((p) => ({ ...p, max_sessions_per_day: n })),
               )}
-              {numField("Min Break", "min", draft.min_break_minutes, 0, 120, 5, (n) =>
+              {numField("Break, minutes", draft.min_break_minutes, 0, 120, 5, (n) =>
                 setDraft((p) => ({ ...p, min_break_minutes: n })),
               )}
-              {numField("Class Buffer", "min", draft.lecture_buffer_minutes, 0, 90, 5, (n) =>
+              {numField("Gap from classes, minutes", draft.lecture_buffer_minutes, 0, 90, 5, (n) =>
                 setDraft((p) => ({ ...p, lecture_buffer_minutes: n })),
               )}
             </div>
             </MoreOptions>
 
-            {/* Row 4: Restricted / Blocked Windows */}
-            <div className="rounded-xl border border-border bg-aura-surface-subtle p-3">
-              <span className="mb-2 block text-[11px] font-semibold text-aura-navy-soft">
-                Restricted / Blocked Windows
-              </span>
-              <div className="flex flex-wrap items-center gap-1.5">
-                <select
-                  aria-label="Blocked day"
-                  value={blockDay}
-                  onChange={(e) => setBlockDay(e.target.value)}
-                  className="rounded-lg border border-border bg-card px-2 py-1.5 text-xs text-aura-navy"
-                >
-                  <option value="">Every day</option>
-                  {WEEKDAYS.map((d) => (
-                    <option key={d} value={d}>
-                      {d}
-                    </option>
-                  ))}
-                </select>
-                <input
-                  aria-label="Blocked start time"
-                  type="time"
-                  value={blockStart}
-                  onChange={(e) => setBlockStart(e.target.value)}
-                  className="rounded-lg border border-border bg-card px-2 py-1.5 text-xs text-aura-navy"
-                />
-                <input
-                  aria-label="Blocked end time"
-                  type="time"
-                  value={blockEnd}
-                  onChange={(e) => setBlockEnd(e.target.value)}
-                  className="rounded-lg border border-border bg-card px-2 py-1.5 text-xs text-aura-navy"
-                />
-                <input
-                  type="text"
-                  value={blockReason}
-                  onChange={(e) => setBlockReason(e.target.value)}
-                  placeholder="Reason (optional)"
-                  aria-label="Blocked window reason"
-                  className="min-w-[120px] flex-1 rounded-lg border border-border bg-card px-2.5 py-1.5 text-xs text-aura-navy placeholder:text-quiet"
-                />
-                <button
-                  type="button"
-                  onClick={addBlockedWindow}
-                  className="inline-flex items-center gap-1 rounded-lg border border-input bg-card px-2.5 py-1.5 text-xs font-semibold text-aura-navy-soft transition-colors hover:border-aura-cobalt hover:bg-accent hover:text-aura-cobalt-hover"
-                >
-                  <Plus className="size-3.5" /> Add
-                </button>
-              </div>
+            <fieldset>
+              <legend className={labelClass}>Never plan anything at these times</legend>
               {draft.blocked_windows.length > 0 ? (
-                <div className="mt-2 flex flex-wrap gap-1.5">
+                <ul className="mb-2 divide-y divide-border border-y border-border text-sm">
                   {draft.blocked_windows.map((bw, idx) => (
-                    <span
-                      key={`${bw.day ?? "all"}-${bw.start_time}-${idx}`}
-                      className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-2.5 py-1 text-[11px] font-medium text-aura-navy-soft"
-                    >
-                      <span>
-                        {bw.day ?? "Daily"} · {bw.start_time}–{bw.end_time}
-                        {bw.reason ? ` (${bw.reason})` : ""}
+                    <li key={`${bw.day ?? "all"}-${bw.start_time}-${idx}`} className="flex items-center justify-between gap-2 py-1">
+                      <span className="text-aura-navy-soft">
+                        <span className="font-medium text-foreground">{bw.day ?? "Every day"}, {bw.start_time} to {bw.end_time}</span>
+                        {bw.reason ? ` ${bw.reason}` : ""}
                       </span>
-                      <button
-                        type="button"
-                        aria-label="Remove restriction"
-                        onClick={() =>
-                          setDraft((p) => ({
-                            ...p,
-                            blocked_windows: p.blocked_windows.filter((_, i) => i !== idx),
-                          }))
-                        }
-                        className="text-quiet hover:text-destructive"
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        aria-label={`Remove ${bw.day ?? "every day"} ${bw.start_time}`}
+                        onClick={() => setDraft((p) => ({ ...p, blocked_windows: p.blocked_windows.filter((_, i) => i !== idx) }))}
                       >
-                        <Trash2 className="size-3" />
-                      </button>
-                    </span>
+                        <X aria-hidden="true" />
+                      </Button>
+                    </li>
                   ))}
-                </div>
+                </ul>
               ) : null}
-            </div>
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                <select aria-label="Blocked day" value={blockDay} onChange={(e) => setBlockDay(e.target.value)} className={`${inputClass} max-sm:col-span-2`}>
+                  <option value="">Every day</option>
+                  {WEEKDAYS.map((d) => <option key={d} value={d}>{d}</option>)}
+                </select>
+                <input aria-label="Blocked start time" type="time" value={blockStart} onChange={(e) => setBlockStart(e.target.value)} className={inputClass} />
+                <input aria-label="Blocked end time" type="time" value={blockEnd} onChange={(e) => setBlockEnd(e.target.value)} className={inputClass} />
+                <div className="flex gap-2 max-sm:col-span-2 sm:col-span-4 sm:row-start-2">
+                  <input
+                    type="text"
+                    value={blockReason}
+                    onChange={(e) => setBlockReason(e.target.value)}
+                    placeholder="Reason (optional)"
+                    aria-label="Blocked window reason"
+                    className={inputClass}
+                  />
+                  <Button variant="outline" onClick={addBlockedWindow} className="h-auto"><Plus aria-hidden="true" /> Add</Button>
+                </div>
+              </div>
+            </fieldset>
 
             {draft.learned_overrides && draft.learned_overrides.length > 0 ? (
-              <div className="rounded-xl border border-blue-200 bg-accent/60 p-3">
+              <div className="rounded-xl bg-accent p-4 text-sm">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="flex items-center gap-1.5 text-xs font-semibold text-aura-cobalt-hover">
-                    <Sparkles className="size-3.5 text-aura-cobalt" /> Learned Preference Suggestions
-                  </span>
-                  <button
-                    type="button"
-                    disabled={saving}
-                    onClick={() => void resetLearnedPreferences()}
-                    className="text-[11px] font-medium text-quiet underline underline-offset-2 hover:text-aura-navy"
-                  >
-                    Reset Learned
-                  </button>
+                  <p className="font-semibold text-accent-foreground">AURA noticed your habits</p>
+                  <Button variant="ghost" size="sm" disabled={saving} onClick={() => void resetLearnedPreferences()}>Forget them</Button>
                 </div>
-                <ul className="mt-2 space-y-1.5 text-xs text-aura-navy-soft">
+                <ul className="mt-1 space-y-2 text-aura-navy-soft">
                   {draft.learned_overrides.map((item) => (
                     <li key={item.field} className="flex flex-wrap items-center justify-between gap-2">
                       <span>
                         {item.message ??
-                          `${item.field}: ${String(item.suggested_value)} (observed ${item.observation_count}x)`}
+                          `${humanize(item.field)}: ${String(item.suggested_value)}, seen ${item.observation_count} times`}
                       </span>
-                      <button
-                        type="button"
-                        disabled={saving}
-                        onClick={() => void savePreferences({ [item.field]: item.suggested_value })}
-                        className="rounded-lg border border-blue-300 bg-card px-2.5 py-0.5 text-[11px] font-semibold text-aura-cobalt hover:bg-accent disabled:opacity-50"
-                      >
-                        Accept
-                      </button>
+                      <Button variant="outline" size="sm" disabled={saving} onClick={() => void savePreferences({ [item.field]: item.suggested_value })}>
+                        Use this
+                      </Button>
                     </li>
                   ))}
                 </ul>
@@ -419,23 +309,13 @@ export function SchedulingPreferencesPanel({ enabled = true }: { enabled?: boole
             ) : null}
           </div>
 
-          {/* Clean Footer Action Bar */}
-          <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-subtle-line pt-3.5">
-            <span className="text-[11px] text-quiet">
-              Can be overridden anytime inside chat.
-            </span>
-            <button
-              type="submit"
-              disabled={saving}
-              className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-primary hover:bg-action-hover px-4 py-2 text-xs font-semibold text-primary-foreground shadow-xs transition-all hover:brightness-105 disabled:opacity-60"
-            >
-              {saving ? <Loader2 className="size-3.5 animate-spin" /> : <Check className="size-3.5" />}
-              Save Scheduling Preferences
-            </button>
+          <div className="mt-5">
+            <Button type="submit" disabled={saving}>
+              {saving ? <Loader2 className="animate-spin" /> : null} Save study times
+            </Button>
           </div>
         </form>
 
-        {/* Right Column: Automation Policy */}
         <div className="lg:col-span-5">
           <AutomationPolicySelector
             policy={policy}

@@ -1,14 +1,17 @@
 "use client"
 
 import { useEffect, useRef, useState } from "react"
-import { AlertTriangle, ArrowLeft, CalendarCheck, Loader2, Search, UserCheck } from "lucide-react"
+import { Loader2, Search, X } from "lucide-react"
 import { flushSync } from "react-dom"
 import { useSession } from "next-auth/react"
+import { ErrorNotice, SurfaceCard } from "@/components/ui/aura-primitives"
+import { choiceClass, inputClass, labelClass } from "@/components/ui/fields"
+import { Button } from "@/components/ui/button"
 import { FieldError } from "@/components/ui/field-error"
 import { useFieldErrors } from "@/hooks/use-field-errors"
 import { chatStorageScope } from "@/lib/auth/chat-storage"
 import { draftKey, useFormDraft } from "@/lib/draft"
-import { cn } from "@/lib/utils"
+import { shortDay } from "@/lib/labels"
 import type {
   AppointmentRecord,
   DirectoryParticipant,
@@ -17,7 +20,7 @@ import type {
 } from "@/lib/chat-types"
 import type { CreateBookingInput } from "@/hooks/use-calendar-bookings"
 
-const STEPS = ["Who", "When", "What it is about"] as const
+const STEPS = ["Who do you want to meet?", "When suits you?", "What is it about?"] as const
 const EMPTY_DETAILS = { title: "", description: "", location: "" }
 
 interface BookingProposalFormProps {
@@ -90,10 +93,10 @@ export function BookingProposalForm({
       const results = await onSearchDirectory(query, "faculty")
       setFacultyResults(results)
       if (results.length === 0) {
-        setFormError("No matching faculty found in the university directory.")
+        setFormError("No professor matches that. Check the spelling, or try the last name only.")
       }
     } catch (err) {
-      setFormError(err instanceof Error ? err.message : "Failed to search faculty directory.")
+      setFormError(err instanceof Error ? err.message : "Could not search the directory. Try again.")
     } finally {
       setSearching(false)
     }
@@ -108,7 +111,7 @@ export function BookingProposalForm({
       const res = await onFetchAvailability(faculty.erp_id, { date, duration_minutes: duration })
       setAvailability(res)
     } catch (err) {
-      setFormError(err instanceof Error ? err.message : "Could not load faculty availability.")
+      setFormError(err instanceof Error ? err.message : "Could not load the free times. Try again.")
       setAvailability(null)
     } finally {
       setLoadingSlots(false)
@@ -122,9 +125,9 @@ export function BookingProposalForm({
     if (step === 1) return void handleLoadSlots()
     setFormError(null)
     if (!show({
-      faculty: !selectedFaculty ? "Please select a faculty member." : undefined,
-      slot: selectedFaculty && !selectedSlot ? "Please select an available slot." : undefined,
-      title: title.trim().length < 2 ? "Enter a brief meeting topic or title." : undefined,
+      faculty: !selectedFaculty ? "Choose a professor." : undefined,
+      slot: selectedFaculty && !selectedSlot ? "Choose a time." : undefined,
+      title: title.trim().length < 2 ? "Say in a few words what it is about." : undefined,
     }) || !selectedFaculty || !selectedSlot) return
     const created = await onSubmitBooking({
       booking_type: "faculty_appointment",
@@ -143,213 +146,169 @@ export function BookingProposalForm({
   }
 
   return (
-    <form
-      noValidate
-      onChange={clearEdited}
-      onSubmit={(e) => void handleSubmit(e)}
-      className="rounded-2xl border border-blue-200 bg-card/85 p-5 space-y-4"
-    >
-      <div className="flex items-center justify-between gap-2">
-        <h3 className="flex items-center gap-2 text-sm font-bold text-foreground">
-          <CalendarCheck className="size-4 text-aura-cobalt" />
-          Book Faculty Appointment
-        </h3>
-        <button type="button" onClick={onClose} className="text-xs text-aura-slate hover:text-foreground">
-          Close
-        </button>
+    <SurfaceCard padding="lg">
+    <form noValidate onChange={clearEdited} onSubmit={(e) => void handleSubmit(e)} className="space-y-5">
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <h3 className="text-base font-semibold tracking-tight text-foreground">Book a professor</h3>
+          <p ref={heading} tabIndex={-1} className="mt-0.5 text-sm text-aura-slate outline-none">
+            Step {step + 1} of {STEPS.length}: {STEPS[step]}
+          </p>
+        </div>
+        <Button variant="ghost" size="icon" onClick={onClose} aria-label="Close" className="-mr-2 -mt-1">
+          <X aria-hidden="true" />
+        </Button>
       </div>
 
-      <p ref={heading} tabIndex={-1} className="text-xs text-aura-slate outline-none">
-        Step {step + 1} of {STEPS.length}: <span className="font-semibold text-aura-navy-soft">{STEPS[step]}</span>
-        {step > 0 && selectedFaculty ? ` · ${selectedFaculty.full_name}` : ""}
-        {step > 1 && selectedSlot ? ` · ${selectedSlot.start_at.slice(0, 10)}, ${selectedSlot.start_time} – ${selectedSlot.end_time}` : ""}
-      </p>
-
-      {formError ? (
-        <div role="alert" className="flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 p-3 text-xs text-destructive">
-          <AlertTriangle className="mt-0.5 size-4 shrink-0" />
-          <span>{formError}</span>
-        </div>
+      {step > 0 && selectedFaculty ? (
+        <p className="rounded-xl bg-muted px-3.5 py-2.5 text-sm text-aura-navy-soft">
+          With <span className="font-semibold text-foreground">{selectedFaculty.full_name}</span>
+          {step > 1 && selectedSlot
+            ? ` on ${shortDay(selectedSlot.start_at)}, ${selectedSlot.start_time}–${selectedSlot.end_time}`
+            : ""}
+        </p>
       ) : null}
+
+      {formError ? <ErrorNotice>{formError}</ErrorNotice> : null}
 
       {step === 0 ? (
-      <div>
-      <div className="flex flex-wrap gap-2">
-        <input
-          {...field("faculty")}
-          type="text"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder="Search faculty by name, initials, or email…"
-          aria-label="Search faculty"
-          className="min-w-0 flex-1 rounded-xl border border-border bg-aura-surface-subtle px-3 py-2 text-xs text-foreground placeholder:text-quiet"
-        />
-        <button
-          type="button"
-          disabled={searching}
-          onClick={() => void handleSearch()}
-          className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-aura-surface-subtle px-3 py-2 text-xs font-medium text-aura-navy-soft hover:bg-aura-surface-muted disabled:opacity-50"
-        >
-          {searching ? <Loader2 className="size-3.5 animate-spin" /> : <Search className="size-3.5" />}
-          Find Faculty
-        </button>
-      </div>
-      <FieldError {...fieldError("faculty")} />
-      </div>
-      ) : null}
-
-      {step === 0 && facultyResults.length > 0 ? (
-        <div className="flex flex-wrap gap-2">
-          {facultyResults.map((fac) => {
-            const active = selectedFaculty?.erp_id === fac.erp_id
-            return (
-              <button
-                key={fac.erp_id}
-                type="button"
-                onClick={() => {
-                  setSelectedFaculty(fac)
-                  setAvailability(null)
-                  clear("faculty")
-                  goTo(1)
-                  void handleLoadSlots(fac)
-                }}
-                className={cn(
-                  "inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs transition-colors",
-                  active
-                    ? "border-aura-cobalt bg-accent text-aura-cobalt"
-                    : "border-border bg-aura-surface-subtle text-aura-navy-soft hover:text-foreground",
-                )}
-              >
-                <UserCheck className="size-3.5" />
-                <span>{fac.full_name}</span>
-                {fac.department ? <span className="text-[10px] text-aura-slate">({fac.department})</span> : null}
-              </button>
-            )
-          })}
+        <div>
+          <div className="flex gap-2">
+            <input
+              {...field("faculty")}
+              type="search"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Name, initials or email"
+              aria-label="Search faculty"
+              className={`${inputClass} min-w-0 flex-1`}
+            />
+            <Button variant="outline" disabled={searching} onClick={() => void handleSearch()}>
+              {searching ? <Loader2 className="animate-spin" aria-hidden="true" /> : <Search aria-hidden="true" />}
+              Search
+            </Button>
+          </div>
+          <FieldError {...fieldError("faculty")} />
+          {facultyResults.length > 0 ? (
+            <ul className="mt-3 divide-y divide-border overflow-hidden rounded-xl border border-border">
+              {facultyResults.map((fac) => (
+                <li key={fac.erp_id}>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSelectedFaculty(fac)
+                      setAvailability(null)
+                      clear("faculty")
+                      goTo(1)
+                      void handleLoadSlots(fac)
+                    }}
+                    className={`flex w-full items-baseline justify-between gap-3 px-3.5 py-3 text-left transition-colors hover:bg-accent ${
+                      selectedFaculty?.erp_id === fac.erp_id ? "bg-accent" : ""
+                    }`}
+                  >
+                    <span className="text-sm font-medium text-foreground">{fac.full_name}</span>
+                    {fac.department ? <span className="shrink-0 text-xs text-quiet">{fac.department}</span> : null}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          ) : null}
         </div>
       ) : null}
 
       {step === 1 && selectedFaculty ? (
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-          <div className="text-xs">
+        <div className="space-y-4">
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-[1fr_1fr_auto]">
+            <div>
+              <label>
+                <span className={labelClass}>Date</span>
+                <input {...field("date")} type="date" value={date} onChange={(e) => setDate(e.target.value)} className={inputClass} />
+              </label>
+              <FieldError {...fieldError("date")} />
+            </div>
             <label>
-              <span className="mb-1 block font-semibold text-aura-navy-soft">Date</span>
-              <input {...field("date")} type="date" value={date} onChange={(e) => setDate(e.target.value)} className="w-full rounded-xl border border-border bg-aura-surface-subtle px-3 py-2 text-xs text-foreground" />
+              <span className={labelClass}>How long</span>
+              <select value={duration} onChange={(e) => setDuration(Number(e.target.value))} className={inputClass}>
+                {[15, 20, 30, 45, 60].map((minutes) => <option key={minutes} value={minutes}>{minutes} minutes</option>)}
+              </select>
             </label>
-            <FieldError {...fieldError("date")} />
-          </div>
-          <label className="text-xs">
-            <span className="mb-1 block font-semibold text-aura-navy-soft">Duration (min)</span>
-            <select value={duration} onChange={(e) => setDuration(Number(e.target.value))} className="w-full rounded-xl border border-border bg-aura-surface-subtle px-3 py-2 text-xs text-foreground">
-              <option value={15}>15 min</option>
-              <option value={20}>20 min</option>
-              <option value={30}>30 min</option>
-              <option value={45}>45 min</option>
-              <option value={60}>60 min</option>
-            </select>
-          </label>
-          <div className="flex items-end">
-            <button
-              type="button"
+            <Button
+              variant="outline"
+              className="self-end max-sm:col-span-2"
               disabled={loadingSlots}
               {...choice("slot")}
               onClick={() => void handleLoadSlots()}
-              className="w-full rounded-xl border border-blue-300 bg-accent px-3 py-2 text-xs font-semibold text-aura-cobalt hover:bg-accent disabled:opacity-50"
             >
-              {loadingSlots ? "Checking…" : "Check Availability"}
-            </button>
+              {loadingSlots ? "Checking…" : "Show free times"}
+            </Button>
           </div>
-          <div className="sm:col-span-3 empty:hidden"><FieldError {...fieldError("slot")} /></div>
-        </div>
-      ) : null}
+          <FieldError {...fieldError("slot")} />
 
-      {step === 1 && availability ? (
-        <div className="space-y-2.5 rounded-xl border border-border bg-aura-surface-subtle p-3.5">
-          {availability.warnings.length > 0 ? (
-            <div className="space-y-1 rounded-lg border border-amber-200 bg-amber-50 p-2.5 text-xs text-amber-800">
-              {availability.warnings.map((w, i) => (
-                <p key={i} className="flex items-start gap-1.5">
-                  <AlertTriangle className="mt-0.5 size-3.5 shrink-0" />
-                  <span>{w}</span>
-                </p>
-              ))}
-            </div>
-          ) : null}
-
-          {availability.slots.length === 0 ? (
-            <p className="text-xs text-aura-slate">
-              No verified available slots found on {date}. AURA only shows confirmed office hours and verified open windows.
+          {availability?.warnings.map((warning, index) => (
+            <p key={index} className="rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-sm text-amber-800">{warning}</p>
+          ))}
+          {availability && availability.slots.length === 0 ? (
+            <p className="rounded-xl bg-muted px-3.5 py-3 text-sm text-aura-slate">
+              No free times on {shortDay(date)}. Try another day. Only office hours the professor has set are shown.
             </p>
-          ) : (
+          ) : null}
+          {availability && availability.slots.length > 0 ? (
             <div>
-              <p className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-aura-slate">
-                Available Slots ({availability.completeness})
-              </p>
+              <p className={labelClass}>Free on {shortDay(date)}</p>
               <div className="flex flex-wrap gap-2">
-                {availability.slots.map((slot) => {
-                  const chosen = selectedSlot?.start_at === slot.start_at
-                  return (
-                    <button
-                      key={slot.start_at}
-                      type="button"
-                      onClick={() => {
-                        setSelectedSlot(slot)
-                        clear("slot")
-                        goTo(2)
-                      }}
-                      className={cn(
-                        "rounded-lg border px-3 py-1.5 text-xs transition-colors",
-                        chosen
-                          ? "border-aura-cobalt bg-accent font-semibold text-aura-cobalt"
-                          : "border-border bg-aura-surface-subtle text-aura-navy-soft hover:border-blue-300",
-                      )}
-                    >
-                      {slot.start_time} – {slot.end_time}
-                      {slot.location ? ` · ${slot.location}` : ""}
-                    </button>
-                  )
-                })}
+                {availability.slots.map((slot) => (
+                  <button
+                    key={slot.start_at}
+                    type="button"
+                    onClick={() => {
+                      setSelectedSlot(slot)
+                      clear("slot")
+                      goTo(2)
+                    }}
+                    className={`${choiceClass(selectedSlot?.start_at === slot.start_at)} text-left`}
+                  >
+                    <span className="block tabular-nums">{slot.start_time} – {slot.end_time}</span>
+                    {slot.location ? <span className="block text-xs font-normal text-quiet">{slot.location}</span> : null}
+                  </button>
+                ))}
               </div>
             </div>
-          )}
+          ) : null}
         </div>
       ) : null}
 
       {step === 2 ? (
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        <div className="text-xs">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div>
+            <label>
+              <span className={labelClass}>Topic</span>
+              <input {...field("title")} type="text" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="BTP milestone review" className={inputClass} />
+            </label>
+            <FieldError {...fieldError("title")} />
+          </div>
           <label>
-            <span className="mb-1 block font-semibold text-aura-navy-soft">Appointment Topic</span>
-            <input {...field("title")} type="text" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. BTP Milestone Review" className="w-full rounded-xl border border-border bg-aura-surface-subtle px-3 py-2 text-xs text-foreground placeholder:text-quiet" />
+            <span className={labelClass}>Place (optional)</span>
+            <input type="text" value={location} onChange={(e) => setLocation(e.target.value)} placeholder="Cabin 214, or online" className={inputClass} />
           </label>
-          <FieldError {...fieldError("title")} />
+          <label className="sm:col-span-2">
+            <span className={labelClass}>Note for the professor (optional)</span>
+            <input type="text" value={description} onChange={(e) => setDescription(e.target.value)} placeholder="What you want to discuss" className={inputClass} />
+          </label>
         </div>
-        <label className="text-xs">
-          <span className="mb-1 block font-semibold text-aura-navy-soft">Location (optional)</span>
-          <input type="text" value={location} onChange={(e) => setLocation(e.target.value)} placeholder="e.g. Faculty Cabin 214 or Online" className="w-full rounded-xl border border-border bg-aura-surface-subtle px-3 py-2 text-xs text-foreground placeholder:text-quiet" />
-        </label>
-        <label className="text-xs sm:col-span-2">
-          <span className="mb-1 block font-semibold text-aura-navy-soft">Notes / Agenda (optional)</span>
-          <input type="text" value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Context for your faculty mentor" className="w-full rounded-xl border border-border bg-aura-surface-subtle px-3 py-2 text-xs text-foreground placeholder:text-quiet" />
-        </label>
-      </div>
       ) : null}
 
-      <div className="flex gap-2">
-        {step > 0 ? (
-          <button type="button" onClick={() => goTo(step - 1)} className="inline-flex items-center gap-1.5 rounded-xl border border-border px-4 py-2 text-xs text-aura-navy-soft">
-            <ArrowLeft className="size-3.5" />
-            Back
-          </button>
-        ) : null}
-        {step === 2 ? (
-        <button type="submit" disabled={submitting} className="inline-flex items-center gap-1.5 rounded-xl bg-primary px-4 py-2 text-xs font-bold text-primary-foreground hover:bg-action-hover disabled:opacity-50">
-          {submitting ? <Loader2 className="size-3.5 animate-spin" /> : <CalendarCheck className="size-3.5" />}
-          Submit Proposal
-        </button>
-        ) : null}
-        <button type="button" onClick={onClose} className="rounded-xl border border-border px-4 py-2 text-xs text-aura-navy-soft">Cancel</button>
-      </div>
+      {step > 0 ? (
+        <div className="flex justify-between gap-2">
+          <Button variant="ghost" onClick={() => goTo(step - 1)}>Back</Button>
+          {step === 2 ? (
+            <Button type="submit" className="max-sm:flex-1" disabled={submitting}>
+              {submitting ? <Loader2 className="animate-spin" aria-hidden="true" /> : null}
+              Send request
+            </Button>
+          ) : null}
+        </div>
+      ) : null}
     </form>
+    </SurfaceCard>
   )
 }

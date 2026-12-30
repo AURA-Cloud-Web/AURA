@@ -232,7 +232,7 @@ export function ChatShell() {
                   type="button"
                   onClick={() => chat.setErrorMessage(null)}
                   aria-label="Dismiss error"
-                  className="shrink-0 rounded-md px-2 py-0.5 text-[11px] font-semibold text-destructive transition-colors hover:bg-red-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-400/50"
+                  className="shrink-0 rounded-md px-2 py-0.5 text-2xs font-semibold text-destructive transition-colors hover:bg-red-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-400/50"
                 >
                   Dismiss
                 </button>
