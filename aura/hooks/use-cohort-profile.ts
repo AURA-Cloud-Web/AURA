@@ -1,6 +1,6 @@
 "use client"
 
-import { useCallback, useEffect, useState } from "react"
+import { useCallback, useEffect, useRef, useState } from "react"
 
 export interface CohortYearOption {
   year: number
@@ -49,14 +49,18 @@ export function useCohortProfile() {
   const [error, setError] = useState<string | null>(null)
   const [optionsFailed, setOptionsFailed] = useState(false)
 
+  // A slow initial GET must not replace the post-save refresh.
+  const profileRequest = useRef(0)
   const fetchProfile = useCallback(async (signal?: AbortSignal) => {
+    const request = ++profileRequest.current
     try {
       const res = await fetch("/api/profile/cohort", {
         cache: "no-store",
         signal,
       })
       if (res.ok) {
-        setProfile(await res.json())
+        const next = await res.json()
+        if (!signal?.aborted && request === profileRequest.current) setProfile(next)
       }
     } catch (err) {
       if (err instanceof DOMException && err.name === "AbortError") return

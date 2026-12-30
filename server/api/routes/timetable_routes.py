@@ -70,7 +70,7 @@ def get_my_timetable(identity: Identity = Depends(require_identity)):
         raise HTTPException(status_code=403, detail="Only students and faculty have a personal timetable.")
 
 
-class TimetableChangeIn(BaseModel):
+class TimetableChangeIn(BaseModel, extra="forbid"):
     kind: str = Field(..., pattern="^(replace|add|remove)$")
     day: Optional[str] = Field(None, max_length=16)
     start_time: Optional[str] = Field(None, max_length=8)
@@ -163,7 +163,7 @@ def get_my_timetable_changes(identity: Identity = Depends(require_identity)):
         raise HTTPException(status_code=e.status_code, detail=str(e))
 
 
-class ElectiveSelectionsIn(BaseModel):
+class ElectiveSelectionsIn(BaseModel, extra="forbid"):
     course_codes: list[str]
 
 
@@ -274,7 +274,7 @@ def _cohort_key(program: Optional[str], branch: Optional[str]) -> Optional[str]:
     return branch if program == "BTECH" else program + branch
 
 
-class SaveCohortIn(BaseModel):
+class SaveCohortIn(BaseModel, extra="forbid"):
     program: str
     year: int
     semester: int

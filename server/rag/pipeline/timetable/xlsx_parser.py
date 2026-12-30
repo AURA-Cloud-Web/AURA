@@ -294,14 +294,14 @@ def parse_timetable(
     list[TimetableRecord]
         One record per (batch, day, time-slot, course) combination.
     """
-    import openpyxl
+    from .workbook import load_workbook
 
     xlsx_path = Path(xlsx_path)
     if not xlsx_path.exists():
         raise FileNotFoundError(f"Timetable file not found: {xlsx_path}")
 
     # Auto-detect sheet and format
-    wb = openpyxl.load_workbook(str(xlsx_path), data_only=True, read_only=True)
+    wb = load_workbook(str(xlsx_path), data_only=True, read_only=True)
     available_sheets = wb.sheetnames
     wb.close()
 
@@ -323,7 +323,7 @@ def parse_timetable(
     # V1 format (original)
     logger.info("Detected V1 (Winter 2026) format, sheet: %s", sheet_name)
 
-    wb = openpyxl.load_workbook(str(xlsx_path), data_only=True)
+    wb = load_workbook(str(xlsx_path), data_only=True)
 
     if sheet_name not in wb.sheetnames:
         raise ValueError(
@@ -526,11 +526,11 @@ def _parse_v2_3col(
 ) -> list[TimetableRecord]:
     """Parse the Autumn 2026 format: 3 columns per day (code, faculty, room),
     batch in C3, section embedded in course code."""
-    import openpyxl
+    from .workbook import load_workbook
 
     xlsx_path = Path(xlsx_path)
     logger.info("Opening timetable (V2 3-col format): %s", xlsx_path)
-    wb = openpyxl.load_workbook(str(xlsx_path), data_only=True)
+    wb = load_workbook(str(xlsx_path), data_only=True)
     ws = wb[sheet_name]
     max_row = ws.max_row
     logger.info("Sheet '%s': %d rows x %d cols", sheet_name, max_row, ws.max_column)

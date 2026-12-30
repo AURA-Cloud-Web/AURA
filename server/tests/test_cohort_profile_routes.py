@@ -37,3 +37,17 @@ def test_saved_branch_matches_the_offered_branch(monkeypatch, program, branch, k
     monkeypatch.setattr(routes.db_conn, "query", lambda *_: [
         {"current_year": 1, "current_sem": 2, "current_sec": "A", "current_lab_group": None, "dept": key}])
     assert routes.get_cohort_profile(STUDENT)["cohort_key"] == key
+
+
+@pytest.mark.parametrize("field", ["role", "erp_id", "is_admin", "permissions"])
+def test_personal_writes_reject_identity_fields(field):
+    from pydantic import ValidationError
+
+    for model, payload in (
+        (routes.SaveCohortIn, dict(program="BTech", year=1, semester=2, section="A")),
+        (routes.ElectiveSelectionsIn, dict(course_codes=[])),
+        (routes.TimetableChangeIn, dict(kind="add")),
+    ):
+        with pytest.raises(ValidationError) as caught:
+            model(**payload, **{field: "admin"})
+        assert caught.value.errors()[0]["type"] == "extra_forbidden"
