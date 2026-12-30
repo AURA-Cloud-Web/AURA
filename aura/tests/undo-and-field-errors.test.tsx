@@ -110,3 +110,23 @@ describe("undo", () => {
     expect(calls).toEqual(["POST /api/timetable/changes", "DELETE /api/timetable/changes/c1"])
   })
 })
+
+it("warns on dismiss and reload only while a class edit is unsaved", () => {
+  const close = vi.fn()
+  const confirm = vi.spyOn(window, "confirm").mockReturnValue(false)
+  try {
+    render(<TimetableEditModal mode="add" onClose={close} onSaved={vi.fn()} onUndone={vi.fn()} />)
+    const input = screen.getByLabelText("Course name")
+    fireEvent.change(input, { target: { value: "Calculus" } })
+    fireEvent.click(screen.getByRole("button", { name: "Close" }))
+    expect(confirm).toHaveBeenCalledOnce()
+    expect(close).not.toHaveBeenCalled()
+    expect(window.dispatchEvent(new Event("beforeunload", { cancelable: true }))).toBe(false)
+    fireEvent.change(input, { target: { value: "" } })
+    expect(window.dispatchEvent(new Event("beforeunload", { cancelable: true }))).toBe(true)
+    fireEvent.click(screen.getByRole("button", { name: "Close" }))
+    expect(close).toHaveBeenCalledOnce()
+  } finally {
+    confirm.mockRestore()
+  }
+})

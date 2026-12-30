@@ -1,6 +1,6 @@
 "use client"
 
-import { useCallback, useEffect, useState } from "react"
+import { useCallback, useEffect, useRef, useState } from "react"
 
 export interface ElectiveSlot {
   master_id: string
@@ -32,8 +32,13 @@ export function useElectives({ enabled = true } = {}) {
   const [error, setError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
 
-  const refetch = useCallback(async (signal?: AbortSignal) => {
+  const pending = useRef<AbortController | null>(null)
+  const refetch = useCallback(async () => {
     if (!enabled) return
+    pending.current?.abort()
+    const controller = new AbortController()
+    pending.current = controller
+    const { signal } = controller
     setLoading(true)
     setError(null)
     try {
@@ -45,12 +50,15 @@ export function useElectives({ enabled = true } = {}) {
       if (!res.ok) {
         throw new Error(json?.detail || json?.error || "Failed to load electives")
       }
-      setData(json)
+      if (!signal.aborted) setData(json)
     } catch (err) {
-      if (err instanceof DOMException && err.name === "AbortError") return
+      if (signal.aborted) return
       setError(err instanceof Error ? err.message : "Failed to load electives")
     } finally {
-      if (!signal?.aborted) setLoading(false)
+      if (pending.current === controller) {
+        pending.current = null
+        setLoading(false)
+      }
     }
   }, [enabled])
 
@@ -80,10 +88,12 @@ export function useElectives({ enabled = true } = {}) {
 
   useEffect(() => {
     if (!enabled) return
-    const controller = new AbortController()
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    void refetch(controller.signal)
-    return () => controller.abort()
+    void refetch()
+    return () => {
+      pending.current?.abort()
+      pending.current = null
+    }
   }, [enabled, refetch])
 
   return { data: enabled ? data : null, loading: enabled && loading, error: enabled ? error : null, saving, refetch, saveSelections }

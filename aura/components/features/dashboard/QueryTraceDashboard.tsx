@@ -79,6 +79,7 @@ export interface QueryStats {
   failed_count: number
   flagged_count: number
   fallback_count: number
+  answer_budget?: { target_percent: number; eligible: number; misses: number; allowed: number; remaining: number | null }
   pass_rate: number
   top_failure_cause: string | null
   failure_breakdown: Array<{
@@ -149,25 +150,36 @@ export function QueryTraceDashboard() {
   }, [searchInput])
 
   // Fetch KPI Stats
+  const statsRequest = React.useRef<AbortController | null>(null)
   const fetchStats = useCallback(async () => {
+    statsRequest.current?.abort()
+    const controller = new AbortController()
+    statsRequest.current = controller
+    const { signal } = controller
     setStatsLoading(true)
     try {
-      const res = await fetch(`/api/admin/queries/stats?hours=${hours}`)
+      const res = await fetch(`/api/admin/queries/stats?hours=${hours}`, { signal })
       if (!res.ok) {
         throw new Error("Failed to fetch query statistics")
       }
       const data: QueryStats = await res.json()
-      setStats(data)
+      if (!signal.aborted) setStats(data)
     } catch (err: unknown) {
+      if (signal.aborted) return
       setStats(null)
       toastError(getErrorMessage(err, "Failed to load query stats"))
     } finally {
-      setStatsLoading(false)
+      if (!signal.aborted) setStatsLoading(false)
     }
   }, [hours])
 
   // Fetch Query Traces List
+  const tracesRequest = React.useRef<AbortController | null>(null)
   const fetchTraces = useCallback(async () => {
+    tracesRequest.current?.abort()
+    const controller = new AbortController()
+    tracesRequest.current = controller
+    const { signal } = controller
     setLoading(true)
     try {
       const params = new URLSearchParams()
@@ -178,30 +190,36 @@ export function QueryTraceDashboard() {
       if (stageFilter && stageFilter !== "all") params.set("stage", stageFilter)
       if (debouncedSearch) params.set("search", debouncedSearch)
 
-      const res = await fetch(`/api/admin/queries?${params.toString()}`)
+      const res = await fetch(`/api/admin/queries?${params.toString()}`, { signal })
       if (!res.ok) {
         throw new Error("Failed to fetch query traces")
       }
       const data = await res.json()
+      if (signal.aborted) return
       setItems(data.items || [])
       setTotalItems(data.total || 0)
       setTotalPages(data.pages || 1)
     } catch (err: unknown) {
+      if (signal.aborted) return
       toastError(getErrorMessage(err, "Failed to load query traces"))
     } finally {
-      setLoading(false)
+      if (!signal.aborted) setLoading(false)
     }
   }, [hours, page, pageSize, statusFilter, stageFilter, debouncedSearch])
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     fetchStats()
+    return () => statsRequest.current?.abort()
   }, [fetchStats])
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     fetchTraces()
+    return () => tracesRequest.current?.abort()
   }, [fetchTraces])
+
+  const budget = stats?.answer_budget
 
   // Copy query text helper
   const handleCopyQuery = async (text: string) => {
@@ -241,7 +259,7 @@ export function QueryTraceDashboard() {
             {
               label: "Answered",
               value: stats.pass_rate == null ? "—" : `${stats.pass_rate}%`,
-              note: `${formatCount(stats.passed_count ?? 0)} answers, goal is 95%`,
+              note: `${formatCount(stats.passed_count ?? 0)} answers across all queries`,
               tone: (stats.pass_rate ?? 0) >= 90 ? "success" : (stats.pass_rate ?? 0) >= 75 ? "warning" : "error",
             },
             {
@@ -263,6 +281,16 @@ export function QueryTraceDashboard() {
             },
           ]}
         />
+      )}
+      {!statsLoading && budget && budget.remaining !== null && (
+        <p className="text-sm text-aura-slate">
+          <strong className="text-foreground">{budget.target_percent}% answer target</strong>
+          {" · "}{formatCount(budget.misses)} failures or fallbacks in {formatCount(budget.eligible)} eligible queries.
+          {" "}{budget.remaining < 0
+            ? `Over budget by ${formatCount(-budget.remaining)}.`
+            : `${formatCount(budget.remaining)} of ${formatCount(budget.allowed)} allowed misses left.`}
+          {" "}Excludes flagged queries and clarification requests.
+        </p>
       )}
       <div className="flex flex-col gap-2 lg:flex-row lg:items-center">
         <div className="relative min-w-0 flex-1">

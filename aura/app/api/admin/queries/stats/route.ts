@@ -32,7 +32,7 @@ export async function GET(req: Request) {
         Authorization: `Bearer ${internalToken}`,
       },
       cache: "no-store",
-      signal: AbortSignal.timeout(BACKEND_TIMEOUT_MS),
+      signal: AbortSignal.any([req.signal, AbortSignal.timeout(BACKEND_TIMEOUT_MS)]),
     })
 
     if (!res.ok) {
