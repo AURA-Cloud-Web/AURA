@@ -2,23 +2,14 @@
 
 import { useLayoutEffect, useRef, type ReactNode } from "react"
 import Link from "next/link"
-import {
-  MessageSquare,
-  LayoutDashboard,
-  Settings,
-  ChevronLeft,
-  Headset,
-  Megaphone,
-  ShieldCheck,
-} from "lucide-react"
+import { ChevronLeft } from "lucide-react"
 import { cameByHistory, forgetPlace, returnToPlace, savedPlace, savePlace } from "@/lib/scroll-memory"
 import { cn } from "@/lib/utils"
+import { navItems } from "@/lib/workspace-nav"
 import { BrandMark } from "@/components/ui/brand-mark"
+import { MobileNav } from "@/components/ui/mobile-nav"
 import { CommandPaletteButton } from "@/components/features/CommandPaletteHost"
 import { ThemeToggle } from "@/components/ui/theme-toggle"
-
-/** Shorter names for the narrow bar on phones. */
-const MOBILE_LABELS: Record<string, string> = { "AI assistant": "Chat", "Booking assistant": "Book", "Campus Pulse": "Pulse" }
 
 interface WorkspaceShellProps {
   title: string
@@ -75,18 +66,7 @@ export function WorkspaceShell({
 
   const pathname = activeHref ?? (section === "dashboard" ? "/dashboard" : "/settings")
 
-  const navItems = [
-    { href: "/", label: "AI assistant", icon: MessageSquare, active: pathname === "/" },
-    { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard, active: pathname === "/dashboard" },
-    ...(showPulse ? [{ href: "/pulse", label: "Campus Pulse", icon: Megaphone, active: pathname === "/pulse" }] : []),
-    ...(showCalendarSettings
-      ? [{ href: "/book", label: "Booking assistant", icon: Headset, active: pathname === "/book" }]
-      : []),
-    ...(showAdminLink
-      ? [{ href: "/dashboard/admin", label: "Admin", icon: ShieldCheck, active: pathname === "/dashboard/admin" }]
-      : []),
-    { href: "/settings", label: "Settings", icon: Settings, active: pathname.startsWith("/settings") },
-  ]
+  const items = navItems(pathname, { showCalendarSettings, showPulse, showAdminLink })
 
   const settingsPages = [
     ...(showCalendarSettings ? [{ href: "/settings/calendar", label: "Calendar" }] : []),
@@ -109,7 +89,7 @@ export function WorkspaceShell({
 
         <nav className="chat-v2-scroll flex-1 overflow-y-auto px-3 py-4" aria-label="Workspace navigation">
           <div className="space-y-1">
-            {navItems.map(({ href, label, icon: Icon, active }) => (
+            {items.map(({ href, label, icon: Icon, active }) => (
               <Link
                 key={href}
                 href={href}
@@ -205,32 +185,7 @@ export function WorkspaceShell({
       </div>
 
       {/* Mobile Bottom Navigation Bar */}
-      <nav
-        aria-label="Mobile navigation"
-        className="fixed inset-x-0 bottom-0 z-40 flex h-[calc(4rem+env(safe-area-inset-bottom))] items-center justify-around pb-[env(safe-area-inset-bottom)] border-t border-border bg-card/95 px-2 backdrop-blur-md lg:hidden"
-      >
-        {navItems.map(({ href, label, icon: Icon, active }) => (
-          <Link
-            key={href}
-            href={href}
-            aria-current={active ? "page" : undefined}
-            className={cn(
-              "flex flex-1 flex-col items-center justify-center gap-1 rounded-xl py-1.5 text-2xs font-medium transition-colors",
-              active ? "text-foreground" : "text-quiet",
-            )}
-          >
-            <span
-              className={cn(
-                "flex h-7 w-14 items-center justify-center rounded-full transition-colors",
-                active && "bg-accent text-accent-foreground",
-              )}
-            >
-              <Icon className="size-5" />
-            </span>
-            <span>{MOBILE_LABELS[label] ?? label}</span>
-          </Link>
-        ))}
-      </nav>
+      <MobileNav items={items} className="fixed inset-x-0 bottom-0" />
     </div>
   )
 }

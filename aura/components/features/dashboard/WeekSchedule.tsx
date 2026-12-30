@@ -23,7 +23,7 @@ function sessionOf(slot: TimetableSlot): Session {
 
 const accentOf = (slot: TimetableSlot) => (isElective(slot) ? "bg-quiet" : "bg-primary")
 
-/** The timetable shows codes, because full names crowd it. A class someone added may have only a name. */
+/** The week grid shows codes, because full names crowd it. A class someone added may have only a name. */
 const labelOf = (slot: TimetableSlot) => slot.course_code || slot.course_name || "Class"
 
 function slotTitle(slot: TimetableSlot): string {
@@ -79,7 +79,10 @@ function ClassLabel({ slot }: { slot: TimetableSlot }) {
   )
 }
 
+/** On a phone a class has the whole line, so it shows its name too. */
 function ClassRow({ slot, onClick }: { slot: TimetableSlot; onClick?: () => void }) {
+  const name = slot.course_name || labelOf(slot)
+  const code = slot.course_code !== name ? slot.course_code : null
   const content = (
     <>
       <span className="w-12 shrink-0 tabular-nums leading-5">
@@ -88,13 +91,19 @@ function ClassRow({ slot, onClick }: { slot: TimetableSlot; onClick?: () => void
       </span>
       <span className={cn("w-1 shrink-0 self-stretch rounded-full", accentOf(slot))} aria-hidden="true" />
       <span className="min-w-0 flex-1">
-        <span className="block text-pretty text-sm font-semibold leading-5 text-foreground"><ClassLabel slot={slot} /></span>
-        {slot.room ? (
-          <span className="mt-0.5 flex items-center gap-1 text-xs text-aura-slate">
-            <MapPin className="size-3" aria-hidden="true" />
-            {slot.room}
-          </span>
-        ) : null}
+        <span className="block text-pretty text-sm font-semibold leading-5 text-foreground">
+          {name}
+          {isElective(slot) ? <span className="sr-only"> Elective</span> : null}
+        </span>
+        <span className="mt-0.5 flex flex-wrap items-center gap-x-3 text-xs text-aura-slate">
+          {code ? <span>{code}</span> : null}
+          {slot.room ? (
+            <span className="inline-flex items-center gap-1">
+              <MapPin className="size-3" aria-hidden="true" />
+              {slot.room}
+            </span>
+          ) : null}
+        </span>
       </span>
       {sessionOf(slot) !== "lecture" ? <StatusPill tone="blue">{SESSIONS[sessionOf(slot)].one}</StatusPill> : null}
     </>

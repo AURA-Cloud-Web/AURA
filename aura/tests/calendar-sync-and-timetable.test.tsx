@@ -448,6 +448,13 @@ describe("Calendar sync, OAuth guard, and timetable UI", () => {
     // Only the code is on screen; the name is there for screen readers and on hover.
     expect(within(cells[1]).getByText("Course ELEC1, Elective")).toHaveClass("sr-only")
 
+    // On a phone each class has the whole line, so its name is on screen with the code.
+    fireEvent.click(screen.getByRole("button", { name: /^Tuesday/ }))
+    const phone = within(screen.getByRole("group", { name: "Day" }).parentElement!)
+    expect(phone.getByText("Course LAB1")).toBeVisible()
+    expect(phone.getByText("LAB1")).toBeVisible()
+    expect(phone.getByText("Course ELEC1")).toBeVisible()
+
     // Tutorials and labs say their own time.
     const labs = within(screen.getByRole("heading", { name: "Labs" }).closest("section")!)
     expect(labs.getByTitle(/^LAB1, Course LAB1/)).toHaveTextContent("14:00 – 16:00")

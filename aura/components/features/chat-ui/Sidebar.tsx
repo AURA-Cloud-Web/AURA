@@ -95,7 +95,7 @@ export function Sidebar(props: SidebarProps) {
       </aside>
 
       {props.mobileOpen && (
-        <Dialog label="Navigation" onClose={props.onCloseMobile}
+        <Dialog label="Your chats" onClose={props.onCloseMobile}
           className="m-0 h-dvh max-h-dvh w-[min(88vw,20rem)] shadow-2xl">
           <SidebarContent {...props} isMobileDrawer />
         </Dialog>
@@ -177,7 +177,8 @@ function SidebarContent({
           New chat
         </button>
 
-        {session?.user && !isGuest ? (
+        {/* On a phone these are in the bar at the bottom. */}
+        {session?.user && !isGuest && !isMobileDrawer ? (
           <div>
             <p className="mb-1 px-2 text-xs font-semibold text-aura-slate">
               Workspace
