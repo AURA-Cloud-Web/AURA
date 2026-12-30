@@ -18,6 +18,8 @@ import { chatStorageKeys, chatStorageScope } from "@/lib/auth/chat-storage"
 import { getUserMessage, toastAppError, toastError, toastSuccess, toastUndo, appErrorFromResponse } from "@/lib/toast"
 import { AppError, ErrorCode, isAbortError } from "@/lib/errors"
 import { toCalendarSyncAction } from "@/components/features/chat-ui/calendar-sync-presentation"
+import { readProfile, writeProfile } from "@/lib/personal-profile"
+import { loadWhenShown } from "@/lib/shown-again"
 import { foldedSourceCount, prepareBackendHistory, prepareHistorySnapshot } from "@/lib/chat-history"
 
 const STREAM_ERROR_FALLBACK =
@@ -298,6 +300,33 @@ function saveHistoryToServer(
     .catch(() => { /* ignore network errors */ })
 }
 
+let deletionQueue: Promise<unknown> = Promise.resolve()
+
+/**
+ * Tells the account which chats are gone, or back, so another device that still has them
+ * drops them instead of uploading them again. One at a time, so an undo can't overtake
+ * the deletion it takes back.
+ */
+function sendDeletions(change: { deletedIds?: string[]; restoredIds?: string[]; clearedAt?: number }): Promise<void> {
+  const attempt = async () => {
+    const res = await apiFetch("/api/auth/history", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(change),
+      keepalive: true, // Still sent if the tab closes right after.
+    })
+    if (!res.ok) throw new Error("Chats not deleted")
+  }
+  const sent = deletionQueue.then(() =>
+    attempt().catch(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 1200))
+      await attempt()
+    }),
+  )
+  deletionQueue = sent.catch(() => {})
+  return sent
+}
+
 /**
  * Drops this conversation's block from the backend's persistent per-user
  * memory. Clearing or deleting a chat has to reach storage: the block is keyed
@@ -432,6 +461,10 @@ export function useAuraChat() {
   const [threads, setThreads] = useState<StoredThread[]>([])
   const threadsRef = useRef<StoredThread[]>([])
   const deletedThreadsRef = useRef(new Set<string>())
+  /** Deleted and then brought back here, which the server may not know yet. */
+  const restoredThreadsRef = useRef(new Set<string>())
+  /** When all chats were last deleted here. */
+  const clearedAtRef = useRef(0)
   const commitThreads = useCallback((next: StoredThread[]) => {
     threadsRef.current = next
     setThreads(next)
@@ -453,6 +486,9 @@ export function useAuraChat() {
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
   const [activeCitations, setActiveCitations] = useState<Citation[]>([])
   const [studentProfile, setStudentProfile] = useState<StudentProfile>(DEFAULT_PROFILE)
+  const profileRef = useRef(DEFAULT_PROFILE)
+  /** Goes up with every change made here, so an older answer from the server can't undo it. */
+  const profileEdits = useRef(0)
   const [campusPulseEnabled, setCampusPulseEnabled] = useState(false)
   const [remainingQuota, setRemainingQuotaState] = useState<number | null>(null)
   // Whether today's limit is the higher "own API key" tier (server-reported).
@@ -468,6 +504,15 @@ export function useAuraChat() {
   const STORAGE_KEY = keys.threads
   const PROFILE_KEY = keys.profile
   const ACTIVE_THREAD_KEY = keys.active
+  const commitProfile = useCallback((next: StudentProfile) => {
+    profileRef.current = next
+    setStudentProfile(next)
+    try {
+      localStorage.setItem(PROFILE_KEY, JSON.stringify(next))
+    } catch {
+      /* unavailable */
+    }
+  }, [PROFILE_KEY])
 
   // Daily question policy (enforced server-side, see rate_limiter.py): a low limit
   // without a personal API key, a higher one with one. Signed-in users' numbers
@@ -605,6 +650,10 @@ export function useAuraChat() {
     // A session switch must clear live data as well as select different disk keys.
     clearDocumentCache()
     deletedThreadsRef.current.clear()
+    restoredThreadsRef.current.clear()
+    clearedAtRef.current = 0
+    profileRef.current = DEFAULT_PROFILE
+    profileEdits.current += 1
     // eslint-disable-next-line react-hooks/set-state-in-effect
     commitThreads([])
     setMessages([])
@@ -633,7 +682,10 @@ export function useAuraChat() {
         }
       }
       const rawProfile = localStorage.getItem(PROFILE_KEY)
-      if (rawProfile) setStudentProfile(JSON.parse(rawProfile) as StudentProfile)
+      if (rawProfile) {
+        profileRef.current = { ...DEFAULT_PROFILE, ...(JSON.parse(rawProfile) as StudentProfile) }
+        setStudentProfile(profileRef.current)
+      }
     } catch {
       /* ignore corrupt storage */
     }
@@ -643,8 +695,9 @@ export function useAuraChat() {
   useEffect(() => {
     // Never merge a response that belonged to the account we just left.
     if (!hasHydrated) return
+    if (!session?.user?.email) return
     let cancelled = false
-    if (session?.user?.email) {
+    const stop = loadWhenShown(() => {
       apiFetch("/api/auth/history")
         .then(res => { if (!res.ok) throw new Error("History unavailable"); return res.json() })
         .then(data => {
@@ -653,10 +706,16 @@ export function useAuraChat() {
             const map = new Map<string, StoredThread>()
             const activity = (t: StoredThread) =>
               t.updatedAt ?? threadUpdatedAt(t.messages, 0)
+            // Deleted here or on another device.
+            const gone = new Set<string>([...deletedThreadsRef.current, ...(data.deletedIds ?? [])])
+            const clearedAt = Math.max(clearedAtRef.current, data.clearedAt ?? 0)
+            const kept = (t: StoredThread) =>
+              (!gone.has(t.id) || restoredThreadsRef.current.has(t.id)) && !(clearedAt && activity(t) <= clearedAt)
             for (const t of (data.threads as StoredThread[]).flatMap(restoreThread)) {
-              if (!deletedThreadsRef.current.has(t.id)) map.set(t.id, t)
+              if (kept(t)) map.set(t.id, t)
             }
             for (const t of prev) {
+              if (!kept(t) && !(loadingRef.current && t.id === activeThreadIdRef.current)) continue
               const existing = map.get(t.id)
               if (!existing || activity(t) >= activity(existing)) {
                 map.set(t.id, t)
@@ -678,6 +737,12 @@ export function useAuraChat() {
                 (!prevActive || activity(active) > activity(prevActive))
               ) {
                 setMessages(active.messages)
+              } else if (!active && prevActive) {
+                // The open chat was deleted on another device.
+                newChatRequested.current = !merged[0]
+                setActiveThreadIdState(merged[0]?.id ?? null)
+                setMessages(merged[0]?.messages ?? [])
+                setActiveCitations([])
               }
             }
 
@@ -685,9 +750,42 @@ export function useAuraChat() {
           }
         })
         .catch(() => {})
+    })
+    return () => {
+      cancelled = true
+      stop()
     }
-    return () => { cancelled = true }
   }, [session?.user?.email, hasHydrated, storageScope, commitThreads, setActiveThreadIdState])
+
+  // The account's profile, so a name changed on one device shows on all of them.
+  useEffect(() => {
+    if (!hasHydrated || !hasAccount) return
+    let cancelled = false
+    const stop = loadWhenShown(() => {
+      const edits = profileEdits.current
+      const outdated = () => cancelled || edits !== profileEdits.current
+      void (async () => {
+        let saved = await readProfile()
+        if (outdated()) return
+        if (!saved) {
+          // Filled in here before profiles were kept on the account.
+          const own = profileRef.current
+          if (!own.name && !own.interests) return
+          saved = await writeProfile(own, true)
+          if (!saved || outdated()) return
+        }
+        commitProfile({
+          ...saved,
+          program: saved.program || profileRef.current.program,
+          year: saved.year || profileRef.current.year,
+        })
+      })().catch(() => {}) // This device's copy stays.
+    })
+    return () => {
+      cancelled = true
+      stop()
+    }
+  }, [hasHydrated, hasAccount, storageScope, commitProfile])
 
   useEffect(() => {
     if (!hasHydrated) return
@@ -720,23 +818,13 @@ export function useAuraChat() {
     const yearLabel = typeof year === "number" ? ordinalYearLabel(year) : undefined
     if (!programLabel && !yearLabel) return
 
+    const prev = profileRef.current
+    const program = prev.program || programLabel || ""
+    const filledYear = prev.year || yearLabel || ""
+    if (program === prev.program && filledYear === prev.year) return
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    setStudentProfile((prev) => {
-      if (prev.program && prev.year) return prev
-      const next = {
-        ...prev,
-        program: prev.program || programLabel || prev.program,
-        year: prev.year || yearLabel || prev.year,
-      }
-      if (next.program === prev.program && next.year === prev.year) return prev
-      try {
-        localStorage.setItem(PROFILE_KEY, JSON.stringify(next))
-      } catch {
-        /* ignore */
-      }
-      return next
-    })
-  }, [hasHydrated, session?.user?.department, session?.user?.currentYear, PROFILE_KEY])
+    commitProfile({ ...prev, program, year: filledYear })
+  }, [hasHydrated, session?.user?.department, session?.user?.currentYear, commitProfile])
 
   useEffect(() => {
     return () => {
@@ -820,6 +908,7 @@ export function useAuraChat() {
       const wasOpen = id === activeThreadIdRef.current
       const next = threadsRef.current.filter((t) => t.id !== id)
       deletedThreadsRef.current.add(id)
+      restoredThreadsRef.current.delete(id)
       commitThreads(next)
       if (wasOpen) {
         if (next[0]) setActiveThreadId(next[0].id)
@@ -829,31 +918,56 @@ export function useAuraChat() {
       if (pending && (pending.fromId === id || pending.toId === id)) pendingContinuationRef.current = null
       // Keep network side-effects outside React state updaters (StrictMode safe).
       syncThreadsToServer(next)
+      if (hasAccount) sendDeletions({ deletedIds: [id] }).catch(() => {})
       // Not held back for the undo: what AURA remembers of the chat has to go
       // even if this tab closes now. A restored chat is remembered again as it goes on.
       forgetThreadMemory(id)
       toastUndo("Chat deleted", () => {
         // Emptied on an account switch, so a chat can't land in someone else's list.
         if (!deletedThreadsRef.current.delete(id)) return
+        restoredThreadsRef.current.add(id)
         const restored = sortThreadsByRecency([...threadsRef.current, removed])
         commitThreads(restored)
-        syncThreadsToServer(restored)
+        // The account takes the chat only once it no longer counts as deleted.
+        if (hasAccount) sendDeletions({ restoredIds: [id] }).catch(() => {}).then(() => syncThreadsToServer(threadsRef.current))
+        else syncThreadsToServer(restored)
         // Leave them where they are if they have moved on to something new.
         if (wasOpen && !loadingRef.current) setActiveThreadId(id)
       })
     },
-    [commitThreads, setActiveThreadId, startNewChat, syncThreadsToServer],
+    [commitThreads, setActiveThreadId, startNewChat, syncThreadsToServer, hasAccount],
   )
 
+  /** Deletes every chat, here and on the person's other devices. Throws, with nothing deleted, if the server can't. */
+  const deleteAllThreads = useCallback(async () => {
+    const ids = threadsRef.current.map((t) => t.id)
+    const clearedAt = Date.now()
+    // The moment also covers chats that only another device has.
+    if (hasAccount) await sendDeletions({ deletedIds: ids.slice(0, 500), clearedAt })
+    clearedAtRef.current = clearedAt
+    // Emptied, so the Undo of an earlier deletion can't bring that chat back.
+    deletedThreadsRef.current = new Set(ids)
+    restoredThreadsRef.current.clear()
+    pendingContinuationRef.current = null
+    startNewChat()
+    commitThreads([])
+    if (!hasAccount) return
+    const forget = async () => {
+      const res = await apiFetch("/api/memory?all=1", { method: "DELETE" })
+      if (!res.ok) throw new Error("Memory not cleared")
+    }
+    await forget()
+      .catch(() => new Promise((resolve) => setTimeout(resolve, 1200)).then(forget))
+      .catch(() => toastError("Your chats were deleted, but what AURA remembers from them couldn't be cleared. Please try again."))
+  }, [commitThreads, startNewChat, hasAccount])
+
+  /** Throws if the account could not take it, so nobody thinks their other devices have it. */
   const saveProfile = useCallback(async (p: StudentProfile) => {
     if (!hasHydrated) return
-    setStudentProfile(p)
-    try {
-      localStorage.setItem(PROFILE_KEY, JSON.stringify(p))
-    } catch {
-      /* ignore */
-    }
-  }, [PROFILE_KEY, hasHydrated])
+    if (hasAccount) await writeProfile(p)
+    profileEdits.current += 1
+    commitProfile(p)
+  }, [hasHydrated, hasAccount, commitProfile])
 
   const handleSendMessage = useCallback(
     async (text: string, options?: { regenerate?: boolean; calendarAction?: CalendarPlanDecision }) => {
@@ -1120,11 +1234,9 @@ export function useAuraChat() {
               streamLimitType = chunk.limitType
             }
           } else if (chunk.type === "profile-update" && chunk.profile && chunk.profile.name) {
-            setStudentProfile(prev => {
-              const next = { ...prev, name: chunk.profile.name }
-              try { localStorage.setItem(PROFILE_KEY, JSON.stringify(next)) } catch {}
-              return next
-            })
+            profileEdits.current += 1
+            commitProfile({ ...profileRef.current, name: chunk.profile.name })
+            if (hasAccount) writeProfile(profileRef.current).catch(() => {})
           } else if (chunk.type === "calendar-status") {
             const nextStep = resolveCalendarStatusLabel(chunk as Record<string, unknown>)
             if (nextStep) {
@@ -1327,7 +1439,7 @@ export function useAuraChat() {
         }
       }
     },
-    [activeThreadId, messages, persistMessages, studentProfile, session, syncQuotaFromServer, syncThreadsToServer, hasHydrated, PROFILE_KEY, commitThreads, setActiveThreadIdState],
+    [activeThreadId, messages, persistMessages, studentProfile, session, syncQuotaFromServer, syncThreadsToServer, hasHydrated, hasAccount, commitProfile, commitThreads, setActiveThreadIdState],
   )
 
   const handleClearChat = useCallback(() => {
@@ -1646,6 +1758,7 @@ export function useAuraChat() {
     startNewChat,
     storageScope,
     deleteThread,
+    deleteAllThreads,
     studentProfile: hasHydrated ? studentProfile : DEFAULT_PROFILE,
     saveProfile,
     handleMicClick,

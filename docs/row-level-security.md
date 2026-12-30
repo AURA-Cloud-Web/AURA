@@ -21,7 +21,7 @@ clause.
 
 | Table | Whose row it is |
 |---|---|
-| `chat_history` | `subject`, the email |
+| `chat_history`, `user_profiles` | `subject`, the email |
 | `user_memories` | `account`, the memory key |
 | `user_tracking_flags`, `user_llm_keys`, `user_llm_key_entries` | `erp_id` |
 

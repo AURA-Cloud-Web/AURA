@@ -6,7 +6,7 @@ vi.mock('next-auth', () => ({ getServerSession: async () => state.session }))
 vi.mock('@/lib/auth/options', () => ({ authOptions: {} }))
 vi.mock('@/lib/auth/internal-jwt', () => ({ signInternalJwt: vi.fn(() => 'session-bound-token') }))
 
-import { GET, POST } from '../app/api/auth/history/route'
+import { GET, PATCH, POST } from '../app/api/auth/history/route'
 import { signInternalJwt } from '../lib/auth/internal-jwt'
 
 beforeEach(() => {
@@ -60,4 +60,21 @@ it('keeps the error code that decides whether Retry is offered', async () => {
 it('rejects invalid snapshots before calling persistence', async () => {
   expect((await post({ threads: [{ id: 'broken', title: 'invalid' }] })).status).toBe(400)
   expect(fetch).not.toHaveBeenCalled()
+})
+
+it('passes on which chats are gone, for the signed-in account only', async () => {
+  const patch = (body: unknown) => PATCH(jsonRequest('http://localhost/api/auth/history', body))
+  global.fetch = vi.fn(async () => jsonResponse({ threads: [], deletedIds: ['x'], clearedAt: 5 }))
+  expect(await (await GET()).json()).toEqual({ threads: [], deletedIds: ['x'], clearedAt: 5 })
+
+  expect((await patch({ deletedIds: ['x'], clearedAt: 5, email: 'b@dau.ac.in' })).status).toBe(200)
+  const [, init] = vi.mocked(fetch).mock.calls[1]
+  expect(init!.method).toBe('PATCH')
+  expect(JSON.parse(init!.body as string)).toEqual({ deletedIds: ['x'], clearedAt: 5 })
+  expect((await patch({ deletedIds: 'x' })).status).toBe(400)
+
+  global.fetch = vi.fn(async () => new Response(null, { status: 503 }))
+  expect((await patch({ clearedAt: 5 })).status).toBe(503)
+  state.session = { user: { erpId: 'GUEST', role: 'guest' } }
+  expect((await patch({ clearedAt: 5 })).status).toBe(401)
 })
