@@ -123,6 +123,10 @@ def test_winter_personal_timetable(postgres_db, monkeypatch):
     options = timetable_routes.get_cohort_options(identity)["options"]
     btech = next(o for o in options if o["program"] == "BTech")
     assert {"ICT", "ICT-CS"} <= set(btech["branches"])
+    assert all("" in year["elective_branches"] for year in btech["years"])
+    shared = {row["course_code"] for row in campus_schedule.winter_rows()
+              if row["sem"] == 0 and row["course_type"] == "Elective"}
+    assert shared
     assert {"G2", "T3"} <= set(btech["years"][0]["groups"][""])
     monkeypatch.setattr(timetable_routes.timetable_sync, "resync_if_linked", lambda _: None)
     timetable_routes.post_cohort_profile(timetable_routes.SaveCohortIn(
@@ -138,9 +142,11 @@ def test_winter_personal_timetable(postgres_db, monkeypatch):
         cur.execute("SELECT DISTINCT lab_group FROM timetable_master WHERE id = ANY(%s::uuid[])",
                     ([s["master_id"] for s in slots],))
         assert {r["lab_group"] for r in cur.fetchall()} == {"", "G1/G2", "T3"}
+    assert shared <= {c["course_code"] for c in service.get_available_electives(student)["electives"]}
     service.update_student_cohort(student, 3, 6, "A", None, timetable_dept="ICT")
     assert "IT559" not in {s["course_code"] for s in service.get_effective_timetable(student)["timetable"]}
     choices = service.get_available_electives(student)["electives"]
+    assert shared <= {c["course_code"] for c in choices}
     assert [c["course_name"] for c in choices if c["course_code"] == "IT559"] == ["Distributed Systems"]
     service.save_elective_selections(student, ["IT559"])
 

@@ -364,6 +364,10 @@ def get_cohort_options(identity: Identity = Depends(require_identity)):
             "WHERE program IS NOT NULL ORDER BY program, year, sem, sec"
         )
 
+    # Shared lectures use (0, 0). They apply to every cohort but are
+    # not themselves a selectable year or programme.
+    pooled = any(r["year"] == 0 and r["sem"] == 0 and service._is_elective(r.get("course_type"))
+                 and not (r.get("branch") or "").strip() for r in rows)
     by_program = {}
     for r in rows:
         prog = r["program"] or "BTech"
@@ -406,7 +410,7 @@ def get_cohort_options(identity: Identity = Depends(require_identity)):
                 "semesters": set(),
                 "sections": set(),
                 "groups": {},
-                "elective_branches": set(),
+                "elective_branches": {""} if pooled else set(),
             }
 
         if service._is_elective(r.get("course_type")):

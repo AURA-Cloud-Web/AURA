@@ -379,6 +379,7 @@ export function TimetableSetupCard({ onComplete, availableLabGroups }: Timetable
               </div>
               {/* The search can hide a chosen course, so the choices are always named here. */}
               <p role="status" className="my-2.5 text-xs text-aura-slate">
+                {listedElectives.length} of {electives.length} electives shown · {" "}
                 {selectedElectives.length ? `Selected: ${selectedElectives.join(", ")}` : "Nothing selected yet"}
                 {listedElectives.length === 0 && `. No elective matches “${electiveSearch.trim()}”`}
               </p>

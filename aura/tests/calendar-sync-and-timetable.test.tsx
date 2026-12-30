@@ -62,13 +62,16 @@ describe("Calendar sync, OAuth guard, and timetable UI", () => {
     expect(screen.getByRole("button", { name: "Confirm" })).toBeEnabled()
   })
 
-  it("saves independent lab and tutorial choices from the selected cohort", async () => {
+  it.each([true, false])("saves lab and tutorial choices with shared electives enabled=%s", async (pooled) => {
     const complete = vi.fn()
     const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       if (String(input) === "/api/profile/cohort-options") {
         return jsonResponse({ options: [{ program: "BTech", branches: ["ICT"], years: [
-          { year: 1, semesters: [2], sections: [], groups: { "": ["G2", "T3"], EVD: ["G6"] } },
+          { year: 1, semesters: [2], sections: [], elective_branches: pooled ? [""] : [], groups: { "": ["G2", "T3"], EVD: ["G6"] } },
         ] }] })
+      }
+      if (String(input) === "/api/timetable/electives") {
+        return jsonResponse({ electives: [{ course_code: "IT559", course_name: "Distributed Systems", selected: false }] })
       }
       return jsonResponse({ is_configured: init?.method === "POST" })
     })
@@ -82,6 +85,10 @@ describe("Calendar sync, OAuth guard, and timetable UI", () => {
     fireEvent.click(screen.getByRole("button", { name: "G2" }))
     fireEvent.change(screen.getByLabelText("Tutorial group"), { target: { value: "T3" } })
     fireEvent.click(screen.getByRole("button", { name: "Next" }))
+    if (pooled) {
+      expect(await screen.findByText("Distributed Systems")).toBeVisible()
+      fireEvent.click(screen.getByRole("button", { name: "Save and show my timetable" }))
+    }
     await waitFor(() => expect(complete).toHaveBeenCalledOnce())
     const post = fetchMock.mock.calls.find(([, init]) => init?.method === "POST")
     expect(JSON.parse(String(post?.[1]?.body)).lab_group).toBe("G2/T3")
@@ -193,6 +200,7 @@ describe("Calendar sync, OAuth guard, and timetable UI", () => {
       const search = await screen.findByLabelText("Search electives")
       expect(screen.getByRole("status")).toHaveTextContent("Selected: IT559")
       fireEvent.change(search, { target: { value: "embed" } })
+      expect(screen.getByRole("status")).toHaveTextContent("1 of 3 electives shown")
       expect(screen.queryByRole("button", { name: /Distributed Systems/ })).toBeNull()
       fireEvent.click(screen.getByRole("button", { name: /Embedded Systems/ }))
       fireEvent.change(search, { target: { value: "hm402" } })

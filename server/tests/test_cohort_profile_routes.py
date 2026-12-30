@@ -37,3 +37,18 @@ def test_saved_branch_matches_the_offered_branch(monkeypatch, program, branch, k
     monkeypatch.setattr(routes.db_conn, "query", lambda *_: [
         {"current_year": 1, "current_sem": 2, "current_sec": "A", "current_lab_group": None, "dept": key}])
     assert routes.get_cohort_profile(STUDENT)["cohort_key"] == key
+
+
+@pytest.mark.parametrize("year, sem, branch, expected", [
+    (0, 0, "", [""]),
+    (0, 0, "EVD", []),
+    (3, 6, "", []),
+])
+def test_only_shared_electives_enable_other_years(monkeypatch, year, sem, branch, expected):
+    core = dict(program="BTech", branch="ICT", year=1, sem=2, sec="A", lab_group="", course_type="Core")
+    elective = dict(core, program="Elective", branch=branch, year=year, sem=sem, course_type="Elective")
+    monkeypatch.setattr(routes.db_conn, "query", lambda *_: [core, elective])
+    options = routes.get_cohort_options(STUDENT)["options"]
+    btech = next(item for item in options if item["program"] == "BTech")
+    assert btech["years"][0]["elective_branches"] == expected
+    assert all(row["year"] > 0 for option in options for row in option["years"])
