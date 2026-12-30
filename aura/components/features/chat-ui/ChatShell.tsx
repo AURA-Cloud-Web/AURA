@@ -12,6 +12,8 @@ import { Sidebar } from "./Sidebar"
 import { Header } from "./Header"
 import { MessageList } from "./MessageList"
 import { Composer } from "./Composer"
+import { MobileNav } from "@/components/ui/mobile-nav"
+import { navAccess, navItems } from "@/lib/workspace-nav"
 import { EmptyState } from "./EmptyState"
 import { DocumentViewerSheet } from "./DocumentViewerSheet"
 import { useSession } from "next-auth/react"
@@ -27,12 +29,13 @@ export function ChatShell() {
   const { canInstall, promptInstall } = usePWAInstall()
   const router = useRouter()
   const searchParams = useSearchParams()
-  const { data: session } = useSession()
+  const { data: session, status: sessionStatus } = useSession()
+  const isMember = Boolean(session?.user && session.user.role !== "guest")
   const sessionRole = (session?.user?.role as string) || ""
   const isFacultyUser =
     sessionRole.startsWith("faculty") || sessionRole.startsWith("dean") || sessionRole === "registrar"
   const calendarSync = useGoogleCalendarSync({
-    enabled: chat.hasHydrated && Boolean(session?.user && session.user.role !== "guest"),
+    enabled: chat.hasHydrated && isMember,
     requireTimetableSyncScope: !isFacultyUser,
   })
   // A question someone was still writing survives a reload or a closed tab.
@@ -268,6 +271,12 @@ export function ChatShell() {
 
             {hasMessages && composer}
             <InstallPromptBanner inline />
+            {isMember ? (
+              <MobileNav items={navItems("/", navAccess(session?.user))} className="shrink-0" />
+            ) : sessionStatus === "loading" ? (
+              // Holds the bar's place, so the page doesn't jump when the session arrives.
+              <div className="h-16 shrink-0 border-t border-border bg-card/95 lg:hidden" />
+            ) : null}
           </div>
         </main>
 

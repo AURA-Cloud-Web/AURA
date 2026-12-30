@@ -2,6 +2,7 @@ import { getServerSession } from "next-auth"
 import { redirect } from "next/navigation"
 import { isAdminUser } from "@/lib/auth/admin"
 import { authOptions } from "@/lib/auth/options"
+import { navAccess } from "@/lib/workspace-nav"
 import AdminBindingsClient from "../admin-client"
 
 export const metadata = {
@@ -20,5 +21,5 @@ export default async function AdminDashboardPage() {
     redirect("/dashboard")
   }
 
-  return <AdminBindingsClient secondary />
+  return <AdminBindingsClient secondary access={navAccess(session.user)} />
 }

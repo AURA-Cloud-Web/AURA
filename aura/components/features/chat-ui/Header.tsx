@@ -4,7 +4,6 @@ import React from "react"
 import Link from "next/link"
 import {
   Download,
-  LayoutDashboard,
   LogIn,
   Menu,
   Landmark,
@@ -93,16 +92,6 @@ export function Header({
         <div className="flex shrink-0 items-center gap-0.5 sm:gap-1.5">
           <CommandPaletteButton />
           <ThemeToggle />
-          {isSignedInMember ? (
-            <Link
-              href="/dashboard"
-              aria-label="Open dashboard"
-              className="inline-flex min-h-10 items-center gap-2 rounded-lg px-2.5 text-sm font-medium text-aura-slate transition-colors hover:bg-muted hover:text-foreground lg:hidden"
-            >
-              <LayoutDashboard className="size-4" />
-              <span className="hidden sm:inline">Dashboard</span>
-            </Link>
-          ) : null}
           {canInstall ? (
             <IconButton label="Install app" onClick={onInstall}>
               <Download className="size-4" />

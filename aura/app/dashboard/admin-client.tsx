@@ -27,6 +27,7 @@ import { FieldError } from "@/components/ui/field-error"
 import { DashboardTabs } from "@/components/features/dashboard/DashboardTabs"
 import { FeatureSwitches } from "@/components/features/dashboard/FeatureSwitches"
 import { CardsSkeleton } from "@/components/ui/skeleton"
+import type { NavAccess } from "@/lib/workspace-nav"
 import { WorkspaceShell } from "@/components/ui/workspace-shell"
 
 // Each tab's code loads when the tab is opened. The charts are the largest part of it.
@@ -50,9 +51,11 @@ interface Binding {
 interface AdminBindingsClientProps {
   /** Shown at /dashboard/admin, beside the person's own student or faculty dashboard. */
   secondary?: boolean
+  /** The places in their navigation, so it stays the same as on their other pages. */
+  access?: NavAccess
 }
 
-export default function AdminBindingsClient({ secondary = false }: AdminBindingsClientProps) {
+export default function AdminBindingsClient({ secondary = false, access }: AdminBindingsClientProps) {
   const [activeTab, setActiveTab] = useUrlTab(["traces", "access", "keys", "features", "bugs", "latency"] as const)
   const [erpId, setErpId] = useState("")
   const [searchQuery, setSearchQuery] = useState("")
@@ -196,7 +199,8 @@ export default function AdminBindingsClient({ secondary = false }: AdminBindings
       section="dashboard"
       title="Admin"
       subtitle="Questions, people, keys, features, bugs and speed."
-      showCalendarSettings={false}
+      showCalendarSettings={access?.showCalendarSettings ?? false}
+      showPulse={access?.showPulse}
       activeHref={secondary ? "/dashboard/admin" : undefined}
       showAdminLink={secondary}
       subNav={

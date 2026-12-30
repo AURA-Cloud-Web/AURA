@@ -109,7 +109,7 @@ test("keeps long content, code and wide tables inside the workspace", async ({ p
     expect(overflows, `overflow at ${width}px`).toEqual([])
   }
   await page.getByLabel("Open menu").click()
-  await expect(page.getByRole("dialog", { name: "Navigation" })).toBeVisible()
+  await expect(page.getByRole("dialog", { name: "Your chats" })).toBeVisible()
   await page.keyboard.press("Escape")
   await expect(page.getByLabel("Open menu")).toBeFocused()
   await page.getByLabel("Clear chat").click()
