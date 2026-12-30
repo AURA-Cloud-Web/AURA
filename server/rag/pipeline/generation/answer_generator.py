@@ -733,7 +733,7 @@ def _long_form(query, plan):
                              r"|\b(?:all|every) semesters?\b", query or "", re.I))
 
 
-def _answer_provider(context, sources=None):
+def _document_count(context, sources):
     """Route by distinct packed files. The wire guard handles the 8k boundary."""
     # Different policy files often share one portal URL. Conversely, multiple
     # citation spans can come from one file. Prefer its stable indexed path.
@@ -753,7 +753,31 @@ def _answer_provider(context, sources=None):
                 files.add((attrs.get("url"), attrs.get("title")))
             elif attrs.get("id"):
                 files.add(attrs["id"])
-    return "gemini" if len(files) >= 4 else "groq"
+    return len(files)
+
+
+def _answer_provider(plan, is_multi, query="", *, context="", sources=None):
+    """Use existing planner signals without an extra classification call."""
+    from pipeline.performance.profiling import current_trace
+
+    trace = current_trace()
+    plan = plan if isinstance(plan, dict) else {}
+    complex_answer = (
+        is_multi or _long_form(query, plan) or (trace is not None and (trace.complexity or 0) >= 3)
+        or plan.get("guidance") in ("procedure", "emergency")
+        or plan.get("intent") in ("comparison", "compare", "eligibility", "recommendation", "calculation")
+        or plan.get("multi_entity_query") is True
+        or any(isinstance(plan.get(k), (list, tuple)) and len(plan[k]) > 1
+               for k in ("sub_queries", "query_decomposition"))
+    )
+    if complex_answer or _document_count(context, sources) >= 3:
+        return "gemini"
+    # Legacy planning can identify a situation without a guidance tag.
+    from pipeline.retrieval.situation import situation
+    asks_for_help = re.search(
+        r"\b(?:what (?:should|can|do) (?:i|we) do|how (?:should|can|do) (?:i|we) "
+        r"(?:handle|deal with|report|resolve)|what are my options if)\b", query or "", re.I)
+    return "gemini" if asks_for_help or (query and situation(query)) else "groq"
 
 
 class AnswerGenerator:
@@ -957,7 +981,7 @@ class AnswerGenerator:
                 cap = max(cap or _MAX_ANSWER_TOKENS, _env_int("AURA_LONG_ANSWER_TOKENS", 3072))
             answer_max_tokens = self._budget_max_tokens(messages_payload, cap=cap)
 
-            preferred = _answer_provider(model_context, evidence_sources)
+            preferred = _answer_provider(plan, is_multi, query, context=model_context, sources=evidence_sources)
             if on_delta is not None and not is_code_request:
                 return self._generate_streaming(
                     effective_system_prompt, prompt, on_delta, history=history,

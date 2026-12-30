@@ -1028,9 +1028,23 @@ def test_chat_groq_tpm_switch(monkeypatch, tokens, status, expected):
     assert hits == expected
 
 
+@pytest.mark.parametrize("plan,multi,expected", [
+    ({"intent": "overview"}, False, "groq"),
+    ({"guidance": "procedure"}, False, "gemini"),
+    ({"intent": "eligibility"}, False, "gemini"),
+    ({"query_decomposition": ["a", "b"]}, False, "gemini"),
+    ({}, True, "gemini"),
+])
+def test_answer_preference_uses_plan(plan, multi, expected):
+    from pipeline.generation.answer_generator import _answer_provider
+
+    assert _answer_provider(plan, multi) == expected
+    assert InferenceRouter.call_with_rotation(lambda client: client.provider, preferred=expected) == expected
+
+
 @pytest.mark.parametrize("files,expected", [
-    ([], "groq"), (["a", "b", "c"], "groq"),
-    (["a", "a", "b", "c", "c"], "groq"),
+    ([], "groq"), (["a", "b"], "groq"), (["a", "b", "c"], "gemini"),
+    (["a", "a", "b", "b"], "groq"),
     (["a", "b", "c", "d"], "gemini"),
     (["a", "b", "c", "d", "e"], "gemini"),
 ])
@@ -1038,7 +1052,7 @@ def test_answer_preference_counts_sources(files, expected):
     from pipeline.generation.answer_generator import _answer_provider
 
     context = "".join(f'<doc id="{i}" url="{file}.md">chunk</doc>' for i, file in enumerate(files))
-    assert _answer_provider(context) == expected
+    assert _answer_provider({}, False, context=context) == expected
     assert InferenceRouter.call_with_rotation(lambda client: client.provider, preferred=expected) == expected
 
 
@@ -1113,7 +1127,13 @@ def test_gemini_stream_replays_first_chunk_and_never_restarts_after_output():
 
 @pytest.mark.parametrize("stream", [False, True])
 @pytest.mark.parametrize("fallback", [False, True])
-def test_four_source_answer_uses_gemini_before_groq(stream, fallback, monkeypatch):
+@pytest.mark.parametrize("question,count", [
+    ("What facilities are on campus?", 3),
+    ("Give me a complete semester-wise breakdown of the BTech ICT curriculum from semester 1 to 8, "
+     "including course codes, names, credits, electives and graduation requirements.", 1),
+    ("I have a leaking pipe in my hostel. What should I do?", 1),
+])
+def test_gemini_first_routes_with_groq_backup(stream, fallback, question, count, monkeypatch):
     import json
     from pipeline.generation.answer_generator import AnswerGenerator
     from pipeline.model_call_budget import model_call_budget
@@ -1139,9 +1159,8 @@ def test_four_source_answer_uses_gemini_before_groq(stream, fallback, monkeypatc
     try:
         with model_call_budget(3):
             AnswerGenerator().generate(
-                "Give me a complete semester-wise breakdown of the BTech ICT curriculum from semester 1 to 8, "
-                "including course codes, names, credits, electives and graduation requirements.",
-                "".join(f'<doc id="{i}" url="{i}.md">Semester {i}</doc>' for i in range(1, 5)),
+                question,
+                "".join(f'<doc id="{i}" url="{i}.md">Campus</doc>' for i in range(1, count + 1)),
                 {"intent": "overview"}, on_delta=(lambda text: None) if stream else None)
     finally:
         reset_user_keys(token)
@@ -1155,10 +1174,10 @@ def test_short_source_answer_routes_by_total_tokens(stream, tokens, expected, mo
     from pipeline.generation.answer_generator import AnswerGenerator
     from pipeline.model_call_budget import model_call_budget
 
-    monkeypatch.setenv("AURA_LONG_ANSWER_TOKENS", "3072")
+    monkeypatch.setattr(AnswerGenerator, "_budget_max_tokens", lambda *args, **kw: 500)
     monkeypatch.setenv("AURA_GROQ_REQUEST_TPM", "8000")
     monkeypatch.setattr("pipeline.token_budget.TokenBudget.estimate_completion_input",
-                        lambda self, params: tokens - 3072)
+                        lambda self, params: tokens - 500)
     seen = []
 
     def handler(request):
@@ -1172,9 +1191,9 @@ def test_short_source_answer_routes_by_total_tokens(stream, tokens, expected, mo
     for name in ("groq", "gemini"):
         _install_transport(name, handler)
     with model_call_budget(3):
-        AnswerGenerator().generate("Give a comprehensive comparison of campus facilities",
+        AnswerGenerator().generate("Where is the library?",
                                    '<doc id="1" url="campus.md">Campus</doc>',
-                                   {"intent": "comparison", "requires_complete_list": True},
+                                   {"intent": "overview"},
                                    on_delta=(lambda text: None) if stream else None)
     assert seen == [expected]
 
@@ -1214,6 +1233,27 @@ def test_policy_files_on_same_portal_count_once_per_path(field):
     from pipeline.generation.answer_generator import _answer_provider
 
     sources = [{field: f"{file}.md", "url": "https://portal.example/index", "start_line": i}
-               for i, file in enumerate(("a", "b", "b", "c", "d"))]
-    assert _answer_provider("", sources[:-1]) == "groq"
-    assert _answer_provider("", sources) == "gemini"
+               for i, file in enumerate(("a", "b", "b", "c"))]
+    assert _answer_provider({}, False, sources=sources[:-1]) == "groq"
+    assert _answer_provider({}, False, sources=sources) == "gemini"
+
+
+def test_long_answer_signals_do_not_require_multiple_queries():
+    from pipeline.generation.answer_generator import _answer_provider
+
+    assert _answer_provider({"requires_complete_list": True}, False) == "gemini"
+    assert _answer_provider({}, False, "Give a comprehensive comparison of campus facilities") == "gemini"
+    assert _answer_provider({}, False, "BTech MnC semesters III through VI") == "gemini"
+    assert _answer_provider({}, False, "When does semester 5 start?") == "groq"
+
+
+@pytest.mark.parametrize("plan,query", [
+    ({"guidance": "emergency"}, "What should I do now?"),
+    ({"guidance": "procedure"}, "How can I submit this form?"),
+    ({"intent": "comparison"}, "Compare two options"),
+    ({"multi_entity_query": True}, "What are the options?"),
+    ({}, "Seniors are threatening me in the hostel. What should I do?"),
+])
+def test_situations_and_complex_questions_keep_gemini_with_one_file(plan, query):
+    from pipeline.generation.answer_generator import _answer_provider
+    assert _answer_provider(plan, False, query, sources=[{"path": "policy.md"}]) == "gemini"
