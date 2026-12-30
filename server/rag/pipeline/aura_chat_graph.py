@@ -4149,12 +4149,14 @@ class AuraChatGraph:
             from pipeline.retrieval.semester_evidence import semester_context
             from pipeline.retrieval.programme_comparison import comparison_context
             from pipeline.retrieval.registration_evidence import registration_context
+            from pipeline.retrieval.fee_evidence import fee_context
             catalogue = None
             if (approved and full_request_allowed and query_type == "PUBLIC"
                     and (not plan or all(q.route == "public_rag" for q in plan.questions))
                     and state.get("followup_type") != FOLLOWUP_TRANSFORM
                     and not getattr(request_context, "pulse_write_only", False)):
-                catalogue = registration_context(self.pipeline, state["query"], state.get("academic_scope"))
+                catalogue = fee_context(self.pipeline, state["query"]) or registration_context(
+                    self.pipeline, state["query"], state.get("academic_scope"))
                 catalogue = catalogue or comparison_context(self.pipeline, state["query"]) or semester_context(
                     self.pipeline, state["query"], user_role, state.get("academic_scope"))
                 retrieval_result = catalogue or policy_context(self.pipeline, state["query"], user_role, state.get("academic_scope"))
@@ -4227,6 +4229,11 @@ class AuraChatGraph:
             from pipeline.guardrails.query_guardrail import matches_directory_person_query
 
             answer = ACADEMIC_SCOPE_UNAVAILABLE_RESPONSE if is_scope else RETRIEVAL_FAILURE_RESPONSE
+            if reason == "fee_schedule_unavailable":
+                answer = ("I couldn't verify an official admissions fee schedule for that programme, "
+                          "category and year. Please specify your admission category or cohort, and if "
+                          "you need the amount payable this semester, check the current university fee "
+                          "notice or Finance Office. I won't estimate it from an unrelated fee table.")
             if reason == "course_scope_unavailable":
                 answer = (
                     "I couldn't verify your student academic profile to open this course file. "
@@ -4320,6 +4327,9 @@ class AuraChatGraph:
             # Tool answers were produced before generation; filter before emitting.
             stream.send(compose_answer(state["prefix_parts"], "") + "\n\n")
 
+        from pipeline.retrieval.fee_evidence import FEE_EVIDENCE_ADDENDUM
+        fee_addendum = FEE_EVIDENCE_ADDENDUM if (retrieval_result.get("plan") or {}).get("fee_evidence") else None
+
         with track_segment("generation_time"):
             # Text reaches the student while it is written. The final result
             # still carries every change made by the grounding checks.
@@ -4330,7 +4340,7 @@ class AuraChatGraph:
                 history=state.get("selected_history", state.get("history")) or [],
                 profile=AuraChatGraph._answer_profile(self, state),
                 system_addendum=(PERSONAL_DATA_SYSTEM_ADDENDUM if is_personal else
-                                 pulse.GROUNDING if state.get("folder_plan", {}).get("pulse_filter") else None),
+                                 pulse.GROUNDING if state.get("folder_plan", {}).get("pulse_filter") else fee_addendum),
                 on_delta=stream.feed if stream is not None else None,
                 on_profile_update=state.get("on_profile_update"),
                 profile_erp_id=state.get("identity").erp_id if state.get("identity") else None,
