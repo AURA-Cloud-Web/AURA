@@ -338,7 +338,7 @@ def budget_snapshot():
 
 
 def refund_call():
-    """Give back the call a provider rejected with HTTP 429.
+    """Give back one rejected call (429, 413 or a model failover on 503).
 
     The rejected request did no work, so failing over to another provider
     should not cost the answer its call. At most one call is given back per

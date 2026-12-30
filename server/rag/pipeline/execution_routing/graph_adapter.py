@@ -255,6 +255,7 @@ def _synthesize_batch(payload, privacy, query):
             {"role": "user", "content": json.dumps(payload, ensure_ascii=False)},
         ],
         response_format={"type": "json_object"},
+        aura_evidence=(query, None),
         temperature=0, max_tokens=1800, extra_body=InferenceRouter.answer_extra_body(),
     ), preferred=_answer_provider({}, True, query, sources=payload["evidence"]))
     decoded = json.loads(response.choices[0].message.content or "{}")

@@ -52,6 +52,7 @@ def _fresh_router(monkeypatch):
         "LLM_USER_KEY_PLATFORM_FALLBACK",
         "GEMINI_MODEL",
         "GEMINI_UTILITY_MODEL",
+        "GEMINI_FALLBACK_MODEL",
         "GROQ_MODEL",
         "GROQ_UTILITY_MODEL",
     ):
@@ -1115,7 +1116,10 @@ def test_gemini_failover_before_output(monkeypatch, failure):
                 assert result.choices[0].message.content == "ok"
     finally:
         reset_user_keys(token)
-    assert hits == ([] if failure == "missing" else ["gemini-3.6-flash"]) + ["openai/gpt-oss-120b"]
+    expected = [] if failure == "missing" else ["gemini-3.6-flash"]
+    if failure == "503":
+        expected.append("gemini-3.5-flash-lite")
+    assert hits == expected + ["openai/gpt-oss-120b"]
 
 
 def test_gemini_stream_replays_first_chunk_and_never_restarts_after_output():
@@ -1300,7 +1304,7 @@ def test_groq_backup_fits_output_without_cutting_input(monkeypatch, preferred, f
             preferred=preferred, max_retries=1,
         )
         assert result.choices[0].message.content == "ok"
-    assert hits == ["gemini-3.6-flash", "openai/gpt-oss-120b"]
+    assert hits == ["gemini-3.6-flash", "gemini-3.5-flash-lite", "openai/gpt-oss-120b"]
 
 
 @pytest.mark.parametrize("input_tokens", [7200, 7201, 8100])
@@ -1335,3 +1339,145 @@ def test_groq_backup_respects_cap_when_gemini_window_full(monkeypatch, input_tok
             with pytest.raises(RAGPipelineError):
                 ask()
             assert not hits
+
+
+@pytest.mark.parametrize("stream", [False, True])
+@pytest.mark.parametrize("lite_ok", [False, True])
+@pytest.mark.parametrize("preferred", ["gemini", "groq"])
+def test_answer_503_lite_then_compact_groq(monkeypatch, stream, lite_ok, preferred):
+    import json
+    from pipeline.model_call_budget import model_call_budget, consume_call, budget_snapshot
+    from pipeline.query_diagnostics import QueryDiagnostics, collect_diagnostics
+    from pipeline.token_budget import TokenBudget
+
+    monkeypatch.setenv("AURA_GROQ_REQUEST_TPM", "8000")
+    question = "How many courses are required for graduation?"
+    context = "\n".join(
+        f'<doc id="{i}" q="{i}">\n' + "Background material about the university.\n" * 500
+        + f"Graduation requires {i} courses.\n</doc>" for i in (1, 2))
+    messages = [{"role": "system", "content": "Preserve citations"},
+                {"role": "user", "content": f"{context}\nQUESTION: {question}"}]
+    seen = []
+    diag = QueryDiagnostics()
+
+    def handler(request):
+        body = json.loads(request.content)
+        seen.append(body["model"])
+        assert "aura_evidence" not in body
+        if body["model"].startswith("gemini"):
+            assert body["messages"] == messages
+            if len(seen) == 1:
+                return httpx.Response(503, json={"error": {"message": "busy"}})
+            if not lite_ok:
+                raise httpx.ReadTimeout("timeout", request=request)
+        else:
+            assert body["messages"][0] == messages[0]
+            rendered = body["messages"][-1]["content"]
+            assert rendered.endswith(question)
+            assert all(f'graduation requires {i} courses' in rendered.lower()
+                       and f'<doc id="{i}" q="{i}">' in rendered for i in (1, 2))
+            assert TokenBudget().estimate_completion_input(body) + body["max_tokens"] <= 8000
+        if stream:
+            return httpx.Response(200, headers={"content-type": "text/event-stream"},
+                                  text='data: {"choices":[{"index":0,"delta":{"content":"ok"}}]}\n\ndata: [DONE]\n\n')
+        return httpx.Response(200, json=_completion_json("ok"))
+
+    for name in ("groq", "gemini"):
+        _install_transport(name, handler)
+    with model_call_budget(3), collect_diagnostics(diag):
+        consume_call()  # Planning consumed the first call.
+        result = InferenceRouter.call_with_rotation(
+            lambda client: client.chat.completions.create(
+                messages=messages, max_tokens=1800, stream=stream, aura_evidence=(question, context)),
+            preferred=preferred,
+        )
+        if stream:
+            assert [chunk.choices[0].delta.content for chunk in result] == ["ok"]
+        else:
+            assert result.choices[0].message.content == "ok"
+        assert budget_snapshot()["provider_attempts"] == len(seen) + 1
+    assert seen == ["gemini-3.6-flash", "gemini-3.5-flash-lite"] + ([] if lite_ok else ["openai/gpt-oss-120b"])
+    assert diag.answer_provider() == ("gemini" if lite_ok else "groq")
+
+
+def test_failed_gemini_and_uncompressible_groq_do_not_prompt_key_change(monkeypatch):
+    from api.routes.chat_routes import _resolve_limit_info, _limit_sse_fields
+    from pipeline.model_call_budget import model_call_budget
+    from pipeline.query_diagnostics import QueryDiagnostics, collect_diagnostics
+
+    diag = QueryDiagnostics()
+    keys = UserLLMKeys(groq="user-groq-key-0123456789", gemini="user-gemini-key-0123456789")
+    monkeypatch.setenv("AURA_GROQ_REQUEST_TPM", "8000")
+
+    def handler(request):
+        if b"flash-lite" in request.content:
+            raise httpx.ReadTimeout("timeout", request=request)
+        return httpx.Response(503, json={"error": {"message": "busy"}})
+
+    _install_transport("gemini", handler)
+    _install_transport("groq", lambda request: pytest.fail("must never truncate the question"))
+    token = bind_user_keys(keys)
+    try:
+        with model_call_budget(3), collect_diagnostics(diag), pytest.raises(RAGPipelineError):
+            InferenceRouter.call_with_rotation(
+                lambda client: client.chat.completions.create(
+                    messages=[{"role": "user", "content": "question " * 6000}],
+                    max_tokens=1800, aura_evidence=("question", "")),
+                preferred="gemini",
+            )
+        info = _resolve_limit_info(None, keys, diag)
+        assert "503" in info.reason and "connect" in info.reason
+        assert "key" not in info.reason and "action" not in _limit_sse_fields(info, None)
+    finally:
+        reset_user_keys(token)
+
+
+def test_batch_compression_preserves_questions_ids_and_rules():
+    import json
+    from pipeline.fallback_evidence import fit_evidence
+    from pipeline.token_budget import TokenBudget
+
+    payload = {
+        "original_query": "What are the deadlines?",
+        "grounding_rules": ["Cite each requirement."],
+        "requirements": [{"requirement_id": i} for i in ("A", "B")],
+        "evidence": [{"requirement_id": i, "evidence_id": i + ":1",
+                      "content": "Long university description.\n" * 800 + f"Deadlines for {i} are in May."}
+                     for i in ("A", "B")],
+    }
+    params = {"messages": [{"role": "user", "content": json.dumps(payload)}]}
+    messages, tokens = fit_evidence(params, (payload["original_query"], None), 6000,
+                                    TokenBudget().estimate_completion_input)
+    result = json.loads(messages[-1]["content"])
+    assert tokens <= 6000
+    for doc in result["evidence"]:
+        assert f'Deadlines for {doc["requirement_id"]} are in May.' in doc["content"]
+        doc["content"] = next(item["content"] for item in payload["evidence"]
+                              if item["evidence_id"] == doc["evidence_id"])
+    assert result == payload
+
+
+@pytest.mark.parametrize("model", ["", "gemini-3.6-flash", "custom-flash-lite"])
+def test_lite_override_and_missing_model(monkeypatch, model):
+    import json
+    from pipeline.model_call_budget import model_call_budget
+
+    monkeypatch.setenv("GEMINI_FALLBACK_MODEL", model)
+    calls = []
+
+    def handle(request):
+        name = json.loads(request.content)["model"]
+        calls.append(name)
+        if name.startswith("openai"):
+            return httpx.Response(200, json=_completion_json("ok"))
+        return httpx.Response(404 if name == "custom-flash-lite" else 503, json={"error": {"message": "busy"}})
+
+    for provider in ("gemini", "groq"):
+        _install_transport(provider, handle)
+    with model_call_budget(3):
+        InferenceRouter.call_with_rotation(
+            lambda client: client.chat.completions.create(messages=[], max_tokens=100), preferred="gemini")
+    expected = ["gemini-3.6-flash"]
+    if model == "custom-flash-lite":
+        expected.append(model)
+    assert calls == expected + ["openai/gpt-oss-120b"]

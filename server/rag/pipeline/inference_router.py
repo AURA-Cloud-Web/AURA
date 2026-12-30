@@ -36,7 +36,7 @@ import re
 import threading
 import time
 from collections import deque
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from email.utils import parsedate_to_datetime
 
 import httpx
@@ -191,6 +191,7 @@ class _Candidate:
     api_key: str
     source: str  # "user" | "platform"
     key_id: str | None = None
+    alternate_model: str = ""
 
     @property
     def label(self) -> str:
@@ -202,7 +203,7 @@ class _Candidate:
 
     @property
     def model(self) -> str:
-        return _model_for(self.provider)
+        return self.alternate_model or _model_for(self.provider)
 
 
 def _gemini_supports_minimal(model: str) -> bool:
@@ -296,6 +297,7 @@ class _Completions:
         return self._cand.model
 
     def create(self, **kwargs):
+        evidence = kwargs.pop("aura_evidence", None)
         is_utility = ((kwargs.get("extra_body") or {}).get("aura_tier") == "utility")
         cand = self._cand
         provider = cand.provider
@@ -337,6 +339,7 @@ class _Completions:
             kwargs["max_tokens"] = max(1, _env_int("AURA_DEFAULT_COMPLETION_TOKENS", 4096))
 
         def wire_create():
+            nonlocal input_tokens
             output_tokens = (kwargs.get("max_completion_tokens") or kwargs.get("max_tokens") or 0)
             if budgeted and provider.name == "groq":
                 # Include tools, retrieved context, history and the requested output.
@@ -346,11 +349,22 @@ class _Completions:
                     # Keep the complete prompt. Only shrink the output reservation
                     # on fallback, and leave enough room for a useful answer.
                     room = (cap - input_tokens) // (kwargs.get("n") or 1)
-                    can_fit = room >= max(1, _env_int("AURA_GROQ_MAX_ANSWER_TOKENS", 800))
+                    reserve = min(output_tokens, max(1, _env_int("AURA_GROQ_MAX_ANSWER_TOKENS", 800)))
+                    if self.groq_fallback and evidence and room < reserve:
+                        from pipeline.fallback_evidence import fit_evidence
+                        fitted = fit_evidence(
+                            kwargs, evidence, cap - reserve * (kwargs.get("n") or 1),
+                            TokenBudget().estimate_completion_input,
+                        )
+                        if fitted:
+                            kwargs["messages"], input_tokens = fitted
+                            room = (cap - input_tokens) // (kwargs.get("n") or 1)
+                            record_degraded("provider.groq.compacted_evidence")
+                    can_fit = room >= reserve
                     if not self.groq_fallback or not can_fit:
-                        raise _GroqTokenLimit(cap, total, can_fit=can_fit)
+                        raise _GroqTokenLimit(cap, total, can_fit=can_fit or bool(evidence))
                     field = "max_completion_tokens" if kwargs.get("max_completion_tokens") else "max_tokens"
-                    kwargs[field] = output_tokens = room
+                    kwargs[field] = output_tokens = min(room, output_tokens)
                     record_degraded("provider.groq.reduced_output_budget")
             remaining = remaining_seconds()
             if profile is not None and not profile.accepts_wire(kwargs, input_tokens, output_tokens, remaining):
@@ -1042,6 +1056,8 @@ class InferenceRouter:
             return any(c.provider.name == "gemini" and i not in unavailable | round_tried
                        and not cls._is_parked(c) for i, c in enumerate(cands))
 
+        lite_pending = None
+        lite_tried = False
         attempt = 0
         while attempt < max_retries:
             attempt += 1
@@ -1097,6 +1113,10 @@ class InferenceRouter:
             # An outage or an oversized request fails on every key of a provider, so
             # try another provider before its remaining keys.
             idx = next((i for i in usable if cands[i].provider.name not in failing_providers), usable[0])
+            if lite_pending is not None:
+                if lite_pending in usable:
+                    idx = lite_pending
+                lite_pending = None
             cand = cands[idx]
             groq_backup = cand.provider.name == "gemini" and any(
                 cands[i].provider.name == "groq" for i in usable
@@ -1262,6 +1282,32 @@ class InferenceRouter:
                         if keys and status == 429:
                             keys.note_rate_limited(cand.provider.name, cand.key_id)
 
+                # A 503 can be model-specific. Use the same authorized key once
+                # with Flash-Lite before moving to Groq. The regular admission
+                # checks still charge the attempt and enforce model capabilities.
+                if (status == 503 and cand.provider.name == "gemini" and preferred
+                        and not utility and not lite_tried):
+                    lite = os.getenv("GEMINI_FALLBACK_MODEL", "gemini-3.5-flash-lite").strip()
+                    if lite and lite != cand.model and not cls._is_resting(cand, lite):
+                        from pipeline.model_call_budget import refund_call
+                        # One planner + Flash + Lite otherwise consumes the
+                        # unified budget before Groq. Hard attempt limits remain.
+                        if refund_call():
+                            record_degraded("provider.gemini.503_call_refunded")
+                        lite_tried = True
+                        lite_pending = idx
+                        cands[idx] = replace(cand, alternate_model=lite)
+                        round_tried.discard(idx)
+                        record_degraded("provider.gemini.flash_lite_fallback")
+                        attempt -= 1
+                        continue
+                if cand.alternate_model:
+                    unavailable.add(idx)
+                    # A model-specific rejection must not park the primary key.
+                    if status in (400, 404) and not auth_rejected:
+                        if groq_backup:
+                            attempt -= 1
+                        continue
                 if is_conn or status in cls._HEALTH_FAIL_STATUS:
                     cls._mark_health_failure(cand, in_half_open=(probe is not None))
                 elif status == 429:
