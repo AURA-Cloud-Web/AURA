@@ -122,6 +122,24 @@ describe("useAuraChat SSE limit metadata", () => {
     mockSessionValue(useSession, "student", { email: "202401226@dau.ac.in", erpId: "202401226" })
   })
 
+  it.each([["groq", "Groq"], ["gemini", "Gemini"], ["cache", "Cached"], ["local", "Local"], ["mixed", "Groq + Gemini"]])(
+    "shows the final %s label on the matching response",
+    async (provider, label) => {
+      vi.mocked(global.fetch).mockImplementation(async (input) =>
+        String(input) === "/api/chat" ? sseResponse([
+          { type: "text-delta", delta: "Answer" },
+          { type: "answer-provider", provider },
+        ]) : jsonResponse({ ok: true }),
+      )
+      const { result } = renderHook(() => useAuraChat())
+      await act(async () => { await result.current.handleSendMessage("Question") })
+      const assistant = result.current.messages[result.current.messages.length - 1]
+      expect(assistant.answer_provider).toBe(provider)
+      renderWithDocumentViewer(<Message message={assistant} />)
+      expect(screen.getByText(label)).toBeInTheDocument()
+    },
+  )
+
   it.each([
     [
       "key_limit",

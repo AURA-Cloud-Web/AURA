@@ -1,3 +1,4 @@
+import { QueryTraceDashboard } from "@/components/features/dashboard/QueryTraceDashboard"
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import { BugReportsDashboard } from "@/components/features/dashboard/BugReportsDashboard"
@@ -108,4 +109,26 @@ describe("shared events", () => {
     await waitFor(() => expect(urls.at(-1)).toBe("/api/calendar/shared-events?limit=101"))
     expect(screen.getByText("Event 100")).toBeTruthy()
   })
+})
+
+it("distinguishes API attempts from the final answer in the admin query trace", async () => {
+  const item = {
+    ...report(1, "passed"), id: "trace-123", sources_count: 0,
+    diagnostics: {
+      answer_provider: "groq",
+      attempts: [
+        { provider: "gemini", model: "model-a", tier: "answer", outcome: "http_503" },
+        { provider: "groq", model: "model-b", tier: "answer", outcome: "completed" },
+      ],
+    },
+  }
+  vi.stubGlobal("fetch", vi.fn(async (input: string) =>
+    Response.json(input.includes("/stats") ? {} : { items: [item], total: 1, pages: 1 }),
+  ))
+  render(<QueryTraceDashboard />)
+  expect(await screen.findByText(/APIs · Gemini \+ Groq/)).toBeInTheDocument()
+  expect(screen.getByText("Answer · Groq")).toBeInTheDocument()
+  fireEvent.click(screen.getByText("Report 1"))
+  expect(await screen.findByText(/Gemini · model-a · answer · http 503/)).toBeInTheDocument()
+  expect(screen.getByText(/Groq · model-b · answer · completed/)).toBeInTheDocument()
 })

@@ -17,6 +17,7 @@ class HistoryMessage(BaseModel):
     content: str = Field(max_length=20_000)
     timestamp: FiniteFloat | None = None
     is_personal_data: bool = False
+    answer_provider: Literal["groq", "gemini", "mixed", "cache", "local"] | None = None
     is_error: bool = False
     error_code: str | None = Field(default=None, max_length=64)
     error_action: str | None = Field(default=None, max_length=32)

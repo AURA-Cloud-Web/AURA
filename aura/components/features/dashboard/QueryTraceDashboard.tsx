@@ -1,5 +1,6 @@
 "use client"
 
+import { isAnswerProvider, providerLabels, type AnswerProvider } from "@/lib/answer-provider"
 import React, { useState, useEffect, useCallback } from "react"
 import {
   Search,
@@ -27,12 +28,43 @@ import { formatCount, formatMoment } from "@/lib/format"
 import { getErrorMessage, toastError, toastSuccess } from "@/lib/toast"
 import { MarkdownContent } from "@/components/ui/markdown-content"
 
+function ProviderTrace({ item, detail = false }: { item: QueryTraceItem; detail?: boolean }) {
+  const diagnostics = item.diagnostics
+  const attempts = diagnostics?.attempts ?? []
+  const names = [...new Set(attempts.map(({ provider }) =>
+    isAnswerProvider(provider) ? providerLabels[provider] : "Unknown"
+  ))]
+  const answer = diagnostics?.answer_provider
+  return (
+    <div className="mt-1 text-xs text-muted-foreground">
+      {diagnostics?.cache_hit ? "Cached" : names.length ? `APIs · ${names.join(" + ")}` : "No API calls recorded"}
+      {isAnswerProvider(answer) && item.status === "passed" && (
+        <span className="ml-2 font-medium text-foreground">Answer · {providerLabels[answer]}</span>
+      )}
+      {detail && attempts.length > 0 && (
+        <ol className="mt-2 space-y-1 break-words">
+          {attempts.map(({ provider, model, tier, outcome }, index) => (
+            <li key={index}>
+              {index + 1}. {isAnswerProvider(provider) ? providerLabels[provider] : "Unknown"} · {model} · {tier} · {outcome.replaceAll("_", " ")}
+            </li>
+          ))}
+        </ol>
+      )}
+    </div>
+  )
+}
+
 export interface QueryTraceItem {
   id: string
   created_at: string
   erp_id: string | null
   user_role: string | null
   user_dept: string | null
+  diagnostics?: {
+    cache_hit?: boolean
+    answer_provider?: AnswerProvider
+    attempts?: Array<{ provider: string; model: string; tier: string; outcome: string }>
+  }
   query_text: string
   query_type: string | null
   status: "passed" | "failed" | "flagged" | "fallback" | string
@@ -474,6 +506,7 @@ export function QueryTraceDashboard() {
                         <p className="text-aura-navy-soft md:truncate max-md:line-clamp-2 max-md:break-words max-md:text-sm font-medium group-hover:text-foreground" title={item.query_text}>
                           {item.query_text}
                         </p>
+                        <ProviderTrace item={item} />
                         {item.is_personal_data && (
                           <span className="inline-block mt-0.5 text-[9px] font-semibold text-indigo-700 bg-indigo-50 px-1.5 py-0.2 rounded border border-indigo-200">
                             Personal Scope
@@ -730,6 +763,8 @@ export function QueryTraceDashboard() {
                 <p className="text-sm font-medium text-foreground bg-muted p-3 rounded-lg border border-aura-border-strong">
                   {selectedTrace.query_text}
                 </p>
+
+                <ProviderTrace item={selectedTrace} detail />
 
                 {/* Identity Metadata Pills */}
                 <div className="flex flex-wrap gap-2 pt-1 text-[11px]">

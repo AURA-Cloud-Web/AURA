@@ -1166,7 +1166,9 @@ def test_gemini_first_routes_with_groq_backup(stream, fallback, question, count,
         _install_transport(name, handler)
     token = bind_user_keys(UserLLMKeys(groq="user-groq-key-0123456789", gemini="user-gemini-key-0123456789"))
     try:
-        with model_call_budget(3):
+        from pipeline.query_diagnostics import QueryDiagnostics, collect_diagnostics, safe_diagnostics
+        diagnostics = QueryDiagnostics()
+        with model_call_budget(3), collect_diagnostics(diagnostics):
             AnswerGenerator().generate(
                 question,
                 "".join(f'<doc id="{i}" url="{i}.md">Campus</doc>' for i in range(1, count + 1)),
@@ -1174,6 +1176,8 @@ def test_gemini_first_routes_with_groq_backup(stream, fallback, question, count,
     finally:
         reset_user_keys(token)
     assert seen == (["gemini", "groq"] if fallback else ["gemini"])
+    assert diagnostics.answer_provider() == seen[-1]
+    assert safe_diagnostics(diagnostics.snapshot())["answer_provider"] == seen[-1]
 
 
 @pytest.mark.parametrize("stream", [False, True])

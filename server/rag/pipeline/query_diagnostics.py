@@ -11,6 +11,7 @@ class QueryDiagnostics:
     def __init__(self) -> None:
         self._lock = Lock()
         self._attempts = []
+        self._answer_provider = None
         self._degraded = []
         self._last_limit = None
 
@@ -25,10 +26,22 @@ class QueryDiagnostics:
             if reason not in self._degraded and len(self._degraded) < 64:
                 self._degraded.append(reason[:128])
 
+    def answer_dispatch(self, provider: str) -> None:
+        with self._lock:
+            if provider in ("gemini", "groq"):
+                self._answer_provider = provider if self._answer_provider in (None, provider) else "mixed"
+
+    def answer_provider(self):
+        with self._lock:
+            return self._answer_provider or (None if self._attempts else "local")
+
     def snapshot(self) -> dict:
         with self._lock:
-            return {"attempts": [dict(item) for item in self._attempts],
-                    "degraded": list(self._degraded)}
+            result = {"attempts": [dict(item) for item in self._attempts],
+                      "degraded": list(self._degraded)}
+            if self._answer_provider:
+                result["answer_provider"] = self._answer_provider
+            return result
 
     def note_limit(self, detail: object) -> None:
         if detail is None:
@@ -76,6 +89,12 @@ def record_attempt(provider: str, model: str, tier: str, outcome: str) -> None:
             pass
 
 
+def record_answer_dispatch(provider: str) -> None:
+    collector = _current.get()
+    if collector is not None:
+        collector.answer_dispatch(provider)
+
+
 def record_limit(detail: object) -> None:
     if detail is None:
         return
@@ -95,7 +114,9 @@ def safe_diagnostics(value: object) -> dict:
     degraded = value.get("degraded")
     attempts = attempts if isinstance(attempts, list) else []
     degraded = degraded if isinstance(degraded, list) else []
-    return {"attempts": [{key: str(item.get(key, ""))[:128]
+    answer = value.get("answer_provider")
+    return {**({"answer_provider": answer} if answer in ("groq", "gemini", "mixed", "local") else {}),
+            "attempts": [{key: str(item.get(key, ""))[:128]
                           for key in ("provider", "model", "tier", "outcome")}
                          for item in attempts[:64] if isinstance(item, dict)],
             "degraded": [str(reason)[:128] for reason in degraded[:64]],

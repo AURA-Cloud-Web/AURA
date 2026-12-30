@@ -1,5 +1,6 @@
 "use client"
 
+import { isAnswerProvider, providerLabels } from "@/lib/answer-provider"
 import { memo, useEffect, useRef, useState } from "react"
 import {
   Check,
@@ -99,6 +100,11 @@ export const Message = memo(function Message({
       <div className="mb-3 flex items-center gap-2 text-sm font-semibold">
         <BrandMark className="size-7" isActive={isStreaming} />
         AURA
+        {!message.is_error && isAnswerProvider(message.answer_provider) && (
+          <span className="rounded-md border border-border px-1.5 py-0.5 text-xs font-medium text-muted-foreground">
+            {providerLabels[message.answer_provider]}
+          </span>
+        )}
         {message.is_error && <span className="text-xs font-medium text-destructive">Response incomplete</span>}
       </div>
       <div className="min-w-0">
