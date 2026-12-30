@@ -8,6 +8,7 @@ import {
   Settings,
   ChevronLeft,
   Headset,
+  Megaphone,
   ShieldCheck,
 } from "lucide-react"
 import { cameByHistory, forgetPlace, returnToPlace, savedPlace, savePlace } from "@/lib/scroll-memory"
@@ -17,7 +18,7 @@ import { CommandPaletteButton } from "@/components/features/CommandPaletteHost"
 import { ThemeToggle } from "@/components/ui/theme-toggle"
 
 /** Shorter names for the narrow bar on phones. */
-const MOBILE_LABELS: Record<string, string> = { "AI assistant": "Chat", "Booking assistant": "Book" }
+const MOBILE_LABELS: Record<string, string> = { "AI assistant": "Chat", "Booking assistant": "Book", "Campus Pulse": "Pulse" }
 
 interface WorkspaceShellProps {
   title: string
@@ -34,6 +35,8 @@ interface WorkspaceShellProps {
   activeHref?: string
   /** Show the booking assistant and calendar settings, which only students and faculty can use. */
   showCalendarSettings?: boolean
+  /** Campus Pulse is for students only. */
+  showPulse?: boolean
   /** Link to /dashboard/admin, for people whose own dashboard is not the admin one. */
   showAdminLink?: boolean
   children: ReactNode
@@ -48,6 +51,7 @@ export function WorkspaceShell({
   section,
   activeHref,
   showCalendarSettings = true,
+  showPulse = false,
   showAdminLink = false,
   children,
 }: WorkspaceShellProps) {
@@ -74,6 +78,7 @@ export function WorkspaceShell({
   const navItems = [
     { href: "/", label: "AI assistant", icon: MessageSquare, active: pathname === "/" },
     { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard, active: pathname === "/dashboard" },
+    ...(showPulse ? [{ href: "/pulse", label: "Campus Pulse", icon: Megaphone, active: pathname === "/pulse" }] : []),
     ...(showCalendarSettings
       ? [{ href: "/book", label: "Booking assistant", icon: Headset, active: pathname === "/book" }]
       : []),

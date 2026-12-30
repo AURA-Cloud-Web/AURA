@@ -34,6 +34,7 @@ export default function SecuritySettingsPage() {
       title="Security"
       subtitle="How and where you sign in to AURA."
       showCalendarSettings={hasCalendarSettings}
+      showPulse={role === "student"}
       contentClassName="max-w-3xl space-y-5"
     >
       <TwoFactorSettings />

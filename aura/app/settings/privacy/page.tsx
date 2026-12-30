@@ -34,6 +34,7 @@ export default function PrivacySettingsPage() {
       title="Privacy"
       subtitle="How AURA handles account, chat, and calendar information."
       showCalendarSettings={hasCalendarSettings}
+      showPulse={role === "student"}
       contentClassName="max-w-3xl space-y-8"
     >
       <p className="max-w-prose text-pretty text-base leading-relaxed text-aura-slate">

@@ -99,6 +99,7 @@ export function StudentAcademicDashboard({
         title={`Hi, ${preferredName}`}
         subtitle={departmentName || "Your classes, meetings and goals"}
         showAdminLink={isAdmin}
+        showPulse
         headerActions={<NotificationToggle />}
         subNav={
           <DashboardTabs

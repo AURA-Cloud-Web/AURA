@@ -73,6 +73,7 @@ export default function CalendarSettingsPage() {
           : "Your classes in Google Calendar, and when AURA may plan study time."
       }
       showCalendarSettings={true}
+      showPulse={isStudent}
       contentClassName="max-w-5xl space-y-5"
     >
       {error ? <ErrorNotice>{error}</ErrorNotice> : null}

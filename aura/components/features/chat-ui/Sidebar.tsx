@@ -9,6 +9,7 @@ import {
   Trash2,
   LogOut,
   Headset,
+  Megaphone,
   LayoutDashboard,
   Settings,
   PanelLeftClose,
@@ -190,6 +191,16 @@ function SidebarContent({
                 <LayoutDashboard className="size-4 shrink-0 text-quiet transition-colors group-hover:text-aura-cobalt" />
                 Dashboard
               </a>
+              {session.user.role === "student" ? (
+                <a
+                  href="/pulse"
+                  onClick={onCloseMobile}
+                  className="group flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-xs font-medium text-aura-navy-soft transition-colors hover:bg-card hover:text-aura-navy hover:shadow-[0_1px_2px_rgba(23,37,84,0.04)]"
+                >
+                  <Megaphone className="size-4 shrink-0 text-quiet transition-colors group-hover:text-aura-cobalt" />
+                  Campus Pulse
+                </a>
+              ) : null}
               {session.user.role !== "admin" ? (
                 <a
                   href="/book"
