@@ -4068,6 +4068,7 @@ class AuraChatGraph:
         # model sees.
         with track_segment("retrieval_time"):
             node12_plan = None
+            full_request_allowed = True
             if (
                 query_type == "PUBLIC"
                 and state.get("folder_plan", {}).get("intent") != "public_rag"
@@ -4111,9 +4112,11 @@ class AuraChatGraph:
                         current_registry_version=gate_reg_ver,
                         plan_revision=pv_result.plan_revision,
                     )
+                    full_request_allowed = gate_res.allowed
                     if gate_res.allowed:
                         approved_ids = set(gate_res.approved_requirement_ids)
                         if approved_ids and len(approved_ids) < len(fs_result.requirement_plans):
+                            full_request_allowed = False
                             filtered_fs = fs_result.model_copy(
                                 update={
                                     "requirement_plans": tuple(
@@ -4135,7 +4138,17 @@ class AuraChatGraph:
                         )
                 else:
                     node12_plan = to_planned_retrieval_plan(fs_result)
-            if query_type == "PUBLIC" and (state.get("folder_plan", {}).get("intent") == "public_rag" or node12_plan is not None):
+            from pipeline.retrieval.course_policy_comparison import policy_context
+            if (approved and full_request_allowed and query_type == "PUBLIC"
+                    and (not plan or all(q.route == "public_rag" for q in plan.questions))
+                    and state.get("followup_type") != FOLLOWUP_TRANSFORM
+                    and not getattr(request_context, "pulse_write_only", False)):
+                retrieval_result = policy_context(self.pipeline, state["query"], user_role, state.get("academic_scope"))
+            else:
+                retrieval_result = None
+            if retrieval_result is not None:
+                state["questions"] = [state["query"]]
+            elif query_type == "PUBLIC" and (state.get("folder_plan", {}).get("intent") == "public_rag" or node12_plan is not None):
                 from pipeline.retrieval.planned_retrieval import retrieve_planned
                 if state.get("folder_plan", {}).get("intent") == "public_rag":
                     # Preserve the original course title when the legacy planner paraphrases it.
