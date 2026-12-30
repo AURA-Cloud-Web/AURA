@@ -43,6 +43,7 @@ from api.routes.memory_routes import router as memory_router
 from api.routes.history_routes import router as history_router
 from api.routes.speech_routes import router as speech_router
 from api.routes.feature_routes import router as feature_router
+from api.routes.pulse_routes import router as pulse_router
 from api.routes.admin_log_routes import router as admin_log_router
 from api.routes.timetable_routes import router as timetable_router, push_router, profile_router
 from api.routes.bug_report_routes import router as bug_report_router
@@ -121,6 +122,7 @@ def create_app() -> FastAPI:
     application.include_router(calendar_failure_router)
     application.include_router(calendar_router)
     application.include_router(feature_router)
+    application.include_router(pulse_router)
     application.include_router(admin_log_router)
     application.include_router(timetable_router)
     application.include_router(push_router)
