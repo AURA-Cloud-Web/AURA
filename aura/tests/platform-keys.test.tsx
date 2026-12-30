@@ -1,7 +1,7 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import type { LlmKeyEntry, LlmKeysResponse } from '../lib/llm-keys-types'
+import type { LlmKeyEntry, LlmKeysResponse, LlmProvider } from '../lib/llm-keys-types'
 import { jsonRequest, jsonResponse, makeUserSession } from './helpers/test-utils'
 
 const session = vi.hoisted(() => ({ current: null as unknown }))
@@ -30,19 +30,24 @@ function entry(id: string, over: Partial<LlmKeyEntry> = {}): LlmKeyEntry {
 
 function state(entries: LlmKeyEntry[], over: Partial<LlmKeysResponse> = {}): LlmKeysResponse {
   const active = entries.filter((e) => e.isActive).length
+  const first = (provider: LlmProvider) => entries.find((e) => e.provider === provider)
+  const count = (provider: LlmProvider) => entries.filter((e) => e.provider === provider && e.isActive).length
   const none = {
     keyCount: 0, activeKeyCount: 0, todayTokens: 0, todayRequests: 0, totalTokens: 0,
     promptTokens: 0, completionTokens: 0, totalRequests: 0,
   }
   return {
     keys: {
-      groq: { set: entries.length > 0, hint: entries[0]?.hint ?? null, updatedAt: null },
-      gemini: { set: false, hint: null, updatedAt: null },
+      groq: { set: !!first('groq'), hint: first('groq')?.hint ?? null, updatedAt: null },
+      gemini: { set: !!first('gemini'), hint: first('gemini')?.hint ?? null, updatedAt: null },
     },
     entries,
     usage: {
-      ...none, totalKeyCount: entries.length,
-      byProvider: { groq: { ...none, keyCount: entries.length, activeKeyCount: active }, gemini: none },
+      ...none, totalKeyCount: entries.length, activeKeyCount: active,
+      byProvider: {
+        groq: { ...none, keyCount: count('groq'), activeKeyCount: count('groq') },
+        gemini: { ...none, keyCount: count('gemini'), activeKeyCount: count('gemini') },
+      },
     },
     quota: null,
     platformFallback: true,
@@ -119,18 +124,41 @@ describe('a student who is also an admin', () => {
 describe('Admin > Shared API Keys', () => {
   function mockServer(entries: LlmKeyEntry[]) {
     let current = entries
-    global.fetch = vi.fn(async (_url: RequestInfo | URL, init?: RequestInit) => {
-      if (init?.method === 'POST') current = [...current, entry(`key_${current.length + 1}`)]
+    global.fetch = vi.fn(async (url: RequestInfo | URL, init?: RequestInit) => {
+      const provider = String(url).includes('/gemini') ? 'gemini' : 'groq'
+      if (init?.method === 'POST') current = [...current, entry(`key_${current.length + 1}`, { provider })]
       if (init?.method === 'DELETE') current = current.slice(1)
       return jsonResponse(state(current, init?.method === 'POST' ? { verified: true } : {}))
     }) as typeof fetch
   }
 
+  const panel = (name: string) =>
+    within(screen.getByRole('heading', { name: `Shared ${name} keys` }).closest('section')!)
+
+  it('adds Gemini keys beside the Groq ones', async () => {
+    mockServer([entry('key_1')])
+    render(<PlatformKeysManager />)
+    await screen.findByText('key_1')
+    for (const n of [2, 3]) {
+      const input = panel('Gemini').getByLabelText(n === 2 ? 'API key' : 'Add another key')
+      fireEvent.change(input, { target: { value: KEY + n } })
+      fireEvent.submit(input.closest('form')!)
+      await panel('Gemini').findByText(`key_${n}`)
+    }
+    expect(panel('Gemini').getByText(/Guests can use it now/)).toBeInTheDocument()
+    expect(panel('Groq').queryByText(/Guests can use it now/)).toBeNull()
+    expect(panel('Groq').queryByText('key_2')).toBeNull()
+    expect(panel('Gemini').getByText('2 of 2 keys in use')).toBeInTheDocument()
+    const writes = vi.mocked(global.fetch).mock.calls.filter(([, init]) => init?.method)
+    expect(writes.map(([url]) => String(url))).toEqual(Array(2).fill('/api/admin/llm-keys/gemini'))
+  })
+
   it('adds several keys one after another and never overwrites one', async () => {
     mockServer([])
     render(<PlatformKeysManager />)
     for (const n of [1, 2, 3]) {
-      const input = await screen.findByLabelText(n === 1 ? 'API key' : 'Add another key')
+      await screen.findByRole('heading', { name: 'Shared Groq keys' })
+      const input = panel('Groq').getByLabelText(n === 1 ? 'API key' : 'Add another key')
       fireEvent.change(input, { target: { value: KEY + n } })
       fireEvent.submit(input.closest('form')!)
       await screen.findByText(`key_${n}`)

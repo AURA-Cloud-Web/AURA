@@ -14,9 +14,12 @@ raw exception strings and credentials are never forwarded to clients.
 
 from __future__ import annotations
 
+import math
 import re
 from dataclasses import dataclass
+from datetime import datetime, timedelta, timezone
 from typing import Any
+from zoneinfo import ZoneInfo
 
 from pipeline.exceptions import ContextLengthExceeded
 
@@ -130,6 +133,49 @@ def retry_after_seconds(retry_after: str | None) -> float | None:
     """Seconds in a ProviderLimitInfo.retry_after such as "7m12.5s"."""
     parts = _DURATION_RE.findall(retry_after or "")
     return sum(float(n) * _UNIT_SECONDS[unit.lower()] for n, unit in parts) if parts else None
+
+
+def _wait_until_gemini_day_ends() -> str:
+    """Google counts daily quotas until midnight Pacific time."""
+    now = datetime.now(ZoneInfo("America/Los_Angeles"))
+    midnight = (now + timedelta(days=1)).replace(hour=0, minute=0, second=0, microsecond=0)
+    seconds = (midnight.astimezone(timezone.utc) - now.astimezone(timezone.utc)).total_seconds()
+    hours, minutes = divmod(max(1, math.ceil(seconds / 60)), 60)
+    return f"{hours}h {minutes}m" if hours else f"{minutes}m"
+
+
+def _gemini_quota(chain: list[BaseException]) -> tuple[str | None, int | None, str | None]:
+    """(metric, limit, wait) from the error details Google sends with a 429.
+
+    str(exc) can hold only the status, and Google names the quota differently from
+    Groq (GenerateRequestsPerDayPerProjectPerModel-FreeTier). A used-up day also comes
+    with a retryDelay of a few seconds, so the wait is taken from the clock instead.
+    """
+    violations: list[dict] = []
+    wait = None
+    for item in chain:
+        body = getattr(item, "body", None)
+        for part in body if isinstance(body, list) else [body]:
+            error = part.get("error", part) if isinstance(part, dict) else None
+            details = error.get("details") if isinstance(error, dict) else None
+            for detail in details if isinstance(details, list) else []:
+                if not isinstance(detail, dict):
+                    continue
+                found = detail.get("violations")
+                violations += [v for v in found if isinstance(v, dict)] if isinstance(found, list) else []
+                if seconds := retry_after_seconds(str(detail.get("retryDelay") or "")):
+                    wait = f"{math.ceil(seconds)}s"
+    by_metric = {}
+    for violation in violations:
+        quota = str(violation.get("quotaId") or "").lower()
+        period = "d" if "perday" in quota else "m" if "perminute" in quota else None
+        if period:
+            by_metric.setdefault(("tp" if "token" in quota else "rp") + period, str(violation.get("quotaValue") or ""))
+    for metric in ("rpd", "tpd", "rpm", "tpm"):
+        if metric in by_metric:
+            limit = int(by_metric[metric]) if by_metric[metric].isdecimal() else None
+            return metric, limit, _wait_until_gemini_day_ends() if metric.endswith("d") else wait
+    return None, None, wait
 
 
 def _detect_rate_metric(text_lower: str) -> str | None:
@@ -332,6 +378,11 @@ def classify_provider_error(
     limit = _int_match(_LIMIT_RE, combined_text)
     used = _int_match(_USED_RE, combined_text)
     requested = _int_match(_REQUESTED_RE, combined_text)
+    if provider == "gemini" and status == 429:
+        gemini_metric, gemini_limit, gemini_wait = _gemini_quota(chain)
+        metric = gemini_metric or metric
+        limit = gemini_limit or limit
+        retry_after = gemini_wait or retry_after
 
     is_request_too_large = (
         status == 413

@@ -14,7 +14,7 @@ export interface LlmProviderMeta {
   id: LlmProvider
   name: string
   tagline: string
-  /** Shown under the form: what makes a second key worth adding. */
+  /** Shown under the form once there is a key: what makes a second one worth adding. */
   poolNote?: string
   placeholder: string
   getKeyUrl: string
@@ -36,6 +36,8 @@ export const LLM_PROVIDER_META: LlmProviderMeta[] = [
     id: "gemini",
     name: "Google Gemini",
     tagline: "Works alone or with Groq. When you have both, Gemini writes the final answer.",
+    poolNote:
+      "Google limits apply to the whole project, so a second key from the same Google project shares the first one's limit.",
     placeholder: "AIza…",
     getKeyUrl: "https://aistudio.google.com/apikey",
     getKeyLabel: "Get a Gemini key",
@@ -372,7 +374,10 @@ export function LlmProviderPanel({
           message={keyTooShort ? "That looks too short for a key. Check that you copied all of it." : undefined}
         />
 
-        {meta.poolNote && <p className="text-pretty text-xs text-quiet">{meta.poolNote}</p>}
+        <p className="text-pretty text-xs text-quiet">
+          {status.set && meta.poolNote ? meta.poolNote
+            : "You can add more keys after this one. When one reaches its limit, AURA uses the next."}
+        </p>
 
         {feedback && (
           <div

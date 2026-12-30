@@ -543,7 +543,7 @@ class InferenceRouter:
     # limit never affects anyone else. Expired entries are dropped as it grows.
     _resting: dict[tuple[str, str], float] = {}
     _MAX_RESTING = 4096
-    _MAX_REST_SECONDS = 3600.0
+    _MAX_REST_SECONDS = 86400.0  # daily limits: Google resets once a day
 
     _RETRYABLE_STATUS = (408, 429, 500, 502, 503, 504)
     _HEALTH_FAIL_STATUS = (500, 502, 503, 504)
@@ -1234,18 +1234,20 @@ class InferenceRouter:
                     e, provider=cand.provider.name, source=cand.source
                 )
                 key_refused = limit_detail is not None and limit_detail.needs_key_action
+                to_gemini = False
                 if limit_detail and limit_detail.groq_tpm:
                     groq_tpm = True
                     failing_providers.add("groq")
                     if status == 413:
                         from pipeline.model_call_budget import refund_call
                         refund_call()
-                    if try_gemini(oversized=limit_detail.limit_kind == "tpm_request_too_large"):
+                    to_gemini = try_gemini(oversized=limit_detail.limit_kind == "tpm_request_too_large")
+                    if to_gemini:
                         attempt -= 1
                 elif not key_refused:
                     failing_providers.add(cand.provider.name)
                 moving_to_sibling = (
-                    key_refused and not limit_detail.groq_tpm and idx not in spared
+                    key_refused and not to_gemini and idx not in spared
                     and cls._has_untried_sibling(cands, idx, unavailable | round_tried)
                 )
                 if moving_to_sibling:
@@ -1275,7 +1277,12 @@ class InferenceRouter:
                 if auth_rejected or status in (429, 413):
                     if cand.key_id:
                         from pipeline.user_llm_keys import record_key_error
-                        err_label = "Rate limited (429)" if status == 429 else f"Rejected (HTTP {status})"
+                        if status != 429:
+                            err_label = f"Rejected (HTTP {status})"
+                        elif limit_detail is not None and limit_detail.limit_kind in ("rpd", "tpd"):
+                            err_label = "Daily limit reached"
+                        else:
+                            err_label = "Rate limited (429)"
                         record_key_error(cand.key_id, err_label)
                     if cand.source == "user":
                         unavailable.add(idx)
