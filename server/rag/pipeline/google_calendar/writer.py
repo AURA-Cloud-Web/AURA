@@ -50,6 +50,7 @@ from .token_vault import (
 )
 from .change_detector import slot_hash, slots_changed
 from ..timetable import academic_calendar
+from ..timetable.service import class_title, with_course_names
 from .retry import with_backoff, MaxRetriesExceeded
 
 logger = logging.getLogger("aura.google_calendar.writer")
@@ -186,7 +187,7 @@ def _event_body(
     description_lines.append("Edit this class in AURA, then re-sync, to keep this event up to date.")
 
     body = {
-        "summary":    f"{slot['course_name']} ({slot['course_code']})",
+        "summary":    class_title(slot),
         "location":   slot.get("room") or None,
         "description": "\n".join(description_lines),
         "colorId":    _COLOR_MAP.get(slot.get("session_type", "lecture"), "1"),
@@ -577,6 +578,7 @@ def sync_timetable(
 
     # Apply scope filter
     filtered_slots = _filter_slots(timetable_slots, scope, subject_code, tz=tz)
+    filtered_slots = with_course_names({"timetable": filtered_slots})["timetable"]
 
     seen_keys: set[str] = set()
     created = updated = skipped = removed = merged = 0

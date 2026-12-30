@@ -80,8 +80,9 @@ def test_each_student_gets_their_own_reminders_from_few_queries(campus, sent, qu
     expected = {(erp_id, "XX901") for n, erp_id in enumerate(campus) if n % 2 == 0 and n != 0}
     expected |= {(campus[1], "XX904"), (campus[3], "XX903")}
     assert {(erp_id, body.split(" ")[0]) for erp_id, body in sent} == expected
-    # 1 for the minute, 3 for the group, 2 for each of the two cohorts, 1 for the electives.
-    assert len(queries) == 9
+    # 1 for the minute, 3 for the group, 2 for each of the two cohorts, 1 for the electives,
+    # 1 for the names of all the classes that came with only a code.
+    assert len(queries) == 10
 
 
 def test_batch_and_single_lookups_agree(campus):

@@ -23,12 +23,12 @@ function sessionOf(slot: TimetableSlot): Session {
 
 const accentOf = (slot: TimetableSlot) => (isElective(slot) ? "bg-quiet" : "bg-primary")
 
-/** Some classes come without a name, and then the code stands in for it. */
-const nameOf = (slot: TimetableSlot) => slot.course_name || slot.course_code || "Class"
+/** The timetable shows codes, because full names crowd it. A class someone added may have only a name. */
+const labelOf = (slot: TimetableSlot) => slot.course_code || slot.course_name || "Class"
 
 function slotTitle(slot: TimetableSlot): string {
-  const code = slot.course_code !== nameOf(slot) ? slot.course_code : null
-  return [nameOf(slot), code, isElective(slot) ? "Elective" : "Core", slot.faculty_name].filter(Boolean).join(", ")
+  const name = slot.course_name !== labelOf(slot) ? slot.course_name : null
+  return [labelOf(slot), name, isElective(slot) ? "Elective" : "Core", slot.faculty_name].filter(Boolean).join(", ")
 }
 
 /** Where a new class goes when someone taps an empty place. */
@@ -68,6 +68,17 @@ function buildGridRows(slots: TimetableSlot[]): GridRow[] {
   return Array.from(byStart.values()).sort((a, b) => a.start.localeCompare(b.start))
 }
 
+/** The code on screen, and the full name for screen readers. */
+function ClassLabel({ slot }: { slot: TimetableSlot }) {
+  const spoken = [slot.course_name !== labelOf(slot) ? slot.course_name : null, isElective(slot) ? "Elective" : null].filter(Boolean)
+  return (
+    <>
+      {labelOf(slot)}
+      {spoken.length > 0 ? <span className="sr-only"> {spoken.join(", ")}</span> : null}
+    </>
+  )
+}
+
 function ClassRow({ slot, onClick }: { slot: TimetableSlot; onClick?: () => void }) {
   const content = (
     <>
@@ -77,20 +88,13 @@ function ClassRow({ slot, onClick }: { slot: TimetableSlot; onClick?: () => void
       </span>
       <span className={cn("w-1 shrink-0 self-stretch rounded-full", accentOf(slot))} aria-hidden="true" />
       <span className="min-w-0 flex-1">
-        <span className="block text-pretty text-sm font-semibold leading-5 text-foreground">
-          {nameOf(slot)}
-          {isElective(slot) ? <span className="sr-only"> Elective</span> : null}
-        </span>
-        <span className="mt-0.5 flex flex-wrap items-center gap-x-3 text-xs text-quiet">
-          {slot.room ? (
-            <span className="inline-flex items-center gap-1 font-medium text-aura-navy-soft">
-              <MapPin className="size-3" aria-hidden="true" />
-              {slot.room}
-            </span>
-          ) : null}
-          {slot.course_code && slot.course_code !== nameOf(slot) ? <span>{slot.course_code}</span> : null}
-          {slot.faculty_name ? <span>{slot.faculty_name}</span> : null}
-        </span>
+        <span className="block text-pretty text-sm font-semibold leading-5 text-foreground"><ClassLabel slot={slot} /></span>
+        {slot.room ? (
+          <span className="mt-0.5 flex items-center gap-1 text-xs text-aura-slate">
+            <MapPin className="size-3" aria-hidden="true" />
+            {slot.room}
+          </span>
+        ) : null}
       </span>
       {sessionOf(slot) !== "lecture" ? <StatusPill tone="blue">{SESSIONS[sessionOf(slot)].one}</StatusPill> : null}
     </>
@@ -112,14 +116,8 @@ function ClassCell({ slot, times, onClick }: { slot: TimetableSlot; times?: stri
       <span className={cn("w-[3px] shrink-0 rounded-full", accentOf(slot))} aria-hidden="true" />
       <span className="min-w-0 flex-1">
         {times ? <span className="block text-2xs font-medium tabular-nums text-aura-slate">{times}</span> : null}
-        <span className="line-clamp-2 text-xs font-semibold leading-4 text-foreground">
-          {nameOf(slot)}
-          {isElective(slot) ? <span className="sr-only"> Elective</span> : null}
-        </span>
-        <span className="mt-0.5 flex flex-wrap gap-x-2 text-2xs text-aura-slate">
-          {slot.course_code && slot.course_code !== nameOf(slot) ? <span>{slot.course_code}</span> : null}
-          {slot.room ? <span>{slot.room}</span> : null}
-        </span>
+        <span className="line-clamp-2 text-sm font-semibold leading-5 text-foreground"><ClassLabel slot={slot} /></span>
+        {slot.room ? <span className="block text-xs leading-4 text-aura-slate">{slot.room}</span> : null}
       </span>
     </>
   )
