@@ -1,5 +1,6 @@
 import { getServerSession } from "next-auth"
 import { NextResponse } from "next/server"
+import { answerProviders } from "@/lib/answer-provider"
 import { z } from "zod"
 
 import { authOptions } from "@/lib/auth/options"
@@ -16,6 +17,7 @@ const historyMessageSchema = z.object({
   content: z.string().max(20_000),
   timestamp: z.number().optional(),
   is_personal_data: z.boolean().optional(),
+  answer_provider: nullishToUndef(z.enum(answerProviders)),
   is_error: z.boolean().optional(),
   error_code: z.string().max(64).optional(),
   error_action: nullishToUndef(z.enum(["add_api_key", "sign_in"])),

@@ -1302,6 +1302,11 @@ class InferenceRouter:
                     record_degraded("provider.groq.tpm_to_gemini")
                 cls._mark_success(cand)
                 cls._record_dispatch(cand)
+                # Only answer generation supplies a preference. Background
+                # planning or memory calls must never replace the answer label.
+                if preferred and not utility:
+                    from pipeline.query_diagnostics import record_answer_dispatch
+                    record_answer_dispatch(cand.provider.name)
                 return result
             finally:
                 if probe is not None:

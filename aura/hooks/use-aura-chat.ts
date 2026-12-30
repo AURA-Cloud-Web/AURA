@@ -1,5 +1,6 @@
 "use client"
 
+import { isAnswerProvider } from "@/lib/answer-provider"
 import { clearDocumentCache } from "@/lib/document-cache"
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
@@ -1016,6 +1017,7 @@ export function useAuraChat() {
         }
 
         let assistantText = ""
+        let answerProvider: ChatMessage["answer_provider"]
         let citations: Citation[] = []
         let isPersonalData = false
         let calendarAction: CalendarActionData | undefined
@@ -1057,6 +1059,8 @@ export function useAuraChat() {
               }
               return next
             })
+          } else if (chunk.type === "answer-provider" && isAnswerProvider(chunk.provider)) {
+            answerProvider = chunk.provider
           } else if (chunk.type === "citations" && Array.isArray(chunk.citations)) {
             citations = chunk.citations as Citation[]
             setActiveCitations(citations)
@@ -1229,6 +1233,7 @@ export function useAuraChat() {
           {
             ...assistantMsg,
             content: assistantText,
+            answer_provider: isHardError ? undefined : answerProvider,
             is_personal_data: isPersonalData || undefined,
             is_error: isHardError || undefined,
             error_code: isHardError ? streamErrorCode : undefined,

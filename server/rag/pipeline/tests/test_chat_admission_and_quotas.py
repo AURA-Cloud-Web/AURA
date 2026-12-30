@@ -179,7 +179,12 @@ class TestChatAdmission:
 
         async def scenario():
             route = chat_routes.chat_stream if stream else chat_routes.chat
-            await route(None, ChatRequest(question="example"), Identity(erp_id="guest", role="guest"))
+            response = await route(None, ChatRequest(question="example"), Identity(erp_id="guest", role="guest"))
+            if stream:
+                events = _events("".join([chunk async for chunk in response.body_iterator]))
+                assert {"type": "answer-provider", "provider": "cache"} in events
+            else:
+                assert response["answer_provider"] == "cache"
             return threading.get_ident()
 
         loop_thread = asyncio.run(scenario())
@@ -594,6 +599,23 @@ class TestChatKeyTiers:
         assert quota == [{"type": "quota", "remaining": 19, "limit": 20, "ownKey": True}]
         assert response.headers["X-Quota-Remaining"] == "19" and response.headers["X-Quota-Limit"] == "20"
 
+
+    def test_stream_reports_winning_provider_without_disclosing_attempt_details(self, monkeypatch):
+        from pipeline.query_diagnostics import record_answer_dispatch, record_attempt
+
+        class Routed:
+            def ask(self, **kwargs):
+                record_attempt("gemini", "internal-model", "answer", "http_503")
+                record_attempt("groq", "internal-model", "answer", "completed")
+                record_answer_dispatch("groq")
+                record_attempt("gemini", "internal-model", "utility", "completed")
+                return {"answer": "Here you go.", "sources": []}
+
+        monkeypatch.setattr(chat_routes, "load_keys", lambda erp_id: GEMINI_KEY)
+        monkeypatch.setattr(chat_routes, "get_aura", lambda: Routed())
+        _, raw = _run_stream(_student(), None)
+        assert {"type": "answer-provider", "provider": "groq"} in _events(raw)
+        assert "internal-model" not in raw and "http_503" not in raw
 
     def test_rejected_user_key_is_reported_in_the_streamed_answer(self, monkeypatch):
         keys = UserLLMKeys(gemini="user-gemini-key-0123456789")

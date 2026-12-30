@@ -417,6 +417,7 @@ export interface ChatMessage {
   role: "user" | "assistant"
   content: string
   timestamp?: number
+  answer_provider?: import("./answer-provider").AnswerProvider
   is_personal_data?: boolean
   /** Failed exchanges stay visible but are excluded from model context. */
   error_code?: string

@@ -606,6 +606,7 @@ async def chat(
     cache, node18, cached = await _lookup_response_cache(body, identity, cache_scope, deadline)
     if cached:
         remaining = await run_in_threadpool(peek_remaining, quota_key, identity.role, own_key_count(user_keys))
+        cached["answer_provider"] = "cache"
         cached["quota_remaining"] = remaining
         cached["quota_limit"] = quota_limit
         record_query_trace_async(
@@ -690,6 +691,8 @@ async def chat(
         await _quota_io(quota_lock, reservation.refund)
 
     if isinstance(result, dict):
+        if successful and (provider := diagnostics.answer_provider()):
+            result["answer_provider"] = provider
         result["quota_remaining"] = remaining
         result["quota_limit"] = quota_limit
         status, stage, reason = classify_query_outcome(result=result, user_role=identity.role)
@@ -892,6 +895,7 @@ async def chat_stream(
         )
         async def cached_stream():
             yield _sse({"type": "quota", "remaining": remaining, "limit": quota_limit, "ownKey": bool(user_keys)})
+            yield _sse({"type": "answer-provider", "provider": "cache"})
             yield _sse({"type": "text-delta", "delta": cached["answer"]})
             if cached.get("sources"):
                 yield _sse({"type": "citations", "citations": cached["sources"]})
@@ -1196,6 +1200,9 @@ async def chat_stream(
                             cache, node18, body.question, cache_scope, result,
                             {"answer": answer, "sources": citations}, deadline, diagnostics,
                         )
+
+                if successful and not is_ctx_answer and (provider := diagnostics.answer_provider()):
+                    yield _sse({"type": "answer-provider", "provider": provider})
 
                 # Record query trace telemetry for streaming success/early-exit
                 status, stage, reason = classify_query_outcome(result=result, user_role=identity.role)
