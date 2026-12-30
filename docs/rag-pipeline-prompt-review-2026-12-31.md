@@ -45,7 +45,7 @@ The following defects were reproduced with mocked providers:
   document bodies must not trigger a public-answer model call merely because
   control notes contain text.
 
-The base generation system prefix was compacted from 4,262 to 3,835 characters
+The base generation system prefix was compacted from 4,262 to 3,986 characters
 while preserving DAU scope, privacy, exact counts, bounds/units and relevant
 qualifiers. The shared planner and legacy retrieval-planner prompts explicitly
 retain all requested facets and don't guess a missing multi-hop entity.
