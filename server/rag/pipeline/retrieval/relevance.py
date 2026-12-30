@@ -311,6 +311,10 @@ def fallback_relevance(query: str, metadata: dict) -> float:
                       str(metadata.get("text") or ""), flags=re.M)
         if (terms - aliases) & _terms(body):
             return 1.0
+    from .service_hours import hours_rank, hours_request, schedule_fields
+    request = hours_request(query)
+    if request and hours_rank(request, schedule_fields(metadata)):
+        return 1.0
     if _field_supported(normalized_query, terms, metadata, evidence):
         return 1.0
     if not terms:
