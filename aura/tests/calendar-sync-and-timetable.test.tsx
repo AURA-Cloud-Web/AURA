@@ -415,7 +415,7 @@ describe("Calendar sync, OAuth guard, and timetable UI", () => {
     })
   })
 
-  it("shows core and elective classes together, grouped as Lecture, Tutorial and Lab", async () => {
+  it("shows core and elective classes together, with lectures, tutorials and labs apart", async () => {
     const slot = (id: string, day: number, start: string, end: string, session: string, type: string) => ({
       id, day_of_week: day, day: "", start_time: start, end_time: end, course_code: id, course_name: `Course ${id}`,
       session_type: session, course_type: type, room: null, is_custom: false,
@@ -431,25 +431,30 @@ describe("Calendar sync, OAuth guard, and timetable UI", () => {
       : jsonResponse({}))
 
     render(<TimetableCard />)
-    const table = within(await screen.findByRole("region", { name: "Weekly timetable" }))
-    const rows = table.getAllByRole("row").slice(1)
-    expect(rows.map((row) => row.firstElementChild?.textContent)).toEqual([
-      "Lecture", "08:0009:20", "Tutorial", "14:0015:00", "Lab", "14:0016:00",
-    ])
+    const lectures = within((await screen.findByRole("heading", { name: "Lectures" })).closest("section")!)
+    expect(screen.getAllByRole("heading", { level: 3 }).map((heading) => heading.textContent)).toEqual(["Lectures", "Tutorials", "Labs"])
 
     // One 08:00 row holds both kinds, and classes at the same time stay in the same cell.
-    const cells = within(rows[1]).getAllByRole("cell")
-    expect(cells[2]).toHaveTextContent("ELEC1 Elective")
-    expect(cells[5]).toHaveTextContent("CORE1")
-    expect(cells[5]).toHaveTextContent("ELEC2 Elective")
+    const rows = lectures.getAllByRole("row").slice(1)
+    expect(rows).toHaveLength(1)
+    expect(within(rows[0]).getByRole("rowheader")).toHaveTextContent("08:0009:20")
+    const cells = within(rows[0]).getAllByRole("cell")
+    expect(cells[1]).toHaveTextContent("Course ELEC1 ElectiveELEC1")
+    expect(cells[4]).toHaveTextContent("Course CORE1")
+    expect(cells[4]).toHaveTextContent("Course ELEC2 Elective")
     // The row runs to 09:20, so the shorter class states its own time.
-    expect(cells[5]).toHaveTextContent("Until 08:50")
+    expect(cells[4]).toHaveTextContent("Until 08:50")
 
-    const bar = (title: RegExp) => table.getByTitle(title).querySelector("span[aria-hidden]")
-    expect(bar(/Course CORE1, Core/)).toHaveClass("bg-primary")
-    expect(bar(/Course LAB1, Core/)).toHaveClass("bg-primary")
-    expect(bar(/Course ELEC1, Elective/)).toHaveClass("bg-quiet")
-    expect(bar(/Course TUT1, Elective/)).toHaveClass("bg-quiet")
+    // Tutorials and labs say their own time.
+    const labs = within(screen.getByRole("heading", { name: "Labs" }).closest("section")!)
+    expect(labs.getByTitle(/Course LAB1/)).toHaveTextContent("14:00 – 16:00")
+    expect(labs.queryByText("Course TUT1")).toBeNull()
+
+    const bar = (title: RegExp) => screen.getByTitle(title).querySelector("span[aria-hidden]")
+    expect(bar(/Course CORE1, CORE1, Core/)).toHaveClass("bg-primary")
+    expect(bar(/Course LAB1, LAB1, Core/)).toHaveClass("bg-primary")
+    expect(bar(/Course ELEC1, ELEC1, Elective/)).toHaveClass("bg-quiet")
+    expect(bar(/Course TUT1, TUT1, Elective/)).toHaveClass("bg-quiet")
   })
 
   it("keeps structured calendar-action SSE events over regex text-delta matches regardless of arrival order", async () => {

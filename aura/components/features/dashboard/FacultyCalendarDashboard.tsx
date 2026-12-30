@@ -82,9 +82,9 @@ export function FacultyCalendarDashboard({
         <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_17.5rem] xl:gap-5">
           <div className="min-w-0 space-y-4">
             {slots.length > 0 ? <TodayStrip slots={slots} noun="session" /> : null}
-            <section aria-label="Weekly teaching schedule" className="rounded-2xl border border-border bg-card p-4 sm:p-5">
-              <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-                <h2 className="text-base font-semibold tracking-tight text-foreground">Weekly teaching schedule</h2>
+            <section aria-label="Weekly teaching schedule">
+              <div className="mb-3 pt-2 flex flex-wrap items-center justify-between gap-2">
+                <h2 className="text-lg font-semibold tracking-tight text-foreground">Weekly teaching schedule</h2>
                 {refreshing ? <Updating /> : slots.length > 0 ? (
                   <p className="text-sm text-quiet">
                     {slots.length} {slots.length === 1 ? "session" : "sessions"} on {days} {days === 1 ? "day" : "days"}

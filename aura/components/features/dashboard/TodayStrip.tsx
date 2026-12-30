@@ -54,7 +54,7 @@ export function TodayStrip({ slots, noun = "class" }: { slots: TimetableSlot[]; 
       </div>
 
       <div className="mt-4" aria-hidden="true">
-        <div className="relative h-7 rounded-lg bg-muted">
+        <div className="relative h-3 rounded-full bg-muted">
           {shown.map((slot) => {
             const past = next.daysAhead === 0 && slot.end_time <= now.time
             return (
@@ -62,7 +62,7 @@ export function TodayStrip({ slots, noun = "class" }: { slots: TimetableSlot[]; 
                 key={slot.id}
                 title={`${slot.course_name}, ${slot.start_time} to ${slot.end_time}`}
                 className={cn(
-                  "absolute inset-y-1 rounded-md border border-muted",
+                  "absolute inset-y-0 rounded-full border-2 border-muted",
                   isElective(slot) ? "bg-quiet" : "bg-primary",
                   past && "opacity-35",
                 )}
