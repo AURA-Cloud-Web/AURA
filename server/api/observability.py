@@ -21,6 +21,7 @@ from starlette.datastructures import MutableHeaders
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from api import error_tracking
+from api.log_redaction import redact_fields
 from pipeline.performance import tracing
 from pipeline.request_context import bind_request_id, current_request_id
 
@@ -52,7 +53,7 @@ class JsonFormatter(logging.Formatter):
             entry["exception"] = self.formatException(record.exc_info)
         if record.stack_info:
             entry["stack"] = self.formatStack(record.stack_info)
-        return json.dumps(entry, default=str, ensure_ascii=False)
+        return json.dumps(redact_fields(entry), ensure_ascii=False)
 
 
 def json_logs_enabled(production: bool) -> bool:
@@ -161,6 +162,42 @@ class RouteLatency:
             self._warned.clear()
 
 
+class AdmissionQueue:
+    """One worker's waiting requests and last 200 completed waits. No identifiers."""
+    def __init__(self, clock=time.monotonic):
+        self._clock = clock
+        self._lock = Lock()
+        self._waiting = {}
+        self._samples = deque(maxlen=RouteLatency.SAMPLES)
+
+    def enter(self, limit):
+        with self._lock:
+            if len(self._waiting) >= limit:
+                return None
+            ticket = object()
+            self._waiting[ticket] = self._clock()
+            return ticket
+
+    def leave(self, ticket):
+        with self._lock:
+            started = self._waiting.pop(ticket)
+            now = self._clock()
+            self._samples.append((now, (now - started) * 1000))
+
+    def snapshot(self):
+        with self._lock:
+            now = self._clock()
+            oldest = min(self._waiting.values(), default=now)
+            waits = sorted(ms for end, ms in self._samples if now - end <= RouteLatency.WINDOW_S)
+            return {
+                "waiting": len(self._waiting),
+                "oldest_ms": round((now - oldest) * 1000),
+                "p95_ms": round(percentile(waits, 0.95)) if waits else None,
+                "samples": len(waits),
+            }
+
+
+chat_admission = AdmissionQueue()
 route_latency = RouteLatency()
 
 

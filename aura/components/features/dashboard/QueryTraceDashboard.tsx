@@ -118,6 +118,9 @@ const STATUS_TONES: Record<string, StatusTone> = { passed: "success", failed: "e
 
 const seconds = (ms: number) => (ms < 1000 ? `${Math.round(ms)} ms` : `${(ms / 1000).toFixed(1)} s`)
 
+// Only save the fixed dropdown choices. Search text may contain a question or a student ID.
+const FILTER_KEY = "aura:query-traces:filters:v1"
+
 export function QueryTraceDashboard() {
   // Filters & Pagination state
   const [hours, setHours] = useState<number>(24)
@@ -139,6 +142,36 @@ export function QueryTraceDashboard() {
   // Drawer state
   const [selectedTrace, setSelectedTrace] = useState<QueryTraceItem | null>(null)
   const [copiedQuery, setCopiedQuery] = useState<boolean>(false)
+
+  const saveFilters = () => {
+    try {
+      sessionStorage.setItem(FILTER_KEY, JSON.stringify({ hours, statusFilter, stageFilter }))
+      toastSuccess("Filters saved for this tab. Search text stays private.")
+    } catch {
+      toastError("This browser blocked saving filters.")
+    }
+  }
+
+  const restoreFilters = () => {
+    try {
+      const stored = sessionStorage.getItem(FILTER_KEY)
+      if (!stored) return toastError("Save filters in this tab first.")
+      const view = JSON.parse(stored)
+      if (![1, 12, 24, 168, 720].includes(view.hours) ||
+          !["all", "passed", "failed", "flagged", "fallback"].includes(view.statusFilter) ||
+          !["all", ...Object.keys(STAGE_LABELS)].includes(view.stageFilter)) {
+        return toastError("Save your filters again to update this view.")
+      }
+      setHours(view.hours)
+      setStatusFilter(view.statusFilter)
+      setStageFilter(view.stageFilter)
+      setSearchInput("")
+      setDebouncedSearch("")
+      setPage(1)
+    } catch {
+      toastError("Could not restore saved filters.")
+    }
+  }
 
   // Debounce search input
   useEffect(() => {
@@ -292,6 +325,11 @@ export function QueryTraceDashboard() {
           {" "}Excludes flagged queries and clarification requests.
         </p>
       )}
+      <div className="flex flex-wrap items-center justify-end gap-2">
+        <span className="mr-auto text-xs text-quiet">Saved filters exclude search text and last for this tab.</span>
+        <Button size="sm" variant="ghost" onClick={saveFilters}>Save filters</Button>
+        <Button size="sm" variant="outline" onClick={restoreFilters}>Restore filters</Button>
+      </div>
       <div className="flex flex-col gap-2 lg:flex-row lg:items-center">
         <div className="relative min-w-0 flex-1">
           <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-quiet" aria-hidden="true" />

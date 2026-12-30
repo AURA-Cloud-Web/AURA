@@ -2,10 +2,12 @@
 import hashlib
 import hmac
 import logging
+import ipaddress
 import math
 import os
 import time
 from contextvars import ContextVar
+from urllib.parse import urlsplit
 
 import jwt
 from fastapi import FastAPI
@@ -28,6 +30,42 @@ def _include_access_record(_record: logging.LogRecord) -> bool:
 
 def is_production() -> bool:
     return any(os.getenv(name, "").lower() in {"prod", "production"} for name in ("ENV", "AURA_ENV"))
+
+
+def _site_origin(value: str, production: bool) -> str:
+    origin = value.strip().removesuffix("/")
+    try:
+        url = urlsplit(origin)
+        host, port = url.hostname, url.port
+    except ValueError:
+        raise RuntimeError("Invalid CORS origin.") from None
+    if (not host or url.scheme not in ("http", "https") or url.username is not None
+            or any(c in origin for c in "*?#,\\") or any(c.isspace() for c in origin)
+            or origin != f"{url.scheme}://{url.netloc}" or url.netloc.endswith(":") or port == 0):
+        raise RuntimeError("Use exact CORS origins without paths, credentials or wildcards.")
+    if production:
+        try:
+            local = ipaddress.ip_address(host).is_loopback
+        except ValueError:
+            local = host.rstrip(".") == "localhost" or host.rstrip(".").endswith(".localhost")
+        if local or url.scheme != "https":
+            raise RuntimeError("Production CORS requires non-local HTTPS origins.")
+    return origin
+
+
+def cors_origins() -> list[str]:
+    """Keep the calendar redirect origin singular and opt into extra sites explicitly."""
+    production = is_production()
+    allowed = [] if production else ["http://localhost:3000", "http://127.0.0.1:3000"]
+    configured = os.getenv("PROD_FRONTEND_ORIGIN", "").strip()
+    if not configured and production:
+        raise RuntimeError("PROD_FRONTEND_ORIGIN must be set when ENV/AURA_ENV=production.")
+    if configured:
+        allowed.append(_site_origin(configured, production))
+    extra = os.getenv("AURA_EXTRA_CORS_ORIGINS", "").strip()
+    if extra:
+        allowed.extend(_site_origin(item, production) for item in extra.split(","))
+    return list(dict.fromkeys(allowed))
 
 
 def create_public_api(**kwargs) -> FastAPI:

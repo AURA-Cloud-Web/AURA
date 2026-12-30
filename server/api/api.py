@@ -50,18 +50,11 @@ from api.routes.bug_report_routes import router as bug_report_router
 
 from api.deps import warm_aura
 from pipeline import feature_switches
-from api.middleware.public_api import create_public_api, is_production
+from api.middleware.public_api import cors_origins, create_public_api, is_production
 
 app = create_public_api()
 
-ALLOWED_ORIGINS = ["http://localhost:3000", "http://127.0.0.1:3000"]
-prod = os.getenv("PROD_FRONTEND_ORIGIN")
-if prod:
-    ALLOWED_ORIGINS.append(prod.rstrip("/"))
-elif is_production():
-    raise RuntimeError(
-        "PROD_FRONTEND_ORIGIN must be set when ENV/AURA_ENV=production."
-    )
+ALLOWED_ORIGINS = cors_origins()
 
 
 # ── Latency & Prometheus Middleware (pure ASGI — safe for SSE streams) ───

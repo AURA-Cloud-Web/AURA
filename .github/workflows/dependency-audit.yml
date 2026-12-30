@@ -41,6 +41,14 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 22
+      - name: Inventory production packages from the npm lockfile
+        run: npm sbom --package-lock-only --omit=dev --sbom-format=cyclonedx > web.cdx.json
+      - uses: actions/upload-artifact@v7
+        with:
+          name: web-sbom
+          path: aura/web.cdx.json
+          retention-days: 1
+          if-no-files-found: error
       # CI installs from package-lock.json, and Vercel builds from pnpm-lock.yaml.
       - run: npm audit --package-lock-only --audit-level=high
       - run: npx --yes pnpm@10 audit --audit-level high
@@ -65,7 +73,15 @@ jobs:
       # one does.
       - run: >
           pip-audit --requirement server/requirements-lite.txt --progress-spinner off
+          --format cyclonedx-json --output backend.cdx.json
           --ignore-vuln CVE-2026-111182
           --ignore-vuln CVE-2026-111186
           --ignore-vuln CVE-2026-111189
           --ignore-vuln CVE-2026-120506
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: backend-sbom
+          path: backend.cdx.json
+          retention-days: 1
+          if-no-files-found: error

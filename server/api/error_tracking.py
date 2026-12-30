@@ -24,6 +24,7 @@ from pathlib import Path
 from typing import Optional
 
 import db.connection as db_conn
+from api.log_redaction import redact_text
 from pipeline.request_context import current_request_id
 
 logger = logging.getLogger(__name__)
@@ -53,6 +54,7 @@ class Report:
 
 
 def scrub(text: str) -> str:
+    text = redact_text(text)
     for pattern, stand_in in ((_ADDRESS, "<url>"), (_EMAIL, "<email>"), (_QUOTED, "'…'"), (_NUMBER, "<n>")):
         text = pattern.sub(stand_in, text)
     return text
@@ -167,6 +169,7 @@ def _short(path: str) -> str:
 
 
 def _scrub_stack(stack: str) -> str:
+    stack = redact_text(stack)
     # Line numbers matter here, so only addresses of pages and people go.
     lines = [re.sub(r"https?://[^/\s)]+", "", line).split("?")[0].strip() for line in stack.splitlines()[:12]]
     return _EMAIL.sub("<email>", "\n".join(lines))

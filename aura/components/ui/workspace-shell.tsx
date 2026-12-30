@@ -166,6 +166,14 @@ export function WorkspaceShell({
                 </Link>
               )}
               <div className="min-w-0">
+                {inSettingsPage && (
+                  <nav aria-label="Breadcrumb" className="mb-0.5 hidden items-center gap-2 text-xs text-quiet lg:flex">
+                    <Link href="/" className="hover:underline">Home</Link>
+                    <span aria-hidden="true">/</span>
+                    <Link href="/settings" className="hover:underline">Settings</Link>
+                    <span className="sr-only" aria-current="page">{title}</span>
+                  </nav>
+                )}
                 <h1 className="truncate text-lg font-semibold leading-tight tracking-tight text-aura-navy md:text-xl">
                   {title}
                 </h1>
