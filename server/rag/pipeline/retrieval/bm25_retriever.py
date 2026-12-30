@@ -14,6 +14,7 @@ from .compact_index import CompactBM25Okapi, PackedTexts, release_free_memory
 from .section_intent import requested_sections, section_names, section_preference, title_aliases
 from .abbreviations import definitions, requested_abbreviation
 from .word_forms import normalize_degrees, word_root
+from .service_hours import hours_rank, hours_request, schedule_fields
 from .course_codes import declared_codes, normalize_codes, prefer_course_offerings, referenced_codes
 
 logger = logging.getLogger(__name__)
@@ -137,8 +138,12 @@ class BM25Retriever:
         alias_postings = defaultdict(lambda: array("I"))
         heading_postings = defaultdict(lambda: array("I"))
 
+        schedule_index = {}
+
         def tokenized_chunks():
             for index, chunk in enumerate(chunks):
+                if fields := schedule_fields(chunk):
+                    schedule_index[index] = fields
                 for abbreviation in set(definitions(chunk.get("text") or "")):
                     definition_postings[abbreviation].append(index)
                 for name in section_names(chunk):
@@ -171,6 +176,7 @@ class BM25Retriever:
             if len(words) > 1
         }
         del variants
+        self.schedule_index = schedule_index
         self._definition_postings = dict(definition_postings)
         self._section_postings = dict(section_postings)
         self._alias_postings = dict(alias_postings)
@@ -744,6 +750,13 @@ class BM25Retriever:
                     scores[idx] *= preference(chunk)
                 if matches and scores[idx] > 0 and matches(chunk):
                     scores[idx] *= 1.0 + 0.5 * fallback_relevance(query, chunk)
+
+        request = hours_request(query)
+        if request:
+            bonus = float(scores[candidate_indices].max()) + 1.0
+            # Only candidate_indices participate in final selection.
+            for idx, fields in self.schedule_index.items():
+                scores[idx] += bonus * hours_rank(request, fields)
 
         abbreviation = requested_abbreviation(query)
         if abbreviation in self._definition_postings:

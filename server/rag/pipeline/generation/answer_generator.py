@@ -846,6 +846,12 @@ class AnswerGenerator:
                     "label its term, especially if older. Preserve marks versus percentages and tentative "
                     "weights. Distinguish primary books from references. If a field is missing, say only "
                     "that it is absent from the supplied excerpts.")
+            from pipeline.retrieval.service_hours import hours_request
+            if hours_request(query):
+                question_block += (
+                    "\nKeep each time range with its stated days, periods and access restrictions. "
+                    "If the requested day or period is not specified, say so and label any general "
+                    "hours separately. Do not infer daily opening or live availability.")
             if guidance:
                 # Connect the q attributes in context to the evidence searches without
                 # replacing the original situation or treating search terms as facts.

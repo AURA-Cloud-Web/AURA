@@ -1633,6 +1633,11 @@ class RetrievalPipeline:
                     chunk["entity_match"] = True
                 results = results + entity_chunks
 
+        from .service_hours import hours_hits
+        schedules = []
+        if not title_hint and len(decomposed_queries or []) <= 1:
+            roles = ["public"] if user_role == "student" and academic_scope is None else allowed_roles
+            schedules = hours_hits(getattr(getattr(self, "retriever", None), "bm25", None), standalone_query, roles, academic_scope)
         primary = None
         curriculum_primary = None
         if (
@@ -1683,6 +1688,10 @@ class RetrievalPipeline:
         if decomposed_queries:
             reranked.sort(key=lambda c: c.get("reranked_score") or 0.0, reverse=True)
         relevant = self._drop_irrelevant(reranked, requires_complete_list=requires_complete_list)
+        if schedules:
+            # The same structured evidence survives a lexical-only or empty rerank.
+            ids = {s["id"] for s in schedules}
+            relevant = [{**s, "reranked_score": 1.0} for s in schedules] + [c for c in relevant if c["id"] not in ids]
         if not decomposed_queries and not subject_supported(standalone_query, relevant):
             relevant = []
         if primary:

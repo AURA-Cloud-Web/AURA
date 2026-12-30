@@ -1240,7 +1240,10 @@ def retrieve_planned(pipeline, plan, user_role='public', academic_scope=None, *,
             institutional = [pipeline._institutional_evidence(item['query'], roles, academic_scope)]
         else:
             institutional = []
-        primaries = [p for p in institutional if p]
+        from .service_hours import hours_hits
+        asked = original_query if len(questions) == 1 and original_query else item["query"]
+        schedules = hours_hits(pipeline.retriever.bm25, asked, roles, academic_scope)
+        primaries = schedules + [p for p in institutional if p]
         if guarded and asks_for_programme_list(item['query']):
             listed = [
                 {'id': chunk['chunk_id'], 'metadata': chunk, 'score': 1.0}
