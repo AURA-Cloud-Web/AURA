@@ -169,7 +169,7 @@ export function AdminAccessManager() {
             <Button className="w-full"
               type="submit"
               disabled={submitting}
-             
+
             >
               {submitting ? <Loader2 className="size-3.5 animate-spin" /> : <Plus aria-hidden="true" />}
               Add admin
@@ -200,7 +200,7 @@ export function AdminAccessManager() {
                     onClick={() => handleRevoke(admin.email)}
                     disabled={revokingEmail === admin.email}
                     aria-label={`Remove ${admin.email} as admin`}
-                   
+
                   >
                     {revokingEmail === admin.email ? (
                       <Loader2 className="size-4 animate-spin" />

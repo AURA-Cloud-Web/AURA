@@ -464,7 +464,7 @@ export function QueryTraceDashboard() {
                             e.stopPropagation()
                             setSelectedTrace(item)
                           }}
-                         
+
                         >
                           Details
                         </Button>
@@ -510,7 +510,7 @@ export function QueryTraceDashboard() {
             <Button variant="outline" size="sm"
               onClick={() => setPage((p) => Math.max(1, p - 1))}
               disabled={page <= 1 || loading}
-             
+
             >
               <ChevronLeft className="size-3.5" />
               <span>Previous</span>
@@ -523,7 +523,7 @@ export function QueryTraceDashboard() {
             <Button variant="outline" size="sm"
               onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
               disabled={page >= totalPages || loading}
-             
+
             >
               <span>Next</span>
               <ChevronRight className="size-3.5" />
@@ -549,7 +549,7 @@ export function QueryTraceDashboard() {
               <Button variant="ghost" size="icon"
                 aria-label="Close"
                 onClick={() => setSelectedTrace(null)}
-               
+
               >
                 <X className="size-5" />
               </Button>

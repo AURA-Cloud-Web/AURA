@@ -40,7 +40,7 @@ export function InstallPromptBanner({ inline = false }: { inline?: boolean }) {
               onClick={() => {
                 void promptInstall()
               }}
-             
+
             >
               <Download className="size-3.5" aria-hidden />
               Install app
@@ -51,7 +51,7 @@ export function InstallPromptBanner({ inline = false }: { inline?: boolean }) {
         <Button variant="ghost" size="icon"
           onClick={dismissPrompt}
           aria-label="Dismiss install prompt"
-         
+
         >
           <X className="size-4" />
         </Button>

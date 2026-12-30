@@ -76,7 +76,7 @@ function ProfileModalDialog({ onClose, profile, onSave }: ProfileModalDialogProp
           <Button variant="ghost" size="icon"
             onClick={onClose}
             aria-label="Close"
-           
+
           >
             <X className="size-5" />
           </Button>
@@ -134,14 +134,14 @@ function ProfileModalDialog({ onClose, profile, onSave }: ProfileModalDialogProp
           <div className="mt-1 flex items-center justify-end gap-2">
             <Button variant="outline"
               onClick={onClose}
-             
+
             >
               Cancel
             </Button>
             <Button
               type="submit"
               disabled={saving}
-             
+
             >
               {saving ? "Saving…" : "Save profile"}
             </Button>

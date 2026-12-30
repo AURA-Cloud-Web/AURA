@@ -16,7 +16,7 @@ export function LoadMore({
       onClick={onClick}
       disabled={loading}
       aria-busy={loading}
-     
+
     >
       {loading && <Loader2 className="size-3 animate-spin" aria-hidden="true" />}
       {children}

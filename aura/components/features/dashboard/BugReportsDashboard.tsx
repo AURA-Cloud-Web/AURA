@@ -232,7 +232,7 @@ function BugCard({
       {report.has_screenshot && (
         <Button variant="outline" size="sm" className="self-start"
           onClick={() => onViewScreenshot(report.id)}
-         
+
         >
           <ImageIcon className="size-3" />
           View screenshot
@@ -758,7 +758,7 @@ export function BugReportsDashboard() {
               key={status}
               disabled={movingSelected || selected.size > MOVE_AT_ONCE}
               onClick={() => void moveSelected(status)}
-             
+
             >
               {STATUS_META[status].label}
             </Button>

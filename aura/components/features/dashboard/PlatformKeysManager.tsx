@@ -128,7 +128,7 @@ export function PlatformKeysManager() {
       <Button variant="outline" size="sm"
         onClick={() => void refresh()}
         disabled={isLoading}
-       
+
       >
         <RefreshCw className={`${isLoading ? "animate-spin" : ""}`} />
         Refresh

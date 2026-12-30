@@ -141,7 +141,7 @@ function BugReportDialog({ onClose }: { onClose: () => void }) {
           <Button variant="ghost" size="icon"
             onClick={onClose}
             aria-label="Close"
-           
+
           >
             <X className="size-5" />
           </Button>
@@ -262,14 +262,14 @@ function BugReportDialog({ onClose }: { onClose: () => void }) {
           <div className="mt-1 flex items-center justify-end gap-2">
             <Button variant="outline"
               onClick={onClose}
-             
+
             >
               Cancel
             </Button>
             <Button
               type="submit"
               disabled={submitting}
-             
+
             >
               {submitting ? "Submitting…" : "Submit report"}
             </Button>
