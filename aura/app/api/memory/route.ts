@@ -2,6 +2,7 @@ import { getServerSession } from "next-auth"
 import { NextResponse } from "next/server"
 
 import { BACKEND_TIMEOUT_MS, backendUrl } from "@/lib/api/backend"
+import { matchesExpectedAccount } from "@/lib/api/account-guard"
 import { authOptions } from "@/lib/auth/options"
 import { signInternalJwt } from "@/lib/auth/internal-jwt"
 
@@ -19,6 +20,10 @@ import { signInternalJwt } from "@/lib/auth/internal-jwt"
  */
 export async function DELETE(req: Request) {
   const session = await getServerSession(authOptions)
+
+  if (!matchesExpectedAccount(req, session?.user?.email)) {
+    return NextResponse.json({ error: "Account changed" }, { status: 409 })
+  }
 
   // Only signed-in identities have persistent memory — guests are excluded at
   // the store level by design, so there is nothing to delete and no reason to

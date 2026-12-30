@@ -4,9 +4,11 @@ import { jsonRequest, jsonResponse, makeUserSession } from './helpers/test-utils
 const state = vi.hoisted(() => ({ session: null as unknown }))
 vi.mock('next-auth', () => ({ getServerSession: async () => state.session }))
 vi.mock('@/lib/auth/options', () => ({ authOptions: {} }))
-vi.mock('@/lib/auth/internal-jwt', () => ({ signInternalJwt: vi.fn(() => 'session-bound-token') }))
+vi.mock('@/lib/auth/internal-jwt', () => ({ signInternalJwt: vi.fn(() => 'session-bound-token'), signSessionInternalJwt: vi.fn(() => 'session-bound-token') }))
 
 import { GET, PATCH, POST } from '../app/api/auth/history/route'
+import { DELETE as DELETE_MEMORY } from '../app/api/memory/route'
+import { PUT as PUT_PROFILE } from '../app/api/profile/personal/route'
 import { signInternalJwt } from '../lib/auth/internal-jwt'
 
 beforeEach(() => {
@@ -77,4 +79,27 @@ it('passes on which chats are gone, for the signed-in account only', async () =>
   expect((await patch({ clearedAt: 5 })).status).toBe(503)
   state.session = { user: { erpId: 'GUEST', role: 'guest' } }
   expect((await patch({ clearedAt: 5 })).status).toBe(401)
+})
+
+it('rejects delayed writes and deletes from the account that is no longer signed in', async () => {
+  const request = (path: string, method: string, body?: unknown) => new Request(`http://localhost${path}`, {
+    method,
+    headers: { 'Content-Type': 'application/json', 'X-AURA-Account': 'b@dau.ac.in' },
+    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+  })
+  expect((await POST(request('/api/auth/history', 'POST', { threads: [] }))).status).toBe(409)
+  expect((await PATCH(request('/api/auth/history', 'PATCH', { clearedAt: 42 }))).status).toBe(409)
+  expect((await DELETE_MEMORY(request('/api/memory?all=1', 'DELETE'))).status).toBe(409)
+  expect((await PUT_PROFILE(request('/api/profile/personal', 'PUT', { profile: { name: 'B' } }))).status).toBe(409)
+  expect(fetch).not.toHaveBeenCalled()
+})
+
+it('accepts a matching request assertion without using it as the signed identity', async () => {
+  const req = new Request('http://localhost/api/auth/history', {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', 'X-AURA-Account': 'A@DAU.AC.IN' },
+    body: JSON.stringify({ clearedAt: 42 }),
+  })
+  expect((await PATCH(req)).status).toBe(200)
+  expect(signInternalJwt).toHaveBeenCalledWith(expect.objectContaining({ email: 'a@dau.ac.in' }))
 })

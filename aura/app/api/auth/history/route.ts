@@ -3,6 +3,7 @@ import { NextResponse } from "next/server"
 import { answerProviders } from "@/lib/answer-provider"
 import { z } from "zod"
 
+import { matchesExpectedAccount } from "@/lib/api/account-guard"
 import { authOptions } from "@/lib/auth/options"
 import { MAX_MESSAGES_PER_THREAD } from "@/lib/chat-history"
 import { changeDeletedForUser, getHistoryForUser, HistoryStoreError, saveThreadsForUser } from "@/lib/db/chat-db"
@@ -292,6 +293,10 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
   }
 
+  if (!matchesExpectedAccount(req, sessionEmail)) {
+    return NextResponse.json({ error: "Account changed" }, { status: 409 })
+  }
+
   let body: unknown
   try {
     body = await req.json()
@@ -336,6 +341,9 @@ export async function PATCH(req: Request) {
   const sessionEmail = session?.user?.email
   if (!sessionEmail || !session?.user?.erpId || !session.user.role || session.user.role === "guest") {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
+  }
+  if (!matchesExpectedAccount(req, sessionEmail)) {
+    return NextResponse.json({ error: "Account changed" }, { status: 409 })
   }
   const parsed = deletionsSchema.safeParse(await req.json().catch(() => null))
   if (!parsed.success) return NextResponse.json({ error: "Invalid input" }, { status: 400 })
