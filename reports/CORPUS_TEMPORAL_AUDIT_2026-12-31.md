@@ -50,7 +50,7 @@ The final scan still has 164 candidate groups (26 shared source URL, 69 normaliz
 
 ## Offline validation
 
-- 24 regression/ingestion/incremental-bundle tests passed using the existing offline tokenizer fixtures. The actual production chunker excludes the malformed ₹65,000 tables and retains the independently scoped fee source.
+- 27 regression, source-directory evidence coverage, ingestion and incremental-bundle tests passed using the existing offline tokenizer fixtures. The original PR CI revealed that moving a current placement-office question away from the superseded report had removed the only historical placement-reports directory evidence fixture. Added a separate 2023-24 UG audit-report question against its actual reporting-standard revision, retaining the current-office question and the original coverage assertion. The actual production chunker excludes the malformed ₹65,000 tables and retains the independently scoped fee source.
 - Existing strict corpus structural audit: 1,640 documents; no issues. All 1,650 tracked files parsed successfully before and after.
 - Ran the actual incremental-preparation entrypoint against temporary copies of the existing sealed bundle with an offline test tokenizer. Prepared 27,669 unique chunks covering 1,639 canonical sources and one alias. The rehearsal would upsert 1,738 and retire 1,740, with an estimated 385,150 embedding tokens (illustrative, actual production tokenizer can differ). No vectors generated or provider contacted. The old OCR amount was absent in staged UGC passages.
 - No live end-to-end LLM response or production Pinecone publish was run.
