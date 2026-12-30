@@ -349,22 +349,24 @@ def run_scheduler_tick(now: datetime.datetime | None = None) -> int:
         return sent_count
     shared = {"batch": batch} if batch else {}
 
+    starting: list[tuple[str, list[dict], dict]] = []
     for erp_id, subs in subscriptions.items():
         try:
             slots = service.find_slots_starting_in(erp_id, REMINDER_MINUTES_BEFORE, now=now, **shared)
         except Exception:
             logger.exception("Failed to resolve timetable for %s during scheduler tick.", erp_id)
             continue
+        starting += [(erp_id, subs, slot) for slot in slots if slot["session_type"] in ("lecture", "lab")]
 
-        for slot in slots:
-            if slot["session_type"] not in ("lecture", "lab"):
-                continue
-            title = f"{slot['session_type'].capitalize()} in {REMINDER_MINUTES_BEFORE} minutes"
-            room = f" · {slot['room']}" if slot.get("room") else ""
-            body = f"{slot['course_name']} ({slot['course_code']}) at {slot['start_time']}{room}"
-            sent_count += _notify_once(
-                erp_id, subs, now.date(), slot["start_time"], slot["course_code"], title, body,
-            )
+    # Everyone's missing names come from one lookup.
+    named = service.with_course_names({"timetable": [slot for _, _, slot in starting]})["timetable"]
+    for (erp_id, subs, _), slot in zip(starting, named):
+        title = f"{slot['session_type'].capitalize()} in {REMINDER_MINUTES_BEFORE} minutes"
+        room = f" · {slot['room']}" if slot.get("room") else ""
+        body = f"{service.class_title(slot)} at {slot['start_time']}{room}"
+        sent_count += _notify_once(
+            erp_id, subs, now.date(), slot["start_time"], slot["course_code"], title, body,
+        )
 
     return sent_count
 

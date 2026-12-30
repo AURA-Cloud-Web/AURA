@@ -1090,6 +1090,12 @@ def get_faculty_rows(faculty_name: str) -> list[dict]:
     )
 
 
+def class_title(slot: dict) -> str:
+    """"Name (CODE)" for a reminder, or the only one of the two that there is."""
+    name, code = slot.get("course_name"), slot.get("course_code")
+    return f"{name} ({code})" if name and code and name != code else name or code or "Class"
+
+
 def with_course_names(result: dict) -> dict:
     """Name the classes whose spreadsheet row had only a code, for display.
 
@@ -1109,12 +1115,12 @@ def with_course_names(result: dict) -> dict:
             "SELECT code, title FROM campus_entities WHERE category='course' AND code = ANY(%s) AND title <> code",
             ([code.replace(" ", "") for code in unnamed],),
         )
+        names = {row["code"]: row["title"] for row in rows}
     except Exception:
         logger.warning("Course names could not be looked up", exc_info=True)
         return result
-    names = {row["code"]: row["title"] for row in rows}
     return {**result, "timetable": [
-        {**s, "course_name": names.get(s["course_code"].replace(" ", ""), s["course_name"])} if is_unnamed(s) else s
+        {**s, "course_name": names.get(s["course_code"].replace(" ", ""), s.get("course_name"))} if is_unnamed(s) else s
         for s in slots
     ]}
 

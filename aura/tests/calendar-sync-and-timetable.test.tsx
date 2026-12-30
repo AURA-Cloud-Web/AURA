@@ -439,22 +439,25 @@ describe("Calendar sync, OAuth guard, and timetable UI", () => {
     expect(rows).toHaveLength(1)
     expect(within(rows[0]).getByRole("rowheader")).toHaveTextContent("08:0009:20")
     const cells = within(rows[0]).getAllByRole("cell")
-    expect(cells[1]).toHaveTextContent("Course ELEC1 ElectiveELEC1")
-    expect(cells[4]).toHaveTextContent("Course CORE1")
-    expect(cells[4]).toHaveTextContent("Course ELEC2 Elective")
+    expect(cells[1]).toHaveTextContent("ELEC1 Course ELEC1, Elective")
+    expect(cells[4]).toHaveTextContent("CORE1")
+    expect(cells[4]).toHaveTextContent("ELEC2 Course ELEC2, Elective")
     // The row runs to 09:20, so the shorter class states its own time.
     expect(cells[4]).toHaveTextContent("Until 08:50")
 
+    // Only the code is on screen; the name is there for screen readers and on hover.
+    expect(within(cells[1]).getByText("Course ELEC1, Elective")).toHaveClass("sr-only")
+
     // Tutorials and labs say their own time.
     const labs = within(screen.getByRole("heading", { name: "Labs" }).closest("section")!)
-    expect(labs.getByTitle(/Course LAB1/)).toHaveTextContent("14:00 – 16:00")
-    expect(labs.queryByText("Course TUT1")).toBeNull()
+    expect(labs.getByTitle(/^LAB1, Course LAB1/)).toHaveTextContent("14:00 – 16:00")
+    expect(labs.queryByTitle(/TUT1/)).toBeNull()
 
     const bar = (title: RegExp) => screen.getByTitle(title).querySelector("span[aria-hidden]")
-    expect(bar(/Course CORE1, CORE1, Core/)).toHaveClass("bg-primary")
-    expect(bar(/Course LAB1, LAB1, Core/)).toHaveClass("bg-primary")
-    expect(bar(/Course ELEC1, ELEC1, Elective/)).toHaveClass("bg-quiet")
-    expect(bar(/Course TUT1, TUT1, Elective/)).toHaveClass("bg-quiet")
+    expect(bar(/CORE1, Course CORE1, Core/)).toHaveClass("bg-primary")
+    expect(bar(/LAB1, Course LAB1, Core/)).toHaveClass("bg-primary")
+    expect(bar(/ELEC1, Course ELEC1, Elective/)).toHaveClass("bg-quiet")
+    expect(bar(/TUT1, Course TUT1, Elective/)).toHaveClass("bg-quiet")
   })
 
   it("keeps structured calendar-action SSE events over regex text-delta matches regardless of arrival order", async () => {

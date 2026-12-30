@@ -44,11 +44,14 @@ export function TodayStrip({ slots, noun = "class" }: { slots: TimetableSlot[]; 
           <p className="mt-0.5 text-pretty text-xl font-semibold leading-snug tracking-tight text-foreground sm:text-2xl">
             {next.slot.course_name || next.slot.course_code}
           </p>
-          {next.slot.room ? (
-            <p className="mt-1 flex items-center gap-1.5 text-sm text-aura-slate">
-              <MapPin className="size-3.5" aria-hidden="true" /> {next.slot.room}
-            </p>
-          ) : null}
+          <p className="mt-1 flex items-center gap-4 text-sm text-aura-slate">
+            {next.slot.course_name && next.slot.course_code && next.slot.course_name !== next.slot.course_code ? <span>{next.slot.course_code}</span> : null}
+            {next.slot.room ? (
+              <span className="flex items-center gap-1.5">
+                <MapPin className="size-3.5" aria-hidden="true" /> {next.slot.room}
+              </span>
+            ) : null}
+          </p>
         </div>
         <p className="text-sm text-aura-slate">{summary}</p>
       </div>
