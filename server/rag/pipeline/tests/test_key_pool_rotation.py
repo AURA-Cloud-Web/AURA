@@ -3,6 +3,8 @@ shared keys admins manage, and adding a shared key raises the shared allowance."
 
 from __future__ import annotations
 
+import time
+from datetime import datetime, timezone
 from types import SimpleNamespace
 
 import httpx
@@ -18,7 +20,7 @@ from api.routes import admin_routes, llm_key_routes, platform_key_routes
 from pipeline import platform_llm_keys, speech
 from pipeline import user_llm_keys as vault
 from pipeline.inference_router import GROQ, InferenceRouter, ProvidersRateLimited
-from pipeline.limit_errors import retry_after_seconds
+from pipeline.limit_errors import classify_provider_error, retry_after_seconds
 from pipeline.llm_context import UserLLMKeys, bind_user_keys, reset_user_keys
 from pipeline.model_call_budget import model_call_budget
 from pipeline.rate_limiter import InMemoryQuotaStore, platform_daily_cap, reset_store_for_tests
@@ -152,6 +154,92 @@ def test_an_outage_moves_to_the_other_provider_before_more_keys_of_the_same_one(
     monkeypatch.setenv("GEMINI_API_KEY", "gemini-platform-0123456789")
     provider.refusing = {key: refusal(503, "down") for key in KEYS}
     assert ask(retries=2, calls=6) == "gemini-platform-0123456789"
+
+
+def test_a_full_minute_moves_through_every_groq_key(provider, as_user):
+    busy = ("Rate limit reached on tokens per minute (TPM): Limit 8000, Used 7900, Requested 900. "
+            "Please try again in 11.2s.")
+    provider.refusing = {key: refusal(429, busy) for key in KEYS[:-1]}
+    as_user(KEYS)
+    assert ask(retries=1, calls=3) == KEYS[-1]
+
+
+def test_a_long_wait_is_kept_in_full(provider, as_user):
+    provider.refusing = {KEYS[0]: refusal(429, DAILY_LIMIT.replace("7m12.5s", "3h20m"))}
+    as_user(KEYS[:2])
+    ask()
+    until = next(iter(InferenceRouter._resting.values()))
+    assert until - time.monotonic() == pytest.approx(12000, abs=60)
+
+
+GEMINI_KEYS = [f"AIza_pool_key_{n}_0123456789" for n in range(4)]
+
+
+def gemini_refusal(*quotas, delay="34.07s"):
+    """A 429 as Google sends it: a list, with the reason only in the body."""
+    details = [
+        {"@type": "type.googleapis.com/google.rpc.QuotaFailure",
+         "violations": [{"quotaId": name, "quotaValue": value} for name, value in quotas]},
+        {"@type": "type.googleapis.com/google.rpc.RetryInfo", "retryDelay": delay},
+    ]
+    error = refusal(429, "Error code: 429")
+    error.body = [{"error": {"code": 429, "status": "RESOURCE_EXHAUSTED", "details": details}}]
+    return error
+
+
+DAY = ("GenerateRequestsPerDayPerProjectPerModel-FreeTier", "20")
+MINUTE = ("GenerateRequestsPerMinutePerProjectPerModel-FreeTier", "5")
+TOKENS = ("GenerateContentInputTokensPerModelPerMinute-FreeTier", "250000")
+
+
+@pytest.mark.parametrize(("quotas", "kind", "limit"), [
+    ([DAY], "rpd", 20), ([MINUTE], "rpm", 5), ([TOKENS], "tpm", 250000), ([MINUTE, DAY], "rpd", 20),
+])
+def test_google_limits_are_told_apart(quotas, kind, limit):
+    detail = classify_provider_error(gemini_refusal(*quotas), provider="gemini", source="user")
+    assert (detail.category, detail.limit_kind, detail.limit) == ("key_limit", kind, limit)
+    if kind != "rpd":
+        assert detail.retry_after == "35s"
+
+
+@pytest.mark.parametrize(("now", "wait"), [
+    # Midnight Pacific is 08:00 UTC in winter and 07:00 UTC in summer.
+    (datetime(2026, 12, 30, 19, 30, tzinfo=timezone.utc), "12h 30m"),
+    (datetime(2026, 7, 1, 6, 15, tzinfo=timezone.utc), "45m"),
+])
+def test_a_used_up_day_waits_for_midnight_pacific(monkeypatch, now, wait):
+    clock = SimpleNamespace(now=lambda tz: now.astimezone(tz))
+    monkeypatch.setattr("pipeline.limit_errors.datetime", clock)
+    assert classify_provider_error(gemini_refusal(DAY), provider="gemini").retry_after == wait
+
+
+@pytest.mark.parametrize("body", [None, "busy", [], [None], {"error": "x"}, [{"error": {"details": [None, {"violations": 1}]}}]])
+def test_an_unexpected_google_body_is_still_a_rate_limit(body):
+    error = refusal(429, "Error code: 429")
+    error.body = body
+    assert classify_provider_error(error, provider="gemini").category == "key_limit"
+
+
+def test_a_gemini_key_with_no_quota_left_today_is_not_tried_again(provider, monkeypatch):
+    errors = []
+    monkeypatch.setattr(vault, "record_key_error", lambda key_id, text: errors.append((key_id, text)))
+    provider.refusing = {key: gemini_refusal(DAY) for key in GEMINI_KEYS[:3]}
+    keys = {"gemini": GEMINI_KEYS[0], "gemini_keys": tuple((f"g-{i}", key) for i, key in enumerate(GEMINI_KEYS))}
+    token = bind_user_keys(UserLLMKeys(**keys))
+    try:
+        assert ask() == GEMINI_KEYS[3]
+        assert [key for key, _ in provider.calls] == GEMINI_KEYS
+        assert errors == [(f"g-{i}", "Daily limit reached") for i in range(3)]
+        # Google's own hint says 34 seconds; the day is what counts.
+        later = time.monotonic() + 40
+        monkeypatch.setattr("pipeline.inference_router.time.monotonic", lambda: later)
+        provider.calls.clear()
+        reset_user_keys(token)
+        token = bind_user_keys(UserLLMKeys(**keys))
+        assert ask() == GEMINI_KEYS[3]
+        assert len(provider.calls) == 1
+    finally:
+        reset_user_keys(token)
 
 
 @pytest.mark.parametrize(("text", "seconds"), [
