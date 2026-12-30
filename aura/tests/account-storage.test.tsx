@@ -110,7 +110,63 @@ describe("Account storage & document cache isolation", () => {
     for (const [, init] of saves) {
       expect(init!.body).not.toContain("A private text")
       expect(JSON.parse(init!.body as string).email).toBe("B@dau.ac.in")
+      expect(new Headers(init!.headers).get("X-AURA-Account")).toBe("B@dau.ac.in")
     }
+  })
+
+  it("keeps a late profile save out of the newly signed-in account", async () => {
+    let complete: ((response: Response) => void) | undefined
+    global.fetch = vi.fn((input, init) => {
+      if (String(input) === "/api/profile/personal" && init?.method === "PUT") {
+        expect(new Headers(init.headers).get("X-AURA-Account")).toBe("A@dau.ac.in")
+        return new Promise<Response>((resolve) => { complete = resolve })
+      }
+      return Promise.resolve(jsonResponse({ threads: [], profile: null }))
+    })
+    session("A")
+    const { result, rerender } = renderHook(() => useAuraChat())
+    await waitFor(() => expect(result.current.hasHydrated).toBe(true))
+    let pending!: Promise<void>
+    act(() => { pending = result.current.saveProfile({ name: "Alice", program: "", year: "", interests: "" }) })
+    await waitFor(() => expect(complete).toBeDefined())
+    session("B")
+    rerender()
+    await waitFor(() => expect(result.current.hasHydrated).toBe(true))
+    await act(async () => {
+      complete!(jsonResponse({ profile: { name: "Alice" } }))
+      await expect(pending).rejects.toThrow("Account changed")
+    })
+    expect(result.current.studentProfile.name).toBe("")
+    expect(localStorage.getItem(chatStorageKeys("account:B").profile)).not.toContain("Alice")
+  })
+
+  it("does not clear the new account's chats or memory after a late delete-all reply", async () => {
+    let complete: ((response: Response) => void) | undefined
+    localStorage.setItem(chatStorageKeys("account:A").threads, JSON.stringify([thread("A private text")]))
+    localStorage.setItem(chatStorageKeys("account:B").threads, JSON.stringify([thread("B private text")]))
+    global.fetch = vi.fn((input, init) => {
+      if (String(input) === "/api/auth/history" && init?.method === "PATCH") {
+        expect(new Headers(init.headers).get("X-AURA-Account")).toBe("A@dau.ac.in")
+        return new Promise<Response>((resolve) => { complete = resolve })
+      }
+      return Promise.resolve(jsonResponse({ threads: [], profile: null }))
+    })
+    session("A")
+    const { result, rerender } = renderHook(() => useAuraChat())
+    await waitFor(() => expect(result.current.messages[0]?.content).toBe("A private text"))
+    let pending!: Promise<void>
+    act(() => { pending = result.current.deleteAllThreads() })
+    await waitFor(() => expect(complete).toBeDefined())
+    session("B")
+    rerender()
+    await waitFor(() => expect(result.current.messages[0]?.content).toBe("B private text"))
+    await act(async () => {
+      complete!(jsonResponse({ ok: true }))
+      await expect(pending).rejects.toThrow("Account changed")
+    })
+    expect(result.current.messages[0]?.content).toBe("B private text")
+    expect(localStorage.getItem(chatStorageKeys("account:B").threads)).toContain("B private text")
+    expect(vi.mocked(fetch).mock.calls.some(([input]) => String(input) === "/api/memory?all=1")).toBe(false)
   })
 
   it("bounds the document cache and discards a response from the previous account", async () => {

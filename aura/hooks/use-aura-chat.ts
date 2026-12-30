@@ -13,6 +13,7 @@ import type {
   CalendarPlanDecision,
 } from "@/lib/chat-types"
 import { useSession } from "next-auth/react"
+import { expectedAccountHeaders } from "@/lib/api/account-guard"
 import { apiFetch } from "@/lib/auth-client"
 import { chatStorageKeys, chatStorageScope } from "@/lib/auth/chat-storage"
 import { getUserMessage, toastAppError, toastError, toastSuccess, toastUndo, appErrorFromResponse } from "@/lib/toast"
@@ -281,7 +282,7 @@ function saveHistoryToServer(
   const seq = ++historySyncSeq
   apiFetch("/api/auth/history", {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json", ...expectedAccountHeaders(email) },
     body: JSON.stringify({
       email,
       threads: payload,
@@ -300,6 +301,10 @@ function saveHistoryToServer(
     .catch(() => { /* ignore network errors */ })
 }
 
+class AccountChangedError extends Error {
+  constructor() { super("Account changed") }
+}
+
 let deletionQueue: Promise<unknown> = Promise.resolve()
 
 /**
@@ -307,18 +312,20 @@ let deletionQueue: Promise<unknown> = Promise.resolve()
  * drops them instead of uploading them again. One at a time, so an undo can't overtake
  * the deletion it takes back.
  */
-function sendDeletions(change: { deletedIds?: string[]; restoredIds?: string[]; clearedAt?: number }): Promise<void> {
+function sendDeletions(email: string, change: { deletedIds?: string[]; restoredIds?: string[]; clearedAt?: number }): Promise<void> {
   const attempt = async () => {
     const res = await apiFetch("/api/auth/history", {
       method: "PATCH",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", ...expectedAccountHeaders(email) },
       body: JSON.stringify(change),
       keepalive: true, // Still sent if the tab closes right after.
     })
+    if (res.status === 409) throw new AccountChangedError()
     if (!res.ok) throw new Error("Chats not deleted")
   }
   const sent = deletionQueue.then(() =>
-    attempt().catch(async () => {
+    attempt().catch(async (error) => {
+      if (error instanceof AccountChangedError) throw error
       await new Promise((resolve) => setTimeout(resolve, 1200))
       await attempt()
     }),
@@ -335,31 +342,32 @@ function sendDeletions(change: { deletedIds?: string[]; restoredIds?: string[]; 
  * they have no stored memory. Failures are surfaced, because silently keeping
  * memory the user asked to delete is a privacy problem, not a cosmetic one.
  */
-function requestThreadMemoryDelete(threadId: string): Promise<Response> {
+function requestThreadMemoryDelete(threadId: string, email: string): Promise<Response> {
   return apiFetch(`/api/memory?threadId=${encodeURIComponent(threadId)}`, {
     method: "DELETE",
+    headers: expectedAccountHeaders(email),
   })
 }
 
-function forgetThreadMemory(threadId: string): void {
-  if (!threadId || typeof threadId !== "string" || !threadId.trim()) return
-  requestThreadMemoryDelete(threadId)
+function forgetThreadMemory(threadId: string, email?: string | null): void {
+  if (!email || !threadId || typeof threadId !== "string" || !threadId.trim()) return
+  requestThreadMemoryDelete(threadId, email)
     .then((res) => {
-      if (res.ok) return
+      if (res.ok || res.status === 409) return
       // One retry after a short delay — the chat is already gone from the
       // user's chat list by the time this runs, so a single transient
       // network/backend blip shouldn't read as a failed deletion.
       return new Promise((resolve) => setTimeout(resolve, 1200))
-        .then(() => requestThreadMemoryDelete(threadId))
+        .then(() => requestThreadMemoryDelete(threadId, email))
         .then((retryRes) => {
-          if (!retryRes.ok) {
+          if (!retryRes.ok && retryRes.status !== 409) {
             toastError("The chat was deleted, but its saved memory couldn't be cleared. Please try again.")
           }
         })
     })
     .catch(() => {
       return new Promise((resolve) => setTimeout(resolve, 1200))
-        .then(() => requestThreadMemoryDelete(threadId))
+        .then(() => requestThreadMemoryDelete(threadId, email))
         .catch(() => {
           toastError("The chat was deleted, but its saved memory couldn't be cleared. Please try again.")
         })
@@ -489,6 +497,7 @@ export function useAuraChat() {
   const profileRef = useRef(DEFAULT_PROFILE)
   /** Goes up with every change made here, so an older answer from the server can't undo it. */
   const profileEdits = useRef(0)
+  const accountEpoch = useRef(0)
   const [campusPulseEnabled, setCampusPulseEnabled] = useState(false)
   const [remainingQuota, setRemainingQuotaState] = useState<number | null>(null)
   // Whether today's limit is the higher "own API key" tier (server-reported).
@@ -500,6 +509,7 @@ export function useAuraChat() {
   const { data: session, status: sessionStatus } = useSession()
   const storageScope = sessionStatus === "loading" ? null : chatStorageScope(session?.user)
   const hasHydrated = storageScope !== null && hydratedScope === storageScope
+  const accountEmail = session?.user?.role === "guest" ? null : session?.user?.email
   const keys = chatStorageKeys(storageScope ?? "loading")
   const STORAGE_KEY = keys.threads
   const PROFILE_KEY = keys.profile
@@ -654,6 +664,7 @@ export function useAuraChat() {
     clearedAtRef.current = 0
     profileRef.current = DEFAULT_PROFILE
     profileEdits.current += 1
+    accountEpoch.current += 1
     // eslint-disable-next-line react-hooks/set-state-in-effect
     commitThreads([])
     setMessages([])
@@ -759,19 +770,19 @@ export function useAuraChat() {
 
   // The account's profile, so a name changed on one device shows on all of them.
   useEffect(() => {
-    if (!hasHydrated || !hasAccount) return
+    if (!hasHydrated || !hasAccount || !accountEmail) return
     let cancelled = false
     const stop = loadWhenShown(() => {
       const edits = profileEdits.current
       const outdated = () => cancelled || edits !== profileEdits.current
       void (async () => {
-        let saved = await readProfile()
+        let saved = await readProfile(accountEmail)
         if (outdated()) return
         if (!saved) {
           // Filled in here before profiles were kept on the account.
           const own = profileRef.current
           if (!own.name && !own.interests) return
-          saved = await writeProfile(own, true)
+          saved = await writeProfile(own, true, accountEmail)
           if (!saved || outdated()) return
         }
         commitProfile({
@@ -785,7 +796,7 @@ export function useAuraChat() {
       cancelled = true
       stop()
     }
-  }, [hasHydrated, hasAccount, storageScope, commitProfile])
+  }, [hasHydrated, hasAccount, storageScope, accountEmail, commitProfile])
 
   useEffect(() => {
     if (!hasHydrated) return
@@ -918,32 +929,40 @@ export function useAuraChat() {
       if (pending && (pending.fromId === id || pending.toId === id)) pendingContinuationRef.current = null
       // Keep network side-effects outside React state updaters (StrictMode safe).
       syncThreadsToServer(next)
-      if (hasAccount) sendDeletions({ deletedIds: [id] }).catch(() => {})
+      if (accountEmail) sendDeletions(accountEmail, { deletedIds: [id] }).catch(() => {})
       // Not held back for the undo: what AURA remembers of the chat has to go
       // even if this tab closes now. A restored chat is remembered again as it goes on.
-      forgetThreadMemory(id)
+      forgetThreadMemory(id, accountEmail)
+      const epoch = accountEpoch.current
       toastUndo("Chat deleted", () => {
         // Emptied on an account switch, so a chat can't land in someone else's list.
-        if (!deletedThreadsRef.current.delete(id)) return
+        if (accountEpoch.current !== epoch || !deletedThreadsRef.current.delete(id)) return
         restoredThreadsRef.current.add(id)
         const restored = sortThreadsByRecency([...threadsRef.current, removed])
         commitThreads(restored)
         // The account takes the chat only once it no longer counts as deleted.
-        if (hasAccount) sendDeletions({ restoredIds: [id] }).catch(() => {}).then(() => syncThreadsToServer(threadsRef.current))
+        if (accountEmail) sendDeletions(accountEmail, { restoredIds: [id] }).then(() => {
+          if (accountEpoch.current === epoch) syncThreadsToServer(threadsRef.current)
+        }).catch(() => {})
         else syncThreadsToServer(restored)
         // Leave them where they are if they have moved on to something new.
         if (wasOpen && !loadingRef.current) setActiveThreadId(id)
       })
     },
-    [commitThreads, setActiveThreadId, startNewChat, syncThreadsToServer, hasAccount],
+    [commitThreads, setActiveThreadId, startNewChat, syncThreadsToServer, accountEmail],
   )
 
   /** Deletes every chat, here and on the person's other devices. Throws, with nothing deleted, if the server can't. */
   const deleteAllThreads = useCallback(async () => {
     const ids = threadsRef.current.map((t) => t.id)
     const clearedAt = Date.now()
+    const epoch = accountEpoch.current
     // The moment also covers chats that only another device has.
-    if (hasAccount) await sendDeletions({ deletedIds: ids.slice(0, 500), clearedAt })
+    if (hasAccount) {
+      if (!accountEmail) throw new Error("Account unavailable")
+      await sendDeletions(accountEmail, { deletedIds: ids.slice(0, 500), clearedAt })
+    }
+    if (accountEpoch.current !== epoch) throw new AccountChangedError()
     clearedAtRef.current = clearedAt
     // Emptied, so the Undo of an earlier deletion can't bring that chat back.
     deletedThreadsRef.current = new Set(ids)
@@ -953,21 +972,36 @@ export function useAuraChat() {
     commitThreads([])
     if (!hasAccount) return
     const forget = async () => {
-      const res = await apiFetch("/api/memory?all=1", { method: "DELETE" })
+      const res = await apiFetch("/api/memory?all=1", { method: "DELETE", headers: expectedAccountHeaders(accountEmail) })
+      if (res.status === 409) throw new AccountChangedError()
       if (!res.ok) throw new Error("Memory not cleared")
     }
     await forget()
-      .catch(() => new Promise((resolve) => setTimeout(resolve, 1200)).then(forget))
-      .catch(() => toastError("Your chats were deleted, but what AURA remembers from them couldn't be cleared. Please try again."))
-  }, [commitThreads, startNewChat, hasAccount])
+      .catch((error) => {
+        if (error instanceof AccountChangedError) throw error
+        return new Promise((resolve) => setTimeout(resolve, 1200)).then(forget)
+      })
+      .catch((error) => {
+        if (error instanceof AccountChangedError) throw error
+        if (accountEpoch.current === epoch) {
+          toastError("Your chats were deleted, but what AURA remembers from them couldn't be cleared. Please try again.")
+        }
+      })
+  }, [commitThreads, startNewChat, hasAccount, accountEmail])
 
   /** Throws if the account could not take it, so nobody thinks their other devices have it. */
   const saveProfile = useCallback(async (p: StudentProfile) => {
     if (!hasHydrated) return
-    if (hasAccount) await writeProfile(p)
+    if (hasAccount && !accountEmail) throw new Error("Account unavailable")
+    const epoch = accountEpoch.current
+    const edit = ++profileEdits.current
+    const saved = hasAccount ? await writeProfile(p, false, accountEmail) : p
+    if (accountEpoch.current !== epoch) throw new AccountChangedError()
+    if (profileEdits.current !== edit) return
+    // An older read started during the write must not overwrite its result.
     profileEdits.current += 1
-    commitProfile(p)
-  }, [hasHydrated, hasAccount, commitProfile])
+    commitProfile(saved ?? p)
+  }, [hasHydrated, hasAccount, accountEmail, commitProfile])
 
   const handleSendMessage = useCallback(
     async (text: string, options?: { regenerate?: boolean; calendarAction?: CalendarPlanDecision }) => {
@@ -1236,7 +1270,7 @@ export function useAuraChat() {
           } else if (chunk.type === "profile-update" && chunk.profile && chunk.profile.name) {
             profileEdits.current += 1
             commitProfile({ ...profileRef.current, name: chunk.profile.name })
-            if (hasAccount) writeProfile(profileRef.current).catch(() => {})
+            if (accountEmail) writeProfile(profileRef.current, false, accountEmail).catch(() => {})
           } else if (chunk.type === "calendar-status") {
             const nextStep = resolveCalendarStatusLabel(chunk as Record<string, unknown>)
             if (nextStep) {
@@ -1439,7 +1473,7 @@ export function useAuraChat() {
         }
       }
     },
-    [activeThreadId, messages, persistMessages, studentProfile, session, syncQuotaFromServer, syncThreadsToServer, hasHydrated, hasAccount, commitProfile, commitThreads, setActiveThreadIdState],
+    [activeThreadId, messages, persistMessages, studentProfile, session, syncQuotaFromServer, syncThreadsToServer, hasHydrated, hasAccount, accountEmail, commitProfile, commitThreads, setActiveThreadIdState],
   )
 
   const handleClearChat = useCallback(() => {
@@ -1467,10 +1501,12 @@ export function useAuraChat() {
       )
       commitThreads(next)
       syncThreadsToServer(next)
-      forgetThreadMemory(activeThreadId)
+      forgetThreadMemory(activeThreadId, accountEmail)
+      const epoch = accountEpoch.current
       toastUndo("Chat cleared", async () => {
         // A reply being written would save over what is put back.
         while (loadingRef.current) await new Promise((resolve) => setTimeout(resolve, 250))
+        if (accountEpoch.current !== epoch) return
         const current = threadsRef.current.find((t) => t.id === activeThreadId)
         if (!current) return
         // Anything asked since the clear stays, after what came before it.
@@ -1487,7 +1523,7 @@ export function useAuraChat() {
     setActiveCitations([])
     setErrorMessage(null)
     pendingContinuationRef.current = null
-  }, [commitThreads, syncThreadsToServer])
+  }, [commitThreads, syncThreadsToServer, accountEmail])
 
   /** Re-ask the last user turn without duplicating it in history. */
   const handleRegenerate = useCallback(() => {

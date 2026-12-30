@@ -4,13 +4,17 @@ import { NextResponse } from "next/server"
 import { BACKEND_TIMEOUT_MS, backendUrl } from "@/lib/api/backend"
 import { readJsonBody } from "@/lib/api/calendar-proxy"
 import { signSessionInternalJwt } from "@/lib/auth/internal-jwt"
+import { matchesExpectedAccount } from "@/lib/api/account-guard"
 import { authOptions } from "@/lib/auth/options"
 
 /** The name and interests someone gives AURA, kept on the account so all devices agree. */
-async function proxy(method: "GET" | "PUT", body?: unknown) {
+async function proxy(req: Request, method: "GET" | "PUT", body?: unknown) {
   const user = (await getServerSession(authOptions))?.user
   const token = user?.role === "guest" ? null : signSessionInternalJwt(user)
   if (!token) return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
+  if (!matchesExpectedAccount(req, user?.email)) {
+    return NextResponse.json({ error: "Account changed" }, { status: 409 })
+  }
   try {
     const res = await fetch(backendUrl("/profile/personal"), {
       method,
@@ -27,11 +31,11 @@ async function proxy(method: "GET" | "PUT", body?: unknown) {
   }
 }
 
-export async function GET() {
-  return proxy("GET")
+export async function GET(req: Request) {
+  return proxy(req, "GET")
 }
 
 export async function PUT(req: Request) {
   const body = await readJsonBody(req)
-  return body.ok ? proxy("PUT", body.data) : body.response
+  return body.ok ? proxy(req, "PUT", body.data) : body.response
 }
