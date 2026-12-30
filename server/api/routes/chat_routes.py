@@ -374,6 +374,31 @@ def _groq_limit_message(detail):
     return f"{owner} reached its tokens-per-minute (TPM) limit{cap}."
 
 
+def _answer_failure_reason(diagnostics, provider=None):
+    """Explain only observed answer attempts, without exposing SDK error bodies."""
+    attempts = (diagnostics.snapshot() if diagnostics else {}).get("attempts", [])
+    messages = []
+    for item in attempts:
+        name = item["provider"]
+        if item["tier"] != "answer" or name not in ("gemini", "groq") or (provider and name != provider):
+            continue
+        outcome = item["outcome"]
+        if outcome in ("completed", "truncated", "stream_opened"):
+            messages.clear()
+            continue
+        if outcome == "connection_or_client_error":
+            message = f"{name.title()} could not connect or complete its request."
+        elif outcome in ("http_500", "http_502", "http_503", "http_504", "http_408"):
+            message = f"{name.title()} reported a temporary service error ({outcome[-3:]})."
+        elif outcome == "http_429":
+            message = f"{name.title()} reached a rate limit."
+        else:
+            continue
+        if message not in messages:
+            messages.append(message)
+    return " ".join(messages)
+
+
 def _resolve_limit_info(exc, user_keys, diagnostics=None) -> ProviderLimitInfo | None:
     detail = _provider_limit_info(exc, user_keys, diagnostics)
     if not detail or not detail.groq_tpm:
@@ -390,8 +415,16 @@ def _resolve_limit_info(exc, user_keys, diagnostics=None) -> ProviderLimitInfo |
         wait = f"{math.ceil(delay)} seconds" if delay else "about a minute"
         reason += f" Please ask again in {wait} when the TPM window resets."
         return dataclasses.replace(detail, category="token_limit", reason=reason)
-    if user_keys and user_keys.keys_for("gemini"):
-        reason += " Gemini was unavailable. Check your Gemini key in Settings → API keys and try again."
+    attempts = diagnostics.snapshot().get("attempts", []) if diagnostics else []
+    outcomes = [item["outcome"] for item in attempts
+                if item["provider"] == "gemini" and item["tier"] == "answer"]
+    if outcomes or (user_keys and user_keys.keys_for("gemini")):
+        gemini = (getattr(user_keys, "limit_details", None) or {}).get("gemini")
+        if gemini and gemini.category == "auth_rejected":
+            return gemini
+        reason += " " + (_answer_failure_reason(diagnostics, "gemini") or "Gemini could not complete this request.")
+        reason += " Please retry shortly or ask a shorter question."
+        return dataclasses.replace(detail, category="token_limit", reason=reason)
     else:
         reason += " Add a Gemini API key in Settings → API keys, then retry your question."
     return dataclasses.replace(detail, category="key_limit", reason=reason)
@@ -722,7 +755,10 @@ async def chat(
                     {"answer": ans, "sources": result.get("sources") or []}, deadline, diagnostics,
                 )
         limit_info = _resolve_limit_info(None, user_keys, diagnostics)
-        if result.get("status") == "failed" and limit_info and limit_info.reason:
+        if result.get("status") == "failed" and not limit_info and (failure := _answer_failure_reason(diagnostics)):
+            result["answer"] = failure + " Please retry shortly."
+            notice = _key_notice(user_keys)
+        elif result.get("status") == "failed" and limit_info and limit_info.reason:
             result["answer"] = limit_info.reason
             notice = _key_notice(user_keys, skip_provider_reason=limit_info)
         else:
@@ -1074,6 +1110,8 @@ async def chat_stream(
                         user_msg = limit_info.reason
                     elif error_code == "AURA-CTX-001":
                         user_msg = CONTEXT_LENGTH_DETAIL
+                    elif failure := _answer_failure_reason(diagnostics):
+                        user_msg = failure + " Please retry shortly."
                     else:
                         user_msg = "Sorry, I encountered an error while processing your request. Please try again in a few moments."
 
@@ -1129,6 +1167,8 @@ async def chat_stream(
                 if not streamed_any and (is_failed_result or is_ctx_answer) and limit_info and limit_info.reason:
                     answer = limit_info.reason
                     replaced_with_limit = True
+                elif not streamed_any and is_failed_result and (failure := _answer_failure_reason(diagnostics)):
+                    answer = failure + " Please retry shortly."
                 if not streamed_any and answer:
                     yield _sse({"type": "text-delta", "delta": answer})
                 if is_failed_result or is_ctx_answer:

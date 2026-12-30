@@ -995,6 +995,7 @@ class AnswerGenerator:
                     on_profile_update=on_profile_update,
                     profile_erp_id=profile_erp_id,
                     context=context,
+                    evidence=(query, model_context),
                     expect_citations=expect_citations,
                 )
 
@@ -1010,6 +1011,7 @@ class AnswerGenerator:
                     top_p=answer_top_p(),
                     max_tokens=answer_max_tokens,
                     messages=messages_payload,
+                    aura_evidence=(query, model_context),
                     extra_body=InferenceRouter.answer_extra_body(),
                 )
 
@@ -1243,6 +1245,7 @@ class AnswerGenerator:
         context="",
         expect_citations=True,
         preferred=None,
+        evidence=None,
     ):
         stream_messages = (
             [{"role": "system", "content": system_prompt}]
@@ -1263,6 +1266,7 @@ class AnswerGenerator:
                 top_p=answer_top_p(),
                 max_tokens=answer_max_tokens,
                 messages=stream_messages,
+                aura_evidence=evidence,
                 stream=True,
                 extra_body=InferenceRouter.answer_extra_body(),
             )
