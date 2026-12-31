@@ -75,9 +75,7 @@ def publish(actor, draft):
         else:
             cur.execute("""INSERT INTO campus_reviews(entity_id,semester_tag,author_hash,overall_rating,metrics,body)
                            VALUES (%s,%s,%s,%s,%s,%s) ON CONFLICT(entity_id,semester_tag,author_hash)
-                           DO UPDATE SET author_programme=NULL,
-                                         author_entry_year=NULL,
-                                         overall_rating=excluded.overall_rating,metrics=excluded.metrics,
+                           DO UPDATE SET overall_rating=excluded.overall_rating,metrics=excluded.metrics,
                                          body=excluded.body,created_at=now()
                            RETURNING status""",
                         (entity, draft["semester"], actor,
