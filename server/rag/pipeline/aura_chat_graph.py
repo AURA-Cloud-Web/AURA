@@ -849,12 +849,10 @@ class AuraChatGraph:
         self.wellness = WellnessGuardrail()
         self.understander = QueryUnderstanding()
         self._understanding_engines = _UnderstandingEngines()
-        from pipeline.execution_routing import ExecutionRoutingEngine
         from pipeline.caching import CacheEngine
         self.recovery_engine = AdaptiveRecoveryEngine(
             inference_router=getattr(getattr(self.pipeline, "planner", None), "router", None),
         )
-        self.execution_routing_engine = ExecutionRoutingEngine()
         self.cache_engine = CacheEngine()
 
         self.classifier = PersonalQueryClassifier(self.pipeline.faculty_names)

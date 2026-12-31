@@ -1037,7 +1037,6 @@ from pipeline.caching.schemas import CacheConfig
 
 from pipeline.compound_detection.compound_engine import analyze_compound_query
 
-from pipeline.execution_routing.engine import ExecutionRoutingEngine
 
 from pipeline.folder_selection.engine import FolderSelectionEngine
 
@@ -1406,7 +1405,6 @@ def _build_offline_compiled_graph(monkeypatch, *, unified: bool, call_log: dict[
     g.plan_correction_engine = suite._get_corr_engine()
     g.scope_recheck_engine = suite._get_scope_engine()
     g.recovery_engine = suite._get_rec_engine()
-    g.execution_routing_engine = ExecutionRoutingEngine()
     g.cache_engine = CacheEngine(
         config=CacheConfig(hmac_secret="shard2-test", ttl_jitter_ratio=0.0),
         backend=InMemoryCacheBackend(),
