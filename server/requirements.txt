@@ -44,7 +44,6 @@ psycopg2-binary
 bcrypt
 
 # Timetable notifications
-redis
 pywebpush
 
 # Model Context Protocol SDK v2 provides MCPServer for the Google Calendar tools.

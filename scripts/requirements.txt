@@ -1,0 +1,11 @@
+# Optional local document extraction tools for re-extract.py.
+# Scanned PDFs also need the Poppler and Tesseract executables.
+requests
+pdfplumber
+PyMuPDF
+pdf2image
+pytesseract
+beautifulsoup4
+openpyxl
+python-docx
+google-genai
