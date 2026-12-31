@@ -34,9 +34,11 @@ import math
 import os
 import re
 import uuid
-from fastapi import APIRouter, BackgroundTasks, HTTPException, Depends
+from fastapi import APIRouter, HTTPException, Depends
 from pydantic import BaseModel, Field, field_validator
 from typing import Literal, Optional
+
+from fastapi.background import BackgroundTasks
 
 import db.connection as db_conn
 from api import admin_log, two_factor

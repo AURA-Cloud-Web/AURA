@@ -24,6 +24,8 @@ export interface InternalJwtPayload {
   erpId: string
   department?: string
   email?: string
+  /** When this browser last went through Google, in seconds. Setting up two-factor login asks for a recent one. */
+  signedInAt?: number
   // Timetable-cohort fields — display/lookup only, read by the FastAPI
   // backend's Identity dataclass (see server/api/auth.py) purely to resolve
   // which timetable cohort belongs to this student. Never used for authz.
@@ -36,8 +38,6 @@ export interface InternalJwtPayload {
   // backend's Identity dataclass purely to resolve which timetable_master
   // rows belong to this faculty member. Never used for authz.
   facultyInitials?: string
-  /** When this browser last went through Google, in seconds. Setting up two-factor login asks for a recent one. */
-  signedInAt?: number
   [key: string]: unknown
 }
 
@@ -88,13 +88,13 @@ export function signInternalJwt(payload: InternalJwtPayload): string {
       erpId: payload.erpId,
       department: payload.department,
       email: payload.email,
+      signedInAt: payload.signedInAt,
       fullName: payload.fullName,
       currentYear: payload.currentYear,
       currentSem: payload.currentSem,
       currentSec: payload.currentSec,
       currentLabGroup: payload.currentLabGroup,
       facultyInitials: payload.facultyInitials,
-      signedInAt: payload.signedInAt,
     },
     getJwtSecret(),
     {
