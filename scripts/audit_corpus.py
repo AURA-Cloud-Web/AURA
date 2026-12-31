@@ -76,7 +76,7 @@ def document_record(path, data_dir):
     return {
         "path": path.relative_to(data_dir).as_posix(), "title": metadata.get("title"),
         "url": metadata.get("url"), "authorization": roles,
-        "dates": {key: str(metadata[key]) for key in ("scraped_date", "reverified_date") if metadata.get(key)},
+        "dates": {key: str(metadata[key]) for key in ("scraped_date", "reverified_date", "effective_date", "effective_year", "academic_year", "synthesis_date", "published_date") if metadata.get(key)},
         "sha256": hashlib.sha256(raw).hexdigest(),
         "body_sha256": hashlib.sha256(body.encode("utf-8")).hexdigest(),
         "body_chars": len(body), "issues": issues,
@@ -159,6 +159,7 @@ def audit(data_dir, *, check_near=False, index_metadata=None):
     issues = [r for r in records if r["issues"]]
     report = {
         "corpus_sha256": digest.hexdigest(),
+        "missing_dates": [r["path"] for r in records if not r["dates"]],
         "summary": {"documents": len(records),
                     "issues": dict(Counter(issue for r in records for issue in r["issues"])),
                     "authorization": dict(Counter(",".join(r["authorization"] or ["missing_or_invalid"]) for r in records)),
@@ -179,6 +180,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--data-dir", type=Path, default=Path("data"))
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--require-dates", action="store_true", help="Fail if any document lacks date metadata")
     parser.add_argument("--strict", action="store_true", help="Fail on YAML or authorization problems")
     parser.add_argument("--near-duplicates", action="store_true",
                         help="Flag pairs sharing at least 90%% of their combined five-word phrases")
@@ -188,7 +190,7 @@ def main():
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(report, indent=2, ensure_ascii=False), encoding="utf-8")
     print(json.dumps(report["summary"], sort_keys=True))
-    if args.strict and report["issues"]:
+    if (args.strict and report["issues"]) or (args.require_dates and report["missing_dates"]):
         raise SystemExit(1)
 
 

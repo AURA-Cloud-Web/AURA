@@ -1,4 +1,9 @@
 ---
+applicability_scope: curriculum
+programme_id: phd
+degree_level: doctoral
+admission_year_from: 2017
+admission_year_to: 2023
 title: "PhD Engineering (2017-18) – Coursework Credit Requirements"
 category: "Academics"
 synthesized_by: "Knowledge Gap Fix"

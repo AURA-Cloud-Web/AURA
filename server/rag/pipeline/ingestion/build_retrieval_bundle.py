@@ -76,6 +76,7 @@ def deduplicate_chunks(chunks):
 
 # Prefer the curated copies with explicit audience metadata and current policy details.
 CANONICAL_SOURCE_ALIASES = {
+    "faculty/daiict_ac_in_sites_default_files_other_files_faculty_handbook_pdf.md": "policies/employment/faculty_handbook.md",
 }
 
 
