@@ -257,8 +257,8 @@ def shared(provider, monkeypatch):
     monkeypatch.setattr(vault, "db_conn", store)
     monkeypatch.setenv("LLM_KEY_VAULT_KEY", Fernet.generate_key().decode())
     monkeypatch.setattr(InferenceRouter, "validate_key", classmethod(lambda cls, *a, **k: (True, "Key accepted.")))
-    monkeypatch.setattr(admin_routes, "resolve_effective_role",
-                        lambda identity: "admin_staff" if identity.role == "admin" else identity.role)
+    monkeypatch.setattr(admin_routes, "resolve_admin_role",
+                        lambda identity: "admin_staff" if identity.role == "admin" else None)
     llm_key_routes._attempts.clear()
     reset_store_for_tests(InMemoryQuotaStore())
     app = FastAPI()

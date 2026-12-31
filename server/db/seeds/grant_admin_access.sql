@@ -19,4 +19,5 @@ WHERE NOT EXISTS (
     AND rb.binding = 'admin_staff'
     AND rb.revoked = FALSE
     AND (rb.expires_at IS NULL OR rb.expires_at > NOW())
-);
+)
+ON CONFLICT DO NOTHING;
