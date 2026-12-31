@@ -2,7 +2,8 @@
 title: "Attendance Policy — BTech and PG Students"
 url: "https://www.daiict.ac.in/examination-department"
 reverified_date: "2026-08-07"
-reverification_note: "Original url not a real page; redirected to Examination Department page. Numbers not independently re-verified this pass."
+reverification_note: "Scope corrected against the programme-specific academic requirements; the examination department page does not establish a university-wide numeric attendance threshold."
+corpus_review_date: "2026-12-31"
 category: "policies"
 scraped_by: "Om Patel"
 scraped_date: "2026-06-10"
@@ -11,53 +12,26 @@ source_type: "Web"
 authorization: ["public"]
 ---
 
-# Attendance Policy — BTech and PG Students
+# Attendance Policy — Course-specific requirements
 
-## Overview
+## Minimum attendance and grading
 
-DA-IICT / DAU requires a minimum attendance level in each course for students to remain eligible for end-semester examinations. Non-compliance can result in academic penalties.
+Attendance and evaluation criteria depend on the instructor's published policy for the particular course and offering, within the academic requirements applicable to the student's programme and admission cohort. There is no verified single percentage in this summary for every B.Tech and PG course.
 
-## Main Content
+For example, the B.Tech ICT academic requirements effective from the Autumn 2021-22 admission batch permit an instructor to make **at least 80% attendance** mandatory for their course and to award an F for failure to meet the stated requirement. This is an instructor-set option within that applicable policy, not a universal automatically enforced 80% rule. A course's own policy may specify different component-specific attendance or evaluation conditions.
 
-### Minimum Attendance Requirement
+## What a student should check
 
-Attendance policies and evaluation criteria are established per course by individual instructors.
+- Identify the course code, current offering and section, and read its published course policy.
+- Confirm the applicable programme and admission batch's academic requirements.
+- Ask the course instructor or Academic Office about attendance, exam eligibility, medical absences, grade consequences and registration. Do not infer a grade from attendance alone without the applicable course policy.
 
-| Requirement | Value |
-|---|---|
-| Minimum Attendance Required | **80% in each course** |
-| Consequence of Non-Compliance | "F" grade or "DX" grade (course repeat required) |
+## Degree requirements are separate
 
-### Key Rules
+The B.Tech ICT academic requirements effective from the 2021-22 admission batch specify 154 total credits: 129 coursework credits, 19 internship/project credits and 6 co-curricular/exploratory credits. Other programmes and cohorts have their own requirements; this is not an attendance rule. Consult the programme-specific academic requirements rather than applying it to another degree or batch.
 
-- **Per-course basis:** Attendance is tracked individually for each course, not as an overall average. Attendance policies and evaluation criteria are established per course by individual instructors.
-- **Instructor discretion:** Individual instructors establish attendance policies and evaluation criteria for their courses. Some instructors may set stricter attendance requirements or include attendance as part of the grade. This is communicated at the start of each semester.
-- **DX Grade:** Awarded when attendance falls below the threshold; requires the student to repeat the course in a future semester.
-- **F Grade:** Failure due to non-completion of course requirements including attendance.
+## Sources
 
-### Degree Credit Requirements
-
-| Program | Minimum Credits to Graduate |
-|---|---|
-| BTech (ICT) | 154 credits |
-| BTech Honours | Additional minor credits required |
-
-*Note: 129 credits represents the foundational & elective coursework subtotal (90 core + 39 elective). The complete graduation requirement is 154 credits, including 19 credits of mandatory internships & BTP/ITP and 6 credits of co-curricular & exploratory projects.*
-
-### Registration Requirements
-
-- Students must register for all courses at the start of each semester.
-- Students with backlogs are guided by the UG Committee on course registration.
-- Eligibility for registration requires no outstanding unpaid fees.
-
-## Important Information
-
-- Attendance records are maintained by each course instructor.
-- Students are advised to track their own attendance regularly.
-- Medical absences: Consult the Academic Office for medical leave provisions.
-- Always refer to the **Academic Regulations document** from the Registrar's office for the most current rules applicable to your batch.
-
-## Contact Information
-
-- **Office:** Academic Office / Registrar, DAU, Gandhinagar
-- **Email:** academics@daiict.ac.in
+- B.Tech ICT academic requirements (effective Autumn 2021-22): see the corpus file `data/academics/academic_requirements/academic_requirements_for_btech_ict_program_2021_22.md`.
+- [Examination Department](https://www.daiict.ac.in/examination-department)
+- [Dean's Office](https://www.daiict.ac.in/deans-office)

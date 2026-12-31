@@ -249,7 +249,7 @@
       "cluster": "policies",
       "category": "table_lookup",
       "role": "guest",
-      "question": "What is the refundable caution deposit amount in the Refund and Withdrawal Policy?",
+      "question": "What is the refundable caution deposit amount for 2026 domestic B.Tech admissions?",
       "expected_document": "data/policies/fees_and_aid/refund_withdrawal_policy.md",
       "acceptable_documents": [
         "data/policies/fees_and_aid/refund_withdrawal_policy.md"
@@ -479,14 +479,14 @@
       "cluster": "policies",
       "category": "fact_lookup",
       "role": "guest",
-      "question": "What is the minimum attendance required in each course at DAU?",
+      "question": "Is 80% attendance mandatory in every DAU course, or can instructors require it under programme-specific rules?",
       "expected_document": "data/policies/academic/attendance_policy.md",
       "acceptable_documents": [
         "data/policies/academic/attendance_policy.md"
       ],
       "expected_url": "https://www.daiict.ac.in/examination-department",
       "answer_fragment": "80%",
-      "expected_answer": "80% in each course."
+      "expected_answer": "The 2021-22 B.Tech ICT rules allow an instructor to require at least 80%; this is not a universal threshold for every course."
     },
     {
       "id": "clus-ss-01",

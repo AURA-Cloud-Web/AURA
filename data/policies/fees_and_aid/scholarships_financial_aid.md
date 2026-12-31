@@ -2,7 +2,8 @@
 title: "Scholarships and Financial Aid"
 url: "https://www.daiict.ac.in/scholarships-admission-programs-of-study"
 reverified_date: "2026-08-07"
-reverification_note: "Original url not the live page; corrected. Broadly consistent with a third-party citation of DAU scholarship structure found this pass."
+reverification_note: "Programme- and cohort-specific eligibility retained; unsupported university-wide income, percentage and disbursement assumptions removed."
+corpus_review_date: "2026-12-31"
 category: "policies"
 scraped_by: "Om Patel"
 scraped_date: "2026-06-10"
@@ -13,55 +14,20 @@ authorization: ["public"]
 
 # Scholarships and Financial Aid
 
-## Overview
+## Programme-specific scholarships
 
-DAU (formerly DA-IICT) offers a range of merit-based and merit-cum-means scholarships to support students across BTech, BS+MS, and PG programs.
+DAU publishes separate merit, merit-cum-means, institute fellowship and other scholarship schemes for B.Tech, BS-MS, and postgraduate programmes. Terms such as scholarship value, family-income thresholds, SPI/CPI criteria, award numbers, renewal and disbursement depend on the programme, scheme and admission cohort. Consult the applicable scheme rather than assuming uniform eligibility across degrees.
 
-## Main Content
+The corpus contains the programme-specific official scholarship pages in `data/admissions/scholarships/`, including B.Tech merit and merit-cum-means scholarships (effective 2025-26 batch), B.Tech institute fellowships (effective 2025-26 batch), BS-MS scholarships and fellowships (effective 2026-27 batch), and separate postgraduate and DAFS schemes.
 
-### Institute Scholarships
+## Cybage Khushboo Scholarship (effective 2025-26)
 
-| Scholarship | Eligibility | Benefit |
-|---|---|---|
-| Merit Scholarship | Top SPI performers each semester | Full or partial tuition fee reimbursement |
-| Merit-cum-Means Scholarship | SPI criteria + Family income < ₹6–8 lakh/year | Partial tuition fee waiver |
-| UG Institute Fellowship | Top JEE ranks / board performance | 100% tuition fee coverage |
-| BS+MS Institute Fellowship | National-level entrance rank or board merit | 100% tuition fee coverage |
-| DAFS Merit Scholarship | NRI/Foreign national category students | Merit-based fee support |
+The official programme page describes ten annual scholarships for ICT-domain and law-related courses, with a maximum award equal to the lower of 80% of tuition or ₹1,50,000 per year. The published criteria include family income below ₹5 lakh annually and residence in the specified Gujarat districts, among other requirements. Hostel and other charges are excluded. Continuation depends on the scheme's rules, not a general threshold shared with other scholarships.
 
-### External Scholarships
+## Verification
 
-| Scholarship | Criteria | Benefit |
-|---|---|---|
-| Cybage Khushboo Scholarship | ICT/law domain, family income < ₹5 lakh | Up to 80% tuition fee or ₹1,50,000 p.a. (whichever is lower) |
-| Satnaam WaheGuruji Scholarship | BTech, SPI/CPI criteria + family income | Merit-cum-means financial support |
+- [DAU scholarship directory](https://www.daiict.ac.in/scholarships-admission-programs-of-study)
+- [Cybage Khushboo Scholarships](https://daiict.ac.in/ugpg-cybage-khushboo-scholarships)
+- [DAU Admissions](https://www.daiict.ac.in/admissions)
 
-### General Eligibility Conditions
-
-- Must maintain minimum SPI/CPI as specified for each scholarship.
-- **No backlogs** in any credit course.
-- **No disciplinary proceedings** against the student.
-- All fees must be paid by due date before scholarship disbursement.
-- Students must be duly registered for the current semester.
-
-### Additional Financial Assistance
-
-- Students facing exceptional financial hardship may apply for additional support from the institute directly.
-- Applications are reviewed on a case-by-case basis by the Scholarship Committee.
-
-## Important Information
-
-- Scholarships are **disbursed semester-wise**, not annually.
-- Scholarship amounts are credited directly to the student's account after fee payment.
-- Students must **re-apply or maintain eligibility** each semester — scholarships are not automatically renewed without meeting criteria.
-- Financial hardship cases: Contact the Academic Office directly.
-
-## Related Links
-
-- [DAU Scholarships Page](https://www.daiict.ac.in/scholarships-admission-programs-of-study)
-- [Admissions Page](https://www.daiict.ac.in/admissions)
-
-## Contact Information
-
-- **Office:** Academic / Admissions Office, DAU
-- **Email:** ug_admissions@dau.ac.in
+Use the individual scheme's current rules to determine whether an applicant qualifies, what documentation is required, how much support is available and whether renewal is possible. The official scholarship enquiry address is scholarships@dau.ac.in.

@@ -34,11 +34,11 @@ Official academic calendar for Dhirubhai Ambani University (DAU, formerly DA-IIC
 - Classes begin: 04-01-2027; Add-Drop: 05-01-2027 to 08-01-2027
 - Annual Convocation: 16-01-2027
 - First In-Semester Exam: 03-02-2027 to 06-02-2027
-- Non-Instructional Day (Synapse fest): late Feb 2027
+- Non-Instructional Day (Synapse fest): 26-02-2027
 - Second In-Semester Exam & PhD Comprehensive: 13-03-2027 to 17-03-2027
 - In-Semester Break: 22-03-2027 to 26-03-2027
 - Last day of classes: 30-04-2027; End-Semester Exam: 03-05-2027 to 11-05-2027
-- B.Tech / M.Sc / M.Tech project presentations: early-mid May 2027
+- B.Tech Project presentations: 03-05-2027 to 04-05-2027; M.Sc IT: 05-05-2027; M.Sc DS: 06-05-2027; M.Sc AA: 07-05-2027; M.Tech Major Project-2: 28-04-2027 to 29-04-2027; M.Tech Minor Project: 12-05-2027
 - Results announced: 18-05-2027
 
 ## Summer 2026-27 (key dates, tentative)
@@ -50,7 +50,7 @@ Official academic calendar for Dhirubhai Ambani University (DAU, formerly DA-IIC
 
 *(Note: "I" grades from the previous semester convert to "F" if not revised by the stated deadline. Winter/Summer dates are tentative pending public-holiday announcements.)*
 
-## Autumn / Winter / Summer 2025-26 (already elapsed / in progress — for reference)
+## Historical Autumn / Winter / Summer 2025-26 (elapsed; not the current academic year)
 - Autumn 2025-26 ran 21-07-2025 (classes start) through results on 16-12-2025.
 - Winter 2025-26 ran 05-01-2026 (classes start) through results on 18-05-2026.
 - Summer 2025-26 ran 20-05-2026 (classes start) through results on 17-07-2026.

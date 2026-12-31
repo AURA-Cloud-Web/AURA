@@ -183,7 +183,10 @@ def test_saying_that_it_is_not_there_does(case_id, answer):
     ("80% is refunded within 15 days.", False),
 ])
 def test_each_figure_belongs_to_its_own_item(answer, right):
-    assert _reasons("UN-02", answer) == ([] if right else ["missing_facts"])
+    # Use synthetic pairs independently of the live policy question.
+    case = {**UNSEEN["UN-02"], "facts": [{'pairs': [[['re:(?:within|up to|first|0-|1-) ?(?:the first )?15(?: days)?', '15 days or less'], ['80%']], [['re:16(?:th)?(?: day)?(?: ?-| to| and) ?30', 'after 15 days'], ['50%']]]}]}
+    result = scoring.score(case, {"answer": answer, "sources": ["data/policies/refund_withdrawal_policy.md"]})
+    assert result["reasons"] == ([] if right else ["missing_facts"])
 
 
 @pytest.mark.parametrize("first, later, right", [("35,000", "40,000", True), ("40,000", "35,000", False)])

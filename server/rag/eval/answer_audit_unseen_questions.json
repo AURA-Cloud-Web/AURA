@@ -29,13 +29,18 @@
   {
    "id": "UN-02",
    "category": "unseen_grounded",
-   "query": "Under DAU's Refund and Withdrawal Policy, what percentage of tuition fee is refunded if a student withdraws within 15 days after classes start versus 16 to 30 days after?",
+   "query": "What event anchors the timing of admission withdrawal refunds under the UGC general framework, and what must students verify for the 2026-27 session?",
    "outcomes": [
     "answer"
    ],
    "facts": [
-    {"pairs": [[["re:(?:within|up to|first|0-|1-) ?(?:the first )?15(?: days)?", "15 days or less"], ["80%"]],
-               [["re:16(?:th)?(?: day)?(?: ?-| to| and) ?30", "after 15 days"], ["50%"]]]}
+    [
+     "formally notified last date of admission"
+    ],
+    [
+     "2026-27",
+     "2026–27"
+    ]
    ],
    "sources": [
     [
