@@ -379,7 +379,14 @@ jobs:
       - run: npm ci
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+      - name: Install offline chat API dependencies
+        run: python -m pip install -r ../server/requirements-lite.txt
       - name: Build the site and use it like a person
+        env:
+          AURA_BROWSER_CHAT: "1"
         run: npm run test:e2e
       - uses: actions/upload-artifact@v7
         if: failure()

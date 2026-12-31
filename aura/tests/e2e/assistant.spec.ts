@@ -117,3 +117,22 @@ test("keeps long content, code and wide tables inside the workspace", async ({ p
   await page.getByRole("button", { name: "Undo" }).click()
   await expect(page.getByLabel("Copy code")).toBeVisible()
 })
+
+test("a linked prompt waits for consent then streams through Next and FastAPI", async ({ page }) => {
+  test.skip(process.env.AURA_BROWSER_CHAT !== "1", "Requires the offline Python chat fixture")
+  await guest(page)
+  const requests: string[] = []
+  page.on("request", request => {
+    if (new URL(request.url()).pathname === "/api/chat") requests.push(request.method())
+  })
+  await page.goto("/?prompt=Campus%20information%3F")
+  const input = page.getByLabel("Message AURA")
+  await expect(input).toHaveValue("Campus information?")
+  await expect(page).not.toHaveURL(/prompt=/)
+  expect(requests).toEqual([])
+  await input.fill("Campus facilities?")
+  await input.press("Enter")
+  await expect(page.getByText("Offline answer for Campus facilities?", { exact: true })).toBeVisible()
+  await expect(page.getByText("2 messages left")).toBeVisible()
+  expect(requests).toEqual(["POST"])
+})
