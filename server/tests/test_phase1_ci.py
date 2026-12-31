@@ -123,10 +123,10 @@ def test_memory_profile_separates_process_memory_from_file_cache(tmp_path):
                       "anon": 1024, "file": 2048, "slab": 512}
 
 
-def test_memory_workflow_is_manual_limited_and_has_no_service_keys():
+def test_memory_workflow_is_limited_and_has_no_service_keys():
     workflow = yaml.safe_load((ROOT / ".github/workflows/render-memory.yml").read_text(encoding="utf-8"))
     # PyYAML's YAML 1.1 loader treats the GitHub Actions key `on` as True.
-    assert set(workflow.get("on", workflow.get(True))) == {"workflow_dispatch", "workflow_call"}
+    assert set(workflow.get("on", workflow.get(True))) == {"workflow_dispatch", "workflow_call", "pull_request"}
     job = workflow["jobs"]["memory"]
     steps = job["steps"]
     probe = next(s["run"] for s in steps if s.get("name") == "Force pipeline startup under Render free limits")

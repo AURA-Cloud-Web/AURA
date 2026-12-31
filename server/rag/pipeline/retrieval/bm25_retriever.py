@@ -32,6 +32,13 @@ _MAX_CACHED_FILTERS = 32
 _UNIQUE_KEYS = frozenset({"text", "chunk_id"})
 
 
+def access_filter_off():
+    """For local evaluation, which has no signed-in person. Never in production, where start-up refuses it too."""
+    if any(os.getenv(name, "").lower() in {"prod", "production"} for name in ("ENV", "AURA_ENV")):
+        return False
+    return any(os.getenv(name, "").lower() == "true" for name in ("DISABLE_DLS_FILTER", "DISABLE_PINECONE_DLS_FILTER"))
+
+
 def _load_compact_json_array(path):
     """Stream-decode a large JSON array without buffering the file or repeating strings.
 
@@ -98,7 +105,7 @@ class BM25Retriever:
         self.metadata_path = metadata_path
         self._metadata_mtime = None
         self._corpus_view = None
-        self._compact = os.getenv("AURA_COMPACT_BM25", "false").lower() == "true"
+        self._compact = os.getenv("AURA_COMPACT_BM25", "true").lower() == "true"
         # Security: DISABLE_DLS_FILTER / DISABLE_PINECONE_DLS_FILTER strip the
         # "authorization" clause from every BM25 metadata filter below, which
         # means a request would no longer be scoped to the roles it's allowed
@@ -108,10 +115,7 @@ class BM25Retriever:
         # and exactly once at startup (not per-query, to avoid log-flooding)
         # so an accidental production misconfiguration is visible immediately
         # in logs/monitoring instead of silently serving out-of-scope documents.
-        if (
-            os.getenv("DISABLE_DLS_FILTER", "false").lower() == "true"
-            or os.getenv("DISABLE_PINECONE_DLS_FILTER", "false").lower() == "true"
-        ):
+        if access_filter_off():
             logger.warning(
                 "SECURITY: DISABLE_DLS_FILTER/DISABLE_PINECONE_DLS_FILTER is "
                 "TRUE — BM25 retrieval is bypassing role-based authorization "
@@ -468,10 +472,7 @@ class BM25Retriever:
         metadata_filter,
         _check_env=True,
     ):
-        if _check_env and (
-            os.getenv("DISABLE_DLS_FILTER", "false").lower() == "true"
-            or os.getenv("DISABLE_PINECONE_DLS_FILTER", "false").lower() == "true"
-        ):
+        if _check_env and access_filter_off():
             metadata_filter = self._strip_auth_filter(metadata_filter)
 
         if not metadata_filter:
@@ -510,7 +511,7 @@ class BM25Retriever:
 
         for key, condition in metadata_filter.items():
 
-            if _check_env and key == "authorization" and os.environ.get("DISABLE_DLS_FILTER", "").lower() == "true":
+            if _check_env and key == "authorization" and access_filter_off():
                 continue
 
             value = chunk.get(key)
@@ -648,10 +649,7 @@ class BM25Retriever:
             self._tokenize(query)
         )
 
-        if metadata_filter and (
-            os.getenv("DISABLE_DLS_FILTER", "false").lower() == "true"
-            or os.getenv("DISABLE_PINECONE_DLS_FILTER", "false").lower() == "true"
-        ):
+        if metadata_filter and access_filter_off():
             metadata_filter = self._strip_auth_filter(metadata_filter)
 
         candidate_indices = self._candidates(metadata_filter, folders)

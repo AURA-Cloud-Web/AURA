@@ -70,6 +70,10 @@ def _validate_production_config() -> None:
         raise RuntimeError(
             "Production config incomplete — set: " + ", ".join(missing)
         )
+    unsafe = [name for name in ("DISABLE_DLS_FILTER", "DISABLE_PINECONE_DLS_FILTER")
+              if os.getenv(name, "").strip().lower() == "true"]
+    if unsafe:
+        raise RuntimeError("Only for local evaluation, remove in production: " + ", ".join(unsafe))
 
 
 @asynccontextmanager
