@@ -3066,3 +3066,16 @@ class TestCalendarPhase3MonitorRecovery:
             res_l1 = goal_monitor.run_monitoring_tick(now=_cale_phas_moni_reco_FIXED_NOW + datetime.timedelta(minutes=15))
             assert res_l1["processed"] >= 1
             assert any(n.kind == "approval_required" for n in goal_store.list_notifications(erp_mon, goal_id=g_l1.goal_id))
+
+
+def test_completed_last_session_does_not_expire_pending_revisions():
+    from unittest.mock import MagicMock, patch
+    from pipeline.timetable import goal_store
+
+    conn = MagicMock()
+    conn.execute.return_value.fetchall.side_effect = [[{"goal_id": "completed"}], []]
+    with patch.object(goal_store, "_count_last_sessions") as credit:
+        count = goal_store._expire_overdue_in_conn(conn, erp_id="student", now_iso="2030-05-01T00:00:00+00:00")
+    credit.assert_called_once()
+    assert count == 0
+    assert not any("gcal_goal_revisions" in call.args[0] for call in conn.execute.call_args_list)

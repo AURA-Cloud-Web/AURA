@@ -403,15 +403,21 @@ def _expire_overdue_in_conn(conn: Any, *, erp_id: Optional[str], now_iso: str) -
         return 0
 
     _count_last_sessions(conn, due_rows, now_iso)
-    goal_ids = [str(r["goal_id"]) for r in due_rows]
-    placeholders = ", ".join(["?"] * len(goal_ids))
+    # Recheck the deadline after crediting final sessions and concurrent edits.
+    candidates = [row["goal_id"] for row in due_rows]
+    ids = ", ".join(["?"] * len(candidates))
     expired = conn.execute(
         f"""UPDATE gcal_scheduling_goals
             SET status = 'EXPIRED', updated_at = ?
-            WHERE goal_id IN ({placeholders}) AND status IN ('ACTIVE', 'PAUSED', 'BLOCKED')
+            WHERE status IN ('ACTIVE', 'PAUSED', 'BLOCKED') AND expires_at <= ?
+              AND goal_id IN ({ids})
             RETURNING goal_id, erp_id, title""",
-        (now_iso, *goal_ids),
+        (now_iso, now_iso, *candidates),
     ).fetchall()
+    if not expired:
+        return 0
+    goal_ids = [str(row["goal_id"]) for row in expired]
+    placeholders = ", ".join(["?"] * len(goal_ids))
     for row in expired:
         goal_id = row["goal_id"]
         conn.execute(
