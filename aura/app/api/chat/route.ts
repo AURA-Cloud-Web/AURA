@@ -9,6 +9,7 @@ import { signInternalJwt } from "@/lib/auth/internal-jwt"
 import {
   readOrMintGuestCookies,
   guestErpId,
+  guestSource,
   guestCookieOptions,
   GUEST_ID_COOKIE,
   GUEST_SECRET_COOKIE,
@@ -213,6 +214,7 @@ async function handleChatPost(req: Request): Promise<Response> {
       currentSec: identity.currentSec,
       currentLabGroup: identity.currentLabGroup,
       facultyInitials: identity.facultyInitials,
+      guestSource: identity.role === "guest" ? guestSource(req.headers) : undefined,
     })
   } catch (err) {
     console.error("[chat] failed to mint internal JWT:", err)

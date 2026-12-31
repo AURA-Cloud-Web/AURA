@@ -8,6 +8,8 @@ from pydantic import BaseModel, Field
 from api.auth import Identity, require_identity
 from pipeline.campus_pulse import author, board, enabled
 from pipeline.inference_router import InferenceRouter
+from pipeline.query_diagnostics import QueryDiagnostics, collect_diagnostics
+from pipeline.rate_limiter import CONTRIBUTION_LIMIT_DETAIL, QuotaExceeded, contribution_reservation
 
 router = APIRouter(prefix="/pulse", tags=["campus-pulse"])
 
@@ -62,8 +64,25 @@ def read_subject(id: str = Query(max_length=64), _: str = Depends(_student)):
 
 @router.post("/drafts")
 def write_draft(body: DraftIn, actor: str = Depends(_student)):
-    return _run(board.draft, actor, InferenceRouter.model_name(), body.subject, body.text.strip(), rating=body.rating,
-                dish=body.dish.strip(), issue_type=body.issue_type, location=body.location)
+    # Each check is a call to the shared model keys, so it counts like one.
+    reservation = contribution_reservation(actor)
+    try:
+        reservation.reserve()
+    except QuotaExceeded as exc:
+        detail = (f"AURA has reached its shared daily limit ({exc.limit}/day)." if exc.platform
+                  else CONTRIBUTION_LIMIT_DETAIL.format(limit=exc.limit))
+        raise HTTPException(429, detail) from exc
+    diagnostics = QueryDiagnostics()
+    done = False
+    try:
+        with collect_diagnostics(diagnostics):
+            draft = _run(board.draft, actor, InferenceRouter.model_name(), body.subject, body.text.strip(),
+                         rating=body.rating, dish=body.dish.strip(), issue_type=body.issue_type, location=body.location)
+        done = True
+        return draft
+    finally:
+        if not done and not diagnostics.model_was_used():
+            reservation.refund()
 
 
 @router.post("/drafts/{draft_id}/publish")

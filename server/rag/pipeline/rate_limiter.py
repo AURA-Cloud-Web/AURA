@@ -21,7 +21,10 @@ Uses Redis when REDIS_URL is set (shared across workers); otherwise an
 in-memory store for single-process dev/tests.
 
 Chat endpoints reserve the identity allowance and the shared platform allowance
-atomically. Failed requests refund both reservations. Cache hits bypass them.
+atomically. Cache hits bypass them. A question that did not get an answer gives the
+person their question back. The shared allowance counts calls to the shared keys, so it
+comes back only if no provider was called. A person gets back at most as many questions a
+day as their daily limit when a provider was called.
 The platform allowance is AURA_PLATFORM_DAILY_CAP (default 180) for each shared key,
 so adding a key in the admin dashboard raises it. AURA_GUEST_DAILY_SHARE keeps part
 of it for people who signed in.
@@ -104,8 +107,9 @@ def daily_limit(role: str, own_keys: int = 0) -> Optional[int]:
 
 
 class QuotaExceeded(Exception):
-    def __init__(self, limit: int, remaining: int = 0, *, platform: bool = False):
+    def __init__(self, limit: int, remaining: int = 0, *, platform: bool = False, bucket: str = ""):
         self.platform = platform
+        self.bucket = bucket
         self.limit = limit
         self.remaining = remaining
         super().__init__(f"Question limit reached ({limit}/day).")
@@ -134,7 +138,7 @@ class InMemoryQuotaStore:
         with self._lock:
             for key, limit in buckets.items():
                 if len(self._prune(key, _day_start(now))) >= limit:
-                    raise QuotaExceeded(limit, platform=key in SHARED_BUCKETS)
+                    raise QuotaExceeded(limit, platform=_is_shared(key), bucket=key)
             for key in buckets:
                 self._buckets[key][member] = now
             return {key: limit - len(self._buckets[key]) for key, limit in buckets.items()}
@@ -223,7 +227,7 @@ class RedisQuotaStore:
         )
         if not result[0]:
             key = keys[result[1] - 1]
-            raise QuotaExceeded(buckets[key], platform=key in SHARED_BUCKETS)
+            raise QuotaExceeded(buckets[key], platform=_is_shared(key), bucket=key)
         return dict(zip(keys, result[1:]))
 
     def reserve(self, buckets, member):
@@ -325,6 +329,14 @@ def peek_remaining(quota_key: str, role: str, own_keys: int = 0) -> Optional[int
 PLATFORM_BUCKET = "__platform_daily__"
 GUEST_BUCKET = "__guests_daily__"
 SHARED_BUCKETS = {PLATFORM_BUCKET, GUEST_BUCKET}
+GUEST_SOURCE_PREFIX = "__guest_network__:"
+RETURNED_PREFIX = "__returned__:"
+CONTRIBUTION_PREFIX = "__pulse__:"
+CONTRIBUTION_LIMIT_DETAIL = "You have reached today's limit for Campus Pulse posts ({limit}/day). Please try again tomorrow."
+
+
+def _is_shared(key: str) -> bool:
+    return key in SHARED_BUCKETS or key.startswith(GUEST_SOURCE_PREFIX)
 
 
 @dataclass
@@ -351,14 +363,39 @@ class QuotaReservation:
                 self._store.refund({self.key: self.exempt_limit}, self.member)
             self.buckets.pop(self.key)
 
-    def refund(self):
+    def contribute(self, writer: str):
+        """Count this as a Campus Pulse post, which has a daily limit of its own,
+        instead of one of the person's questions."""
+        post = {CONTRIBUTION_PREFIX + writer: contribution_limit()}
         if self.pending and self._store is not None:
-            self._store.refund(self.buckets, self.member)
-            self.pending = False
+            try:
+                self._store.reserve(post, self.member)
+            except QuotaExceeded:
+                return  # Too many posts today, so this one stays a question.
+        self.buckets.update(post)
+        self.waive_identity()
 
-    def finish(self, success):
+    def refund(self, model_used=False):
+        """Give back what this question reserved. After a provider call the shared
+        allowance stays used, and the person gets a limited number back."""
+        if not self.pending or self._store is None:
+            return
+        self.pending = False
+        buckets = self.buckets
+        if model_used:
+            limit = self.buckets.get(self.key)
+            if limit is None:
+                return
+            try:
+                self._store.reserve({RETURNED_PREFIX + self.key: limit}, self.member)
+            except QuotaExceeded:
+                return
+            buckets = {self.key: limit}
+        self._store.refund(buckets, self.member)
+
+    def finish(self, success, model_used=False):
         if not success:
-            self.refund()
+            self.refund(model_used)
         limit = self.buckets.get(self.key, self.exempt_limit)
         remaining = (self._store or _get_store()).remaining(self.key, limit) if limit is not None else None
         self.pending = False
@@ -383,6 +420,24 @@ def guest_daily_cap() -> Optional[int]:
     return max(1, platform_daily_cap() * share // 100) if share < 100 else None
 
 
+def guest_source_cap() -> int:
+    """Questions per UTC day for all guests of one network. A campus shares one
+    address, so this is a large part of what guests have, but not all of it."""
+    share = min(100, _env_int("AURA_GUEST_NETWORK_SHARE", 50))
+    return max(1, (guest_daily_cap() or platform_daily_cap()) * share // 100)
+
+
+def contribution_limit() -> int:
+    """Campus Pulse posts one student may write per UTC day, in the chat and on its page together."""
+    return _env_int("AURA_PULSE_DAILY_POSTS", 20)
+
+
+def contribution_reservation(writer: str) -> QuotaReservation:
+    """For the Campus Pulse page, whose checks always use the shared keys."""
+    bucket = CONTRIBUTION_PREFIX + writer
+    return QuotaReservation(bucket, {bucket: contribution_limit(), PLATFORM_BUCKET: platform_daily_cap()})
+
+
 def platform_quota() -> dict[str, int]:
     limit = platform_daily_cap()
     return {
@@ -392,7 +447,7 @@ def platform_quota() -> dict[str, int]:
     }
 
 
-def question_reservation(key, role, own_keys):
+def question_reservation(key, role, own_keys, guest_source=None):
     limit = daily_limit(role, own_keys)
     buckets = {key: limit} if limit is not None else {}
     if not own_keys:
@@ -400,4 +455,6 @@ def question_reservation(key, role, own_keys):
         guest_cap = guest_daily_cap() if (role or "").lower() == "guest" else None
         if guest_cap is not None:
             buckets[GUEST_BUCKET] = guest_cap
+        if guest_source and (role or "").lower() == "guest":
+            buckets[GUEST_SOURCE_PREFIX + guest_source] = guest_source_cap()
     return QuotaReservation(key, buckets)

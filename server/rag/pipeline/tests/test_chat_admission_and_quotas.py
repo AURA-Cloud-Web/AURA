@@ -1503,7 +1503,7 @@ class TestWave4Regressions:
         monkeypatch.setattr(chat_routes, "_start_worker", start)
         result = asyncio.run(chat_routes.chat(request, ChatRequest(question="Publish the review"), identity))
         assert result.status_code == 499
-        assert sequence.mock_calls[0:2] == [call.reservation.waive_identity(), call.reservation.finish(True)]
+        assert sequence.mock_calls[0:2] == [call.reservation.contribute("S1"), call.reservation.finish(True, False)]
         assert sequence.trace.call_args.kwargs["is_personal_data"]
 
 

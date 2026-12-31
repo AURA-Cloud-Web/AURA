@@ -321,7 +321,7 @@ class _Completions:
         )
         from pipeline.performance.admission import provider_slot
         from pipeline.performance.provider_stream import MeteredStream
-        from pipeline.query_diagnostics import record_attempt, record_degraded
+        from pipeline.query_diagnostics import record_attempt, record_degraded, record_dispatch
         from pipeline.token_budget import TokenBudget
 
         charge_direct_call()
@@ -416,6 +416,7 @@ class _Completions:
 
             release = True
             try:
+                record_dispatch()
                 with track("provider_create"):
                     result = self._raw.chat.completions.create(**kwargs)
                 if kwargs.get("stream"):
