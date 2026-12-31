@@ -488,6 +488,8 @@ def _phrase_calendar_result(tool_name: str, result: dict) -> str:
             )
         return message or "Your timetable sync to Google Calendar has started."
     if tool_name == "unsync_timetable_from_calendar":
+        if status == "already_running":
+            return message
         removed = result.get("removed", 0)
         return (
             f"Removed {removed} timetable event(s) that AURA had added to your "

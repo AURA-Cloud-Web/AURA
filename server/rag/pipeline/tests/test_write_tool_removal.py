@@ -34,13 +34,15 @@ ALLOWED_HTTP_WRITE_MODULES = {
         ),
     },
     "writer.py": {
-        "methods": {"post", "delete"},
+        "methods": {"post", "patch", "delete"},
         "reason": (
             "Google Calendar timetable sync — the one module in AURA that "
             "writes calendar events, by design. Touches only events it "
             "created itself (tagged extendedProperties.private.aura_slot_key) "
             "on the calendar of the erp_id that granted the calendar.events "
-            "scope. Updates are encoded inside its batch POST; stale and "
+            "scope. Updates normally use batch POST. After a duplicate ID response, "
+            "the writer can PATCH the deterministic event ID for this user and "
+            "slot to recover a retried or previously removed class (#318). Stale and "
             "unsynced AURA-managed events use direct DELETE requests. Added "
             "in 893130f (#195); see the module docstring."
         ),
@@ -54,9 +56,10 @@ ALLOWED_HTTP_WRITE_MODULES = {
         ),
     },
     "retry_queue.py": {
-        "methods": {"post", "patch"},
+        "methods": {"patch"},
         "reason": (
-            "Retries a failed Google Calendar event creation or update for the same "
+            "Creation retries use writer.py as of #318. This module directly "
+            "retries failed Google Calendar event updates for the same "
             "authenticated user and slot previously approved for timetable "
             "sync. Added in a206b1cd (#303)."
         ),

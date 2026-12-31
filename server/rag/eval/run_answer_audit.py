@@ -145,14 +145,14 @@ def outside_repository(path):
     return path
 
 
-def score_report(payload, cases, public_paths):
+def score_report(payload, cases, public_paths, readings=None):
     december = "runs" in payload
     records = from_december_audit(payload) if december else payload["records"]
     results = {case["id"]: score(case, records[case["id"]], public_paths) for case in cases if case["id"] in records}
     return {
         "run_started": payload.get("timestamp") if december else payload.get("started"),
         "setup": payload.get("setup") or {"note": "The December audit did not record its commit or settings."},
-        "summary": summarise(cases, results, records),
+        "summary": summarise(cases, results, records, readings),
         "results": results,
     }
 
@@ -168,6 +168,8 @@ def main(argv=None):
     judge = commands.add_parser("score", help="Judge saved answers offline")
     judge.add_argument("--input", type=Path, required=True)
     judge.add_argument("--output", type=Path)
+    judge.add_argument("--read", nargs="+", default=[], metavar="ID=pass|fail",
+                       help="What a person decided after reading an answer marked for it, such as HG-08=pass")
     for command in (preview, run, judge):
         command.add_argument("--only", help="Comma-separated IDs or groups, such as HG,RF,ADV or SN-09")
         command.add_argument("--questions", type=Path, default=QUESTIONS,
@@ -194,7 +196,10 @@ def main(argv=None):
                           lambda records: write_json(output, {**payload, "records": records}))
             print(f"Saved to {output}")
             return 0
-        report = score_report(json.loads(args.input.read_text(encoding="utf-8")), cases, corpus_index()[1])
+        readings = dict(word.partition("=")[::2] for word in args.read)
+        if not set(readings.values()) <= {"pass", "fail"} or not set(readings) <= {case["id"] for case in cases}:
+            raise ValueError("--read takes question IDs, each with =pass or =fail")
+        report = score_report(json.loads(args.input.read_text(encoding="utf-8")), cases, corpus_index()[1], readings)
     except (ValueError, OSError) as exc:
         print(f"Audit stopped: {exc}", file=sys.stderr)
         return 1

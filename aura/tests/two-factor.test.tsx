@@ -1,11 +1,12 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
-import { useSession } from "next-auth/react"
+import { signIn, useSession } from "next-auth/react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
+import { TwoFactorReset } from "@/components/features/dashboard/TwoFactorReset"
 import { TwoFactorSettings } from "@/components/features/settings/TwoFactorSettings"
 import { jsonResponse } from "./helpers/test-utils"
 
-vi.mock("next-auth/react", () => ({ useSession: vi.fn() }))
+vi.mock("next-auth/react", () => ({ signIn: vi.fn(), useSession: vi.fn() }))
 
 const update = vi.fn(async () => null)
 
@@ -24,7 +25,7 @@ describe("two-factor settings", () => {
         enabled = true
         return jsonResponse({ recovery_codes: ["AAAA-BBBB-CCCC"], ticket: "signed" })
       }
-      return jsonResponse({ available: true, enabled, recovery_codes_left: enabled ? 10 : 0 })
+      return jsonResponse({ available: true, enabled, recovery_codes_left: enabled ? 10 : 0, just_signed_in: true })
     }) as never
 
     render(<TwoFactorSettings />)
@@ -48,6 +49,26 @@ describe("two-factor settings", () => {
     await waitFor(() => expect(screen.getByText("On")).toBeInTheDocument())
     fireEvent.click(screen.getByRole("button", { name: "I saved them" }))
     expect(screen.queryByText("AAAA-BBBB-CCCC")).not.toBeInTheDocument()
+  })
+
+  it("asks for Google again first when the sign-in is not recent", async () => {
+    global.fetch = vi.fn(async () =>
+      jsonResponse({ available: true, enabled: false, recovery_codes_left: 0, just_signed_in: false }))
+    render(<TwoFactorSettings />)
+    fireEvent.click(await screen.findByRole("button", { name: "Sign in again to set up" }))
+    expect(signIn).toHaveBeenCalledWith("google", { callbackUrl: "/settings/security" })
+    expect(screen.queryByRole("button", { name: "Set up two-factor login" })).not.toBeInTheDocument()
+  })
+
+  it("lets an admin turn it off for someone, after asking once", async () => {
+    global.fetch = vi.fn(async () => jsonResponse({ status: "reset" }))
+    render(<TwoFactorReset />)
+    fireEvent.change(screen.getByLabelText("Email of the person"), { target: { value: "x@dau.ac.in" } })
+    fireEvent.click(screen.getByRole("button", { name: "Turn it off" }))
+    expect(global.fetch).not.toHaveBeenCalled()
+    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Yes, turn it off" })) })
+    expect(global.fetch).toHaveBeenCalledExactlyOnceWith("/api/admin/users/two-factor/reset",
+      expect.objectContaining({ body: JSON.stringify({ email: "x@dau.ac.in" }) }))
   })
 
   it("says so when the server can't offer it", async () => {

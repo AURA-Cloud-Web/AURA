@@ -33,6 +33,8 @@ declare module "next-auth" {
       facultyInitials?: string
       /** Signed in with Google, but the authenticator code is still owed. Has no identity yet. */
       twoFactorPending?: boolean
+      /** When this browser last went through Google, in seconds. */
+      signedInAt?: number
     } & DefaultSession["user"]
   }
 
@@ -69,6 +71,7 @@ declare module "next-auth/jwt" {
     twoFactorPassed?: string
     /** Names this sign-in in the list of devices (Settings > Security). Unset in older cookies. */
     sessionId?: string
+    signedInAt?: number
   }
 }
 
@@ -552,6 +555,7 @@ export const authOptions: NextAuthOptions = {
           }
         }
         token.sessionId = crypto.randomUUID()
+        token.signedInAt = Math.floor(Date.now() / 1000)
       } else if (!user) {
         // A later read of an existing session (not a sign-in): re-validate the
         // identity so a revocation / role change / cohort change reaches a
@@ -626,6 +630,7 @@ export const authOptions: NextAuthOptions = {
         session.user.currentSec = token.currentSec as string | undefined
         session.user.currentLabGroup = token.currentLabGroup as string | undefined
         session.user.facultyInitials = token.facultyInitials as string | undefined
+        session.user.signedInAt = token.signedInAt
       }
       return session
     },

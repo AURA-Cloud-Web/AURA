@@ -28,6 +28,7 @@ from __future__ import annotations
 
 import logging
 import threading
+import time
 from concurrent.futures import Future, ThreadPoolExecutor
 
 from .writer import sync_timetable, CalendarWriteError
@@ -88,6 +89,21 @@ def _take_over_nightly(erp_id: str) -> str | None:
     return job_id if future is not None and future.cancel() else None
 
 
+def reserve_sync(erp_id: str, *, scope: str = "full", subject_code: str | None = None, wait: float = 15.0) -> str | None:
+    """Become the only sync of this student and return the job id, or None if another one is still busy after `wait` seconds.
+
+    A sync that starts now has to read the timetable after this, so that the last change wins.
+    """
+    give_up = time.monotonic() + wait
+    while True:
+        job_id = acquire_job(erp_id, scope=scope, subject_code=subject_code) or _take_over_nightly(erp_id)
+        if job_id is not None:
+            return job_id if mark_running(job_id) else None
+        if time.monotonic() >= give_up:
+            return None
+        time.sleep(0.25)
+
+
 def shutdown_executor(wait: bool = True) -> None:
     """Gracefully shut down the background sync thread pools. Nightly jobs that haven't started are dropped."""
     global _executor, _nightly_executor
@@ -127,6 +143,11 @@ def enqueue_sync(
 
     try:
         if nightly:
+            # The nightly snapshot may predate an unsync. Check again under the job lease.
+            from .token_vault import get_timetable_sync, SYNC_FULL, SYNC_PART
+            if get_timetable_sync(erp_id) not in (SYNC_FULL, SYNC_PART):
+                mark_completed(job_id)
+                return job_id
             _submit_nightly(erp_id, job_id, timetable_slots, scope, subject_code, holidays or [])
         else:
             _get_executor().submit(_run_sync_job, job_id, erp_id, timetable_slots, scope, subject_code, holidays or [])

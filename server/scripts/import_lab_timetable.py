@@ -120,6 +120,8 @@ def extract_tables_from_md(filepath, base_lab_group):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--dry-run", action="store_true")
+    ap.add_argument("--force", action="store_true",
+                    help="Also delete labs that students changed, with those changes.")
     ap.add_argument(
         "--semester",
         required=False,
@@ -162,7 +164,6 @@ def main():
             r["year"] = year
             r["sem"] = sem
             r["branch"] = branch
-            r["sec"] = None # Labs apply to all sections
             all_rows.append(r)
             
     print(f"Extracted {len(all_rows)} lab sessions.")
@@ -171,37 +172,33 @@ def main():
         for r in all_rows[:5]: print(r)
         return
         
-    import db.connection as dbc
-    
-    # We DO NOT clear timetable_master here, we just insert labs
-    # However, to avoid duplicate inserts on re-runs, we delete existing labs
-    # -- scoped to this semester only, so re-running for a new semester
-    # doesn't wipe out a previous semester's still-relevant lab rows.
-    print(f"Clearing old lab sessions for semester '{args.semester}'...")
-    dbc.execute(
-        "DELETE FROM timetable_master WHERE (lab_group IS NOT NULL OR session_type IN ('lab', 'tutorial')) "
-        "AND semester_label = %s",
-        (args.semester,),
-    )
+    from psycopg2 import sql
 
-    SQL = (
-        "INSERT INTO timetable_master "
-        "(year,sem,sec,day_of_week,start_time,end_time,"
-        "course_code,course_name,session_type,room,faculty_name,course_type,program,branch,lab_group,semester_label) "
-        "VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)"
-    )
-    
-    insert_data = []
-    for r in all_rows:
-        session_type = "tutorial" if "tutorial" in r["course_name"].lower() else "lab"
-        insert_data.append((
-            r["year"], r["sem"], r["sec"], r["day_of_week"], r["start_time"], r["end_time"],
-            r["course_code"], r["course_name"], session_type, r["room"], r["faculty_name"],
-            "Core", r["program"], r["branch"], r["lab_group"], args.semester
-        ))
-        
-    dbc.executemany(SQL, insert_data)
-    print("Done inserting lab sessions.")
+    import db.connection as dbc
+    from db.timetable_rows import StudentChoicesAtRisk, replace_rows
+
+    rows = [{
+        "year": r["year"], "sem": r["sem"], "sec": "", "day_of_week": r["day_of_week"],  # labs apply to all sections
+        "start_time": r["start_time"], "end_time": r["end_time"], "course_code": r["course_code"],
+        "course_name": r["course_name"],
+        "session_type": "tutorial" if "tutorial" in r["course_name"].lower() else "lab",
+        "room": r["room"], "faculty_name": r["faculty_name"], "course_type": "Core", "program": r["program"],
+        "branch": r["branch"], "lab_group": r["lab_group"], "semester_label": args.semester,
+    } for r in all_rows]
+    if not rows:
+        print("No lab sessions found. Nothing was changed.")
+        return
+    # Only this term's labs, in one transaction, so a failure leaves them as they were.
+    try:
+        with dbc.get_conn() as conn, conn.cursor() as cur:
+            written, gone = replace_rows(
+                cur, sql.SQL("(lab_group IS NOT NULL OR session_type IN ('lab', 'tutorial')) "
+                             "AND semester_label = %s AND NOT workbook_managed"),
+                (args.semester,), rows, force=args.force)
+    except StudentChoicesAtRisk as exc:
+        print(f"ERROR: {exc}")
+        sys.exit(1)
+    print(f"Wrote {written} lab sessions and removed {gone}.")
 
 if __name__ == "__main__":
     main()

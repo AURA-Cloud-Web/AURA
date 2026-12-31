@@ -177,7 +177,7 @@ def get_latest_job(erp_id: str) -> dict | None:
     with _connect() as conn:
         job = _job_dict(conn.execute(
             """SELECT * FROM gcal_sync_jobs WHERE erp_id = ?
-               ORDER BY triggered_at DESC, job_id DESC LIMIT 1""",
+               AND scope <> 'unsync' ORDER BY triggered_at DESC, job_id DESC LIMIT 1""",
             (erp_id,),
         ).fetchone())
     if _is_stale_job(job):
@@ -185,7 +185,7 @@ def get_latest_job(erp_id: str) -> dict | None:
         with _connect() as conn:
             job = _job_dict(conn.execute(
                 """SELECT * FROM gcal_sync_jobs WHERE erp_id = ?
-                   ORDER BY triggered_at DESC, job_id DESC LIMIT 1""",
+                   AND scope <> 'unsync' ORDER BY triggered_at DESC, job_id DESC LIMIT 1""",
                 (erp_id,),
             ).fetchone())
     return job

@@ -3795,6 +3795,29 @@ class AuraChatGraph:
         state["result"] = out
         return state
 
+    def _press_booking_button(self, query, identity, request_context, calendar_action, thread_id, on_status) -> dict | None:
+        """Confirm, move or cancel the booking a button names. The words sent with it are not a request to read."""
+        role = str(getattr(request_context, "effective_role", None) or getattr(identity, "role", None) or "")
+        if role not in ("student", "faculty") or not getattr(identity, "erp_id", None):
+            return None
+        try:
+            result = self.timetable_agent.run(
+                query=str(query or ""),
+                identity=_build_tool_identity_payload(identity, role=role),
+                request_context=request_context,
+                thread_id=thread_id,
+                calendar_action=calendar_action,
+                status_callback=on_status,
+            )
+        except Exception as exc:
+            log_soft_failure("AURA-GRAPH-004", "booking_button", exc=exc, degraded_to="booking_error")
+            return {"answer": "I couldn't change that booking just now. Please try again.", "sources": [],
+                    "is_personal_data": True, "status": "failed"}
+        return {
+            "answer": (result.get("answer") or "").strip(), "sources": [], "is_personal_data": True,
+            **{key: result[key] for key in ("action_required", "timetable_changed") if result.get(key)},
+        }
+
     def _n_classify(self, state: AuraState) -> AuraState:
         from pipeline.intent_planning.graph import enforce_protected
         from pipeline.prechecks.calendar_precheck import is_public_calendar_document
@@ -4569,8 +4592,12 @@ class AuraChatGraph:
                 }
             pending_task = None
             pending_task_store_failed = False
+            # A button of a booking names the booking itself. There is no plan to wait for.
+            booking_button = isinstance(calendar_action, dict) and bool(
+                calendar_action.get("bookingId") and not calendar_action.get("taskId")
+            )
             pending_action_turn = bool(
-                thread_id and getattr(identity, "erp_id", None)
+                thread_id and getattr(identity, "erp_id", None) and not booking_button
                 and (_has_pending_phase2_task_for_turn(str(query or ""), identity, str(thread_id))
                      or (isinstance(calendar_action, dict) and calendar_action.get("decision")
                          in {"confirm", "approve", "modify", "alternatives", "cancel", "reject", "reschedule"}))
@@ -4640,6 +4667,11 @@ class AuraChatGraph:
                     "failure_stage": "strict_guardrail",
                     "failure_reason": "PRIVACY_POLICY_BLOCK",
                 }
+            if booking_button:
+                pressed = AuraChatGraph._press_booking_button(
+                    self, query, identity, request_context, calendar_action, thread_id, on_status)
+                if pressed is not None:
+                    return pressed
             if (pending_task and isinstance(calendar_action, dict)
                     and getattr(pending_task, "erp_id", None) == getattr(identity, "erp_id", None)
                     and getattr(pending_task, "thread_id", None) == thread_id

@@ -223,7 +223,7 @@ from 21 to 4 after fixes; its verdict is still "not ready", held back by provide
 the four open cases and pending release gates. On a
 110-question [answer audit](docs/architecture.md#how-good-the-answers-are), 84 answers passed on
 27 December, up from 45 on 15 December. The team knew those questions while fixing AURA; on 20
-questions kept aside, 19 passed. Accuracy on all student questions is still unmeasured.
+questions kept aside, 19 passed. Code and documents have changed since that run. Accuracy on all student questions is still unmeasured.
 
 ## Quick start
 

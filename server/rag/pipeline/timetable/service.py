@@ -859,7 +859,9 @@ def _find_master_id(
     dept: Optional[str] = None,
     lab_group: Optional[str] = None,
     erp_id: Optional[str] = None,
+    master_id: Optional[str] = None,
 ) -> Optional[str]:
+    """The class on the student's own timetable, by its id or else by day, time and course."""
     rows = _narrow_by_course_branch_map(get_master_rows(year, sem, sec, dept, lab_group), dept)
     rows = _exclude_electives(rows)
     if erp_id:
@@ -869,6 +871,8 @@ def _find_master_id(
                 r for r in _narrow_by_dept(get_all_elective_rows(year, sem), dept)
                 if str(r["id"]) in selected_ids
             )
+    if master_id:
+        return next((row["id"] for row in rows if str(row["id"]) == master_id), None)
     for row in rows:
         if row["day_of_week"] != day_of_week:
             continue
@@ -915,10 +919,12 @@ def apply_change(
     room: Optional[str] = None,
     faculty_name: Optional[str] = None,
     note: Optional[str] = None,
+    replaces: Optional[str] = None,
 ) -> dict:
     """Writes ONE new override row scoped to identity.erp_id. `kind` is one of
     'replace' | 'add' | 'remove'. Never accepts an erp_id/student_id argument —
-    the requester can only ever edit their own timetable."""
+    the requester can only ever edit their own timetable. `replaces` is the id of the class
+    as the timetable shows it, for a change of the day, time or code that it is known by."""
     year, sem, sec = _require_cohort(identity)
 
     if kind not in ("replace", "add", "remove"):
@@ -943,6 +949,7 @@ def apply_change(
             dept=_resolve_student_scope_once(identity)[3],
             lab_group=_resolve_lab_group(identity),
             erp_id=_field(identity, "erp_id"),
+            master_id=replaces,
         )
         if master_id is None:
             raise TimetableError(

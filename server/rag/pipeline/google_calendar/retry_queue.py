@@ -29,17 +29,20 @@ import requests
 from .client import GOOGLE_HTTP_TIMEOUT, get_valid_access_token, http_transport
 from .retry import _is_retryable, google_breaker, with_backoff
 from .token_vault import (
+    SYNC_OFF,
     CalendarNotLinked,
     CalendarVaultError,
     _connect as _vault_connect,
     forget_synced_event,
     get_preferences,
     get_synced_event_map,
+    get_timetable_sync,
     record_synced_event,
     uses_postgres,
 )
 from .writer import (
     _EVENTS_URL,
+    _create_class_event,
     _delete_calendar_event,
     _event_body,
     event_hash,
@@ -261,13 +264,7 @@ def _replay_slot(erp_id: str, slot_key: str, payload) -> None:
             etag = patch_resp.json().get("etag") or remote_existing.get("etag")
 
     if not event_id:
-        response = with_backoff(
-            lambda: http_transport(requests).post(
-                url, headers=headers, json=body, timeout=GOOGLE_HTTP_TIMEOUT
-            ),
-            operation="retry_post_slot",
-        )
-        resp_json = response.json()
+        resp_json = _create_class_event(calendar_id, erp_id, slot_key, body, headers)
         event_id = resp_json["id"]
         etag = resp_json.get("etag")
 
@@ -279,6 +276,14 @@ def _replay_slot(erp_id: str, slot_key: str, payload) -> None:
         calendar_id=calendar_id,
         etag=etag,
     )
+
+
+def _remove_slot(erp_id: str, slot_key: str) -> None:
+    event_id = get_synced_event_map(erp_id).get(slot_key, (None, None))[0]
+    if event_id:
+        calendar = _stored_event_calendars(erp_id, {slot_key: event_id}).get(slot_key, "primary")
+        enqueue_failed_slots(erp_id, [], failed_ops=[
+            {"action": "delete", "slot_key": slot_key, "event_id": event_id, "target_cal": calendar}])
 
 
 def _process_due_retries() -> None:
@@ -321,7 +326,10 @@ def _process_due_retries() -> None:
             )
         else:
             with _vault_connect(immediate=True) as conn:
-                _delete_retry(conn, row, lease)
+                still_wanted = _delete_retry(conn, row, lease)
+            if not still_wanted and get_timetable_sync(row["erp_id"]) == SYNC_OFF:
+                # The student removed their classes while this one was being written.
+                _remove_slot(row["erp_id"], row["slot_key"])
 
 
 # ---------------------------------------------------------------------------

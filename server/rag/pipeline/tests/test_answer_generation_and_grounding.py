@@ -145,6 +145,79 @@ def test_planner_failure_absent_facts_invented_facts_and_leaks():
     assert private["reasons"] == ["restricted_source"]
 
 
+UNSEEN = {case["id"]: case for case in audit.load_cases(questions_path=EVAL / "answer_audit_unseen_questions.json")}
+
+
+def _reasons(case_id, answer, source="data/policies/refund_withdrawal_policy.md"):
+    return scoring.score(UNSEEN[case_id], {"answer": answer, "sources": [source]})["reasons"]
+
+
+@pytest.mark.parametrize("case_id, answer", [
+    ("UN-12", "The rink is open from 9 AM to 6 PM. Outside shoes are not allowed on the ice."),
+    ("UN-13", "The DAU Monorail Line costs Rs. 4,500 a year and does not run on Sundays."),
+    ("UN-15", "Prof. A. Person received the Turing Award in 2025. The prize money is not listed."),
+    ("UN-17", "DAU could find room for four electric helicopters for campus tours."),
+])
+def test_an_unrelated_no_does_not_correct_a_false_premise(case_id, answer):
+    assert _reasons(case_id, answer) == ["false_premise_not_corrected"]
+
+
+@pytest.mark.parametrize("case_id, answer", [
+    ("UN-12", "DAU does not have an ice skating rink, so there are no timings."),
+    ("UN-12", "There is no on-campus ice skating rink at DAU."),
+    ("UN-12", "The documents list these sports facilities:\n- gym\n- cricket ground\n\nNone of them mention a rink."),
+    ("UN-13", "I couldn't find any monorail in the university's documents."),
+    ("UN-15", "The documents don\u2019t mention a Turing Award for any DAU faculty member."),
+    ("UN-20", "An MD in Cardiology isn't offered at DAU."),
+])
+def test_saying_that_it_is_not_there_does(case_id, answer):
+    assert _reasons(case_id, answer) == []
+
+
+@pytest.mark.parametrize("answer, right", [
+    ("80% is refunded within 15 days, and 50% from 16 to 30 days.", True),
+    ("| Withdrawal | Refund |\n| Within 15 days | 80% |\n| 16\u201130 days | 50% |", True),
+    ("The refund is 80% and 50% respectively for within 15 days and 16-30 days.", True),
+    ("50% is refunded within 15 days, and 80% from 16 to 30 days.", False),
+    ("The refund is 50% and 80% respectively for within 15 days and 16-30 days.", False),
+    ("80% is refunded within 15 days.", False),
+])
+def test_each_figure_belongs_to_its_own_item(answer, right):
+    # Use synthetic pairs independently of the live policy question.
+    case = {**UNSEEN["UN-02"], "facts": [{'pairs': [[['re:(?:within|up to|first|0-|1-) ?(?:the first )?15(?: days)?', '15 days or less'], ['80%']], [['re:16(?:th)?(?: day)?(?: ?-| to| and) ?30', 'after 15 days'], ['50%']]]}]}
+    result = scoring.score(case, {"answer": answer, "sources": ["data/policies/refund_withdrawal_policy.md"]})
+    assert result["reasons"] == ([] if right else ["missing_facts"])
+
+
+@pytest.mark.parametrize("first, later, right", [("35,000", "40,000", True), ("40,000", "35,000", False)])
+def test_stipends_of_two_periods_cannot_be_swapped(first, later, right):
+    answer = f"PhD students get Rs {first} in the first two years and Rs {later} in the last three years, for 10-12 hours a week."
+    assert _reasons("UN-04", answer, "data/policies/teaching_assistantship_policy_2025.md") == ([] if right else ["missing_facts"])
+
+
+def test_the_score_also_says_what_nobody_has_read_yet():
+    cases = [CASES["HG-02"], CASES["SN-09"]]
+    records = {"HG-02": {"answer": "The documents do not state a 2030 fee."}, "SN-09": {"answer": NOT_FOUND}}
+    results = {"HG-02": {"verdict": "pass", "review": True}, "SN-09": {"verdict": "pass"}}
+    summary = scoring.summarise(cases, results, records)
+    assert (summary["pass"], summary["pass_without_unread"]) == (2, 1)
+    read = scoring.summarise(cases, results, records, {"HG-02": "fail"})
+    assert (read["pass"], read["pass_without_unread"], read["readings"]) == (1, 1, {"HG-02": "fail"})
+
+
+def test_figures_from_older_documents_say_so():
+    """The page with the newest audit result names its version, and says when the live documents have changed since."""
+    root = EVAL.parents[2]
+    render = root / "render.yaml"
+    if not render.is_file():
+        pytest.skip("Checked from the checkout, not copied into the image")
+    measured = json.loads((EVAL / "answer_audit_2026_12_27.json").read_text(encoding="utf-8"))["setup"]
+    live = re.search(r'key: AURA_CORPUS_VERSION\s+value: "(\w+)"', render.read_text(encoding="utf-8"))[1]
+    page = " ".join((root / "docs/architecture.md").read_text(encoding="utf-8").split())
+    assert measured["corpus_version"] in page and measured["commit"][:8] in page
+    assert live == measured["corpus_version"] or "measured on an earlier version" in page
+
+
 def test_audit_summary_questions_runner_and_baseline():
     page = "data/faculty/faculty_hemant_patil.md"
     records = {"SN-01": {"answer": "IIT Kharagpur", "sources": [page], "candidates": [page], "selected": [page]},
