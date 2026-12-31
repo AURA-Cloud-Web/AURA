@@ -59,8 +59,9 @@ def _require_admin(identity: Identity = Depends(require_identity)) -> Identity:
     return identity
 
 
+# A plain function runs in a thread, so a slow database holds up this report and nothing else.
 @router.post("/bug-report")
-async def submit_bug_report(
+def submit_bug_report(
     query_text: str = Form(..., min_length=1, max_length=5000),
     category: str = Form("other"),
     image: UploadFile | None = File(None),
@@ -93,7 +94,7 @@ async def submit_bug_report(
 
             size = 0
             with open(dest_path, "wb") as out:
-                while chunk := await image.read(1024 * 1024):
+                while chunk := image.file.read(1024 * 1024):
                     if size == 0 and not is_image(chunk):
                         raise HTTPException(status_code=400, detail="The screenshot is not a picture")
                     size += len(chunk)
