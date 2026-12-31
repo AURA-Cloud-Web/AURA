@@ -22,7 +22,7 @@ from typing import Any, Optional
 from zoneinfo import ZoneInfo
 
 from ..google_calendar import reader
-from . import booking_store, context_retriever, directory_service, service
+from . import academic_calendar, booking_store, context_retriever, directory_service, service
 from .booking_schemas import (
     BookingPolicy,
     DirectoryParticipant,
@@ -102,8 +102,9 @@ def _expand_weekly_timetable_spans(
     end_utc: datetime.datetime,
     tz_name: str,
     holidays: set[str],
+    erp_id: str,
 ) -> list[OpaqueBusySpan]:
-    """Expand weekly recurring timetable slots into opaque UTC busy intervals."""
+    """Expand weekly recurring timetable slots into opaque UTC busy intervals, on the days classes run."""
     tz = ZoneInfo(tz_name)
     start_local = start_utc.astimezone(tz)
     end_local = end_utc.astimezone(tz)
@@ -113,7 +114,7 @@ def _expand_weekly_timetable_spans(
     out: list[OpaqueBusySpan] = []
     while cur_date <= end_date:
         if cur_date.isoformat() not in holidays:
-            dow = cur_date.weekday()
+            dow = academic_calendar.class_weekday(cur_date, erp_id)
             for slot in slots:
                 if slot.get("day_of_week") != dow:
                     continue
@@ -309,7 +310,7 @@ def get_participant_availability(
 
     if tt_slots:
         busy_spans.extend(
-            _expand_weekly_timetable_spans(tt_slots, start_utc, end_utc, tz_name, holiday_set)
+            _expand_weekly_timetable_spans(tt_slots, start_utc, end_utc, tz_name, holiday_set, part.erp_id)
         )
 
     # 3. Existing active AURA bookings (opaque UTC spans).

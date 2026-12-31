@@ -1268,16 +1268,24 @@ def check_my_schedule(
     if start_time is not None and _to_minutes(end_time) <= _to_minutes(start_time):
         raise TimetableError("end_time must be after start_time.")
 
-    day_slots = sorted(
-        (s for s in effective["timetable"] if s["day_of_week"] == day_idx),
-        key=lambda s: s["start_time"],
-    )
+    def classes_of(weekday):
+        return sorted((s for s in effective["timetable"] if s["day_of_week"] == weekday), key=lambda s: s["start_time"])
+
+    # Holidays, breaks and exams have no classes, and some days run on another weekday's timetable.
+    erp_id = str(_field(identity, "erp_id") or "")
+    runs_as = academic_calendar.class_weekday(resolved_date, erp_id)
+    day_slots = [] if runs_as is None else classes_of(runs_as)
 
     result: dict = {
         "day": day_name(day_idx),
-        **({"date": resolved_date.isoformat()} if resolved_date is not None else {}),
+        "date": resolved_date.isoformat(),
         "classes": day_slots,
     }
+    if runs_as is None:
+        result["no_classes_because"] = academic_calendar.why_no_classes(resolved_date, erp_id)
+        result["classes_in_a_normal_week"] = classes_of(day_idx)
+    elif runs_as != day_idx:
+        result["runs_on_the_timetable_of"] = day_name(runs_as)
     if start_time is not None:
         conflicts = [
             s for s in day_slots
@@ -1290,6 +1298,37 @@ def check_my_schedule(
 
 
 # -- Any-cohort timetable lookup (read-only, not scoped to the requester) -----
+
+
+_DEGREES = ("BTECH", "BSMS", "MSC", "MTECH", "PHD")
+
+
+def _rows_of_programme(rows: list[dict], program: Optional[str], branch: Optional[str]) -> list[dict]:
+    """The classes of the named programme and branch, or [] when none are known for them."""
+    asked, asked_branch = _normalize_dept(program), _normalize_dept(branch)
+    # "MSc IT" can come as a programme, as a branch, or split over both.
+    degree = next((d for d in _DEGREES for text in (asked, asked_branch) if text.startswith(d)), None)
+    if asked and not degree:
+        asked, asked_branch = "", asked_branch or asked  # A branch in the place of the programme.
+    named = asked_branch.removeprefix(degree or "") or asked.removeprefix(degree or "")
+
+    if not named:
+        # Sections and "semester 4" alone mean BTech, where nearly everyone is.
+        wanted = degree or "BTECH"
+        kept = [r for r in rows if _normalize_dept(r.get("program")) in ("", wanted)]
+        if degree or not kept:
+            return kept
+        # Without a branch, only add the shared classes of the branches in this section.
+        branches = {_normalize_dept(r.get("branch")) for r in kept if r["sec"]}
+        return [r for r in kept if r["sec"] or not branches or _normalize_dept(r.get("branch")) in branches | {""}]
+
+    needle = named if degree in (None, "BTECH") else degree + named
+    kept = _narrow_by_dept(rows, needle)
+    tagged = [r for r in rows if _normalize_dept(r.get("branch"))]
+    if tagged and not any(_normalize_dept(r.get("branch")) for r in kept):
+        return []
+    return _narrow_by_course_branch_map(kept, needle)
+
 
 
 def get_timetable_for_cohort(
@@ -1307,11 +1346,10 @@ def get_timetable_for_cohort(
     schedule for whichever cohort was asked about.
 
     `sec` defaults to 'A' when omitted, matching the rest of the timetable
-    feature's default section. `branch`/`program` are a soft filter only:
-    timetable_master.branch/program can be NULL on rows imported before
-    those columns existed (see migration 007), so a non-matching/empty
-    result after filtering falls back to the unfiltered sem+sec rows rather
-    than reporting "not found" over a cosmetic label mismatch.
+    feature's default section. Classes without a section are for all sections
+    and belong to every one of them. A programme or branch that is named has to
+    match: another programme's classes are never shown in its place. Electives
+    are left out, because which of them a student takes is a personal choice.
     """
     if sem is None and year is not None:
         # Infer current semester from the current month:
@@ -1329,7 +1367,7 @@ def get_timetable_for_cohort(
 
     sec_norm = (sec or "A").strip().upper()
 
-    where = ["sem = %s", "sec = %s"]
+    where = ["sem = %s", "sec IN (%s, '')"]
     params: list = [int(sem), sec_norm]
     if year is not None:
         where.append("year = %s")
@@ -1348,19 +1386,17 @@ def get_timetable_for_cohort(
         tuple(params),
     )
 
-    needle = (branch or program or "").strip().lower()
-    if needle and rows:
-        narrowed = [
-            r for r in rows
-            if needle in (r.get("branch") or "").lower() or needle in (r.get("program") or "").lower()
-        ]
-        if narrowed:
-            rows = narrowed
+    core = _exclude_electives(rows)
+    has_electives = len(core) < len(rows)
+    rows = _rows_of_programme(core, program, branch)
+    has_section = any(r["sec"] == sec_norm for r in rows)
 
     if not rows:
         where_desc = f"Semester {sem}, Section '{sec_norm}'"
         if year is not None:
             where_desc = f"Year {year}, " + where_desc
+        if program:
+            where_desc += f", Programme '{program}'"
         if branch:
             where_desc += f", Branch '{branch}'"
         raise TimetableError(
@@ -1378,10 +1414,12 @@ def get_timetable_for_cohort(
         "cohort": {
             "year": resolved_year,
             "sem": int(sem),
-            "sec": sec_norm,
-            "branch": resolved_branch,
+            "sec": sec_norm if has_section else None,
+            "program": next((r["program"] for r in rows if r.get("program")), program),
+            "branch": branch or resolved_branch,
         },
         "timetable": slots,
+        **({"note": "Electives are not listed. Each student chooses their own."} if has_electives else {}),
     }
 
 
