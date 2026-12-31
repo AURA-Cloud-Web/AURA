@@ -13,10 +13,13 @@ from __future__ import annotations
 
 import datetime
 import json
+import logging
 import sqlite3
 import threading
 import uuid
 from typing import Any, Optional
+
+from pydantic import ValidationError
 
 from ..google_calendar import token_vault
 from .booking_schemas import (
@@ -33,6 +36,8 @@ from .booking_schemas import (
     SharedEventRecord,
     AppointmentRecord,
 )
+
+logger = logging.getLogger("aura.timetable.bookings")
 
 _SQLITE_SCHEMA_LOCK = threading.Lock()
 _INITIALIZED_DBS: set[str] = set()
@@ -225,9 +230,11 @@ def _ensure_tables(conn: Any) -> None:
                 allowed_departments TEXT NOT NULL DEFAULT '[]',
                 updated_by_erp_id TEXT,
                 created_at TEXT NOT NULL,
-                updated_at TEXT NOT NULL
+                updated_at TEXT NOT NULL,
+                set_fields TEXT
             )"""
         )
+        token_vault._add_column_if_missing(conn, "gcal_booking_policies", "set_fields", "TEXT")
         conn.execute(
             """CREATE TABLE IF NOT EXISTS gcal_faculty_availability_rules (
                 rule_id TEXT PRIMARY KEY,
@@ -478,36 +485,67 @@ def get_booking_policy(policy_scope: str = "university:default") -> Optional[Boo
     return _row_to_policy(row) if row else None
 
 
+def _policy_scopes(faculty_erp_id: Optional[str] = None, department: Optional[str] = None) -> list[str]:
+    """The layers that apply, widest first."""
+    scopes = ["university:default"]
+    if department and str(department).strip():
+        scopes.append(f"department:{str(department).strip().upper()}")
+    if faculty_erp_id and str(faculty_erp_id).strip():
+        scopes.append(f"faculty:{str(faculty_erp_id).strip()}")
+    return scopes
+
+
+def _policy_choices(row: Any) -> dict[str, Any]:
+    """The settings this layer chose itself. It takes the others from the wider layers."""
+    values = _row_to_policy(row).model_dump(mode="json", include=set(BookingPolicyUpdate.model_fields))
+    chosen = _parse_json_col(dict(row).get("set_fields"), None)
+    if chosen is None:
+        # Saved before layers remembered their choices: what differs from the built-in value was chosen.
+        built_in = BookingPolicy().model_dump(mode="json")
+        chosen = [field for field, value in values.items() if value != built_in[field]]
+    return {field: values[field] for field in chosen if field in values}
+
+
+def _merge_policy_layers(conn: Any, scopes: list[str]) -> BookingPolicy:
+    placeholders = ", ".join(["?"] * len(scopes))
+    rows = conn.execute(
+        f"SELECT * FROM gcal_booking_policies WHERE policy_scope IN ({placeholders})", tuple(scopes),
+    ).fetchall()
+    by_scope = {str(r["policy_scope"]): r for r in rows}
+    merged = BookingPolicy()
+    for scope in scopes:
+        if scope not in by_scope:
+            continue
+        row = by_scope[scope]
+        about = _row_to_policy(row).model_dump(mode="json", exclude=set(BookingPolicyUpdate.model_fields))
+        merged = merged.model_copy(update=about)
+        choices = _policy_choices(row)
+        try:
+            merged = _with_choices(merged, choices)
+        except ValidationError:
+            # A wider layer has changed since. Keep the choices that still fit.
+            logger.warning("Some booking rules of %s no longer fit the wider ones.", scope.split(":")[0])
+            for field, value in choices.items():
+                try:
+                    merged = _with_choices(merged, {field: value})
+                except ValidationError:
+                    continue
+    return merged
+
+
+def _with_choices(policy: BookingPolicy, choices: dict[str, Any]) -> BookingPolicy:
+    return BookingPolicy.model_validate({**policy.model_dump(mode="json"), **choices})
+
+
 def get_effective_policy(
     *,
     faculty_erp_id: Optional[str] = None,
     department: Optional[str] = None,
 ) -> BookingPolicy:
     """Resolve layered scheduling policy: defaults -> university -> department -> faculty."""
-    scopes = ["university:default"]
-    if department and str(department).strip():
-        scopes.append(f"department:{str(department).strip().upper()}")
-    if faculty_erp_id and str(faculty_erp_id).strip():
-        scopes.append(f"faculty:{str(faculty_erp_id).strip()}")
-
     with token_vault._connect() as conn:
         _ensure_tables(conn)
-        placeholders = ", ".join(["?"] * len(scopes))
-        rows = conn.execute(
-            f"SELECT * FROM gcal_booking_policies WHERE policy_scope IN ({placeholders})",
-            tuple(scopes),
-        ).fetchall()
-
-    by_scope = {str(r["policy_scope"]): _row_to_policy(r) for r in rows}
-    base = BookingPolicy()
-    merged = base.model_dump(mode="json")
-    for sc in scopes:
-        if sc in by_scope:
-            layer = by_scope[sc].model_dump(mode="json")
-            for k, v in layer.items():
-                if v is not None:
-                    merged[k] = v
-    return BookingPolicy.model_validate(merged)
+        return _merge_policy_layers(conn, _policy_scopes(faculty_erp_id, department))
 
 
 def upsert_booking_policy(
@@ -516,7 +554,13 @@ def upsert_booking_policy(
     scope_id: str = "default",
     patch: BookingPolicyUpdate | dict[str, Any],
     updated_by_erp_id: str,
+    department: Optional[str] = None,
 ) -> BookingPolicy:
+    """Save the settings in `patch` for one layer and return what now applies there.
+
+    A setting that equals the one of the wider layers is not a choice of this layer,
+    so it follows them when they change. `department` is the one a professor belongs to.
+    """
     policy_scope = f"{scope_type}:{scope_id}" if scope_type != "department" else f"department:{scope_id.upper()}"
     if scope_type == "university" and scope_id == "default":
         policy_scope = "university:default"
@@ -530,18 +574,21 @@ def upsert_booking_policy(
             "SELECT * FROM gcal_booking_policies WHERE policy_scope = ?",
             (policy_scope,),
         ).fetchone()
-        base = _row_to_policy(row) if row else BookingPolicy(
-            policy_scope=policy_scope,
-            scope_type=scope_type,  # type: ignore[arg-type]
-            scope_id=scope_id,
-        )
-        merged = base.model_dump(mode="json")
-        merged.update(patch_data)
-        merged["policy_scope"] = policy_scope
-        merged["scope_type"] = scope_type
-        merged["scope_id"] = scope_id
-        merged["updated_by_erp_id"] = updated_by_erp_id
-        validated = BookingPolicy.model_validate(merged)
+        wider = [] if scope_type == "university" else _policy_scopes(
+            department=department if scope_type == "faculty" else None)
+        inherited = _merge_policy_layers(conn, wider) if wider else BookingPolicy()
+        choices = {**(_policy_choices(row) if row else {}), **patch_data}
+        validated = _with_choices(inherited, {
+            **choices,
+            "policy_scope": policy_scope,
+            "scope_type": scope_type,
+            "scope_id": scope_id,
+            "updated_by_erp_id": updated_by_erp_id,
+            "created_at": _to_iso_str(row["created_at"]) if row else None,
+        })
+        inherited_values = inherited.model_dump(mode="json")
+        checked = validated.model_dump(mode="json")
+        set_fields = [field for field in choices if checked[field] != inherited_values[field]]
         dumped = validated.model_dump(mode="json")
         created_at = validated.created_at or now_iso
 
@@ -553,9 +600,10 @@ def upsert_booking_policy(
                 max_horizon_days, buffer_minutes, cancellation_cutoff_minutes,
                 require_faculty_approval, auto_confirm_office_hours,
                 allowed_booking_types, allowed_departments, updated_by_erp_id,
-                created_at, updated_at
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                created_at, updated_at, set_fields
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             ON CONFLICT (policy_scope) DO UPDATE SET
+                set_fields = EXCLUDED.set_fields,
                 working_days = EXCLUDED.working_days,
                 work_start_hhmm = EXCLUDED.work_start_hhmm,
                 work_end_hhmm = EXCLUDED.work_end_hhmm,
@@ -597,6 +645,7 @@ def upsert_booking_policy(
                 updated_by_erp_id,
                 created_at,
                 now_iso,
+                json.dumps(set_fields),
             ),
         )
         saved = conn.execute(
@@ -1607,40 +1656,49 @@ def update_appointment_details(
 # ── Shared University Events CRUD ────────────────────────────────────────────
 
 
+def _shared_event_fields(row: Any) -> dict[str, Any]:
+    d = dict(row)
+    return {
+        "event_id": str(d["event_id"]),
+        "title": str(d["title"]),
+        "description": d.get("description"),
+        "event_type": d["event_type"],
+        "visibility_scope": d["visibility_scope"],
+        "department": d.get("department"),
+        "target_year": int(d["target_year"]) if d.get("target_year") is not None else None,
+        "target_sem": int(d["target_sem"]) if d.get("target_sem") is not None else None,
+        "target_sec": d.get("target_sec"),
+        "organizer_erp_id": str(d["organizer_erp_id"]),
+        "organizer_name": d.get("organizer_name"),
+        "location": d.get("location"),
+        "meeting_link": d.get("meeting_link"),
+        "start_at": _to_utc_iso(d["start_at"]),
+        "end_at": _to_utc_iso(d["end_at"]),
+        "timezone": str(d.get("timezone") or "Asia/Kolkata"),
+        "max_participants": int(d["max_participants"]) if d.get("max_participants") is not None else None,
+        "status": d["status"],
+        "google_event_id": d.get("google_event_id"),
+        "metadata": _parse_json_col(d.get("metadata"), {}),
+        "created_at": _to_iso_str(d.get("created_at")),
+        "updated_at": _to_iso_str(d.get("updated_at")),
+    }
+
+
 def _row_to_shared_event(
     row: Any,
     *,
     going_count: int = 0,
     interested_count: int = 0,
     my_rsvp: Optional[str] = None,
+    for_repair: bool = False,
 ) -> SharedEventRecord:
-    d = dict(row)
-    return SharedEventRecord(
-        event_id=str(d["event_id"]),
-        title=str(d["title"]),
-        description=d.get("description"),
-        event_type=d["event_type"],
-        visibility_scope=d["visibility_scope"],
-        department=d.get("department"),
-        target_year=int(d["target_year"]) if d.get("target_year") is not None else None,
-        target_sem=int(d["target_sem"]) if d.get("target_sem") is not None else None,
-        target_sec=d.get("target_sec"),
-        organizer_erp_id=str(d["organizer_erp_id"]),
-        organizer_name=d.get("organizer_name"),
-        location=d.get("location"),
-        meeting_link=d.get("meeting_link"),
-        start_at=_to_utc_iso(d["start_at"]),
-        end_at=_to_utc_iso(d["end_at"]),
-        timezone=str(d.get("timezone") or "Asia/Kolkata"),
-        max_participants=int(d["max_participants"]) if d.get("max_participants") is not None else None,
-        status=d["status"],
-        google_event_id=d.get("google_event_id"),
+    """`for_repair` takes a row as it is, so that its organizer can correct or cancel it."""
+    build = SharedEventRecord.model_construct if for_repair else SharedEventRecord
+    return build(
+        **_shared_event_fields(row),
         going_count=going_count,
         interested_count=interested_count,
         my_rsvp=my_rsvp,  # type: ignore[arg-type]
-        metadata=_parse_json_col(d.get("metadata"), {}),
-        created_at=_to_iso_str(d.get("created_at")),
-        updated_at=_to_iso_str(d.get("updated_at")),
     )
 
 
@@ -1690,7 +1748,9 @@ def create_shared_event_record(event: SharedEventRecord) -> SharedEventRecord:
     return _row_to_shared_event(row)
 
 
-def get_shared_event_record(event_id: str, *, viewer_erp_id: Optional[str] = None) -> SharedEventRecord:
+def get_shared_event_record(
+    event_id: str, *, viewer_erp_id: Optional[str] = None, for_repair: bool = False,
+) -> SharedEventRecord:
     with token_vault._connect() as conn:
         _ensure_tables(conn)
         row = conn.execute(
@@ -1706,7 +1766,9 @@ def get_shared_event_record(event_id: str, *, viewer_erp_id: Optional[str] = Non
     going = sum(1 for r in rsvps if r["rsvp_status"] == "going")
     interested = sum(1 for r in rsvps if r["rsvp_status"] == "interested")
     my_rsvp = next((str(r["rsvp_status"]) for r in rsvps if viewer_erp_id and str(r["erp_id"]) == viewer_erp_id), None)
-    return _row_to_shared_event(row, going_count=going, interested_count=interested, my_rsvp=my_rsvp)
+    return _row_to_shared_event(
+        row, going_count=going, interested_count=interested, my_rsvp=my_rsvp, for_repair=for_repair,
+    )
 
 
 def list_shared_event_records(
@@ -1747,15 +1809,22 @@ def list_shared_event_records(
         if viewer_erp_id and str(rr["erp_id"]) == viewer_erp_id:
             counts[eid]["mine"] = st
 
-    return [
-        _row_to_shared_event(
-            r,
-            going_count=counts[str(r["event_id"])]["going"],
-            interested_count=counts[str(r["event_id"])]["interested"],
-            my_rsvp=counts[str(r["event_id"])]["mine"],
-        )
-        for r in rows
-    ]
+    events = []
+    for r in rows:
+        eid = str(r["event_id"])
+        try:
+            events.append(
+                _row_to_shared_event(
+                    r,
+                    going_count=counts[eid]["going"],
+                    interested_count=counts[eid]["interested"],
+                    my_rsvp=counts[eid]["mine"],
+                )
+            )
+        except ValueError as exc:
+            # One event that cannot be read must not take the others with it.
+            logger.warning("Left out shared event %s, which cannot be read: %s", eid, type(exc).__name__)
+    return events
 
 
 def update_shared_event_record(event_id: str, updates: dict[str, Any]) -> SharedEventRecord:
@@ -1784,14 +1853,13 @@ def update_shared_event_record(event_id: str, updates: dict[str, Any]) -> Shared
         clean["start_at"] = _to_utc_iso(clean["start_at"])
     if "end_at" in clean and clean["end_at"] is not None:
         clean["end_at"] = _to_utc_iso(clean["end_at"])
-    if "metadata" in clean and isinstance(clean["metadata"], dict):
-        clean["metadata"] = json.dumps(clean["metadata"], default=str)
 
     with token_vault._connect(immediate=True) as conn:
         _ensure_tables(conn)
-        existing = conn.execute("SELECT 1 FROM gcal_shared_events WHERE event_id = ?", (event_id,)).fetchone()
+        existing = conn.execute("SELECT * FROM gcal_shared_events WHERE event_id = ?", (event_id,)).fetchone()
         if not existing:
             raise BookingNotFoundError(f"Shared event '{event_id}' not found.")
+        clean = _checked_shared_event_changes(_shared_event_fields(existing), clean)
         if clean:
             set_sql = ", ".join(f"{col} = ?" for col in clean)
             vals = [*clean.values(), now_iso, event_id]
@@ -1799,7 +1867,22 @@ def update_shared_event_record(event_id: str, updates: dict[str, Any]) -> Shared
                 f"UPDATE gcal_shared_events SET {set_sql}, updated_at = ? WHERE event_id = ?",
                 tuple(vals),
             )
-    return get_shared_event_record(event_id)
+    return get_shared_event_record(event_id, for_repair=True)
+
+
+def _checked_shared_event_changes(existing: dict[str, Any], changes: dict[str, Any]) -> dict[str, Any]:
+    """The changes in the form the table takes. Raises before anything is written if the event would not be valid."""
+    try:
+        checked = SharedEventRecord.model_validate({**existing, **changes}).model_dump(mode="json")
+        clean = {field: checked[field] for field in changes}
+    except ValidationError as exc:
+        # An older mistake in another field does not stop this change, such as cancelling the event.
+        if any(not error["loc"] or error["loc"][0] in changes for error in exc.errors()):
+            raise
+        clean = dict(changes)
+    if "metadata" in clean:
+        clean["metadata"] = json.dumps(clean["metadata"], default=str)
+    return clean
 
 
 def upsert_shared_event_rsvp(

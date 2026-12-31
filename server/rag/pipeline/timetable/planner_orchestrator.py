@@ -17,7 +17,10 @@ from typing import Any, Callable, Optional
 import uuid
 from zoneinfo import ZoneInfo
 
+from pydantic import ValidationError
+
 from ..google_calendar import calendar_sync_enabled, token_vault
+from ..intent_planning.graph import TIMETABLE_SETUP_ANSWER
 from . import (
     context_retriever,
     goal_engine,
@@ -1152,6 +1155,53 @@ def _handle_slot_pick(
     }
 
 
+# What a student does on a page, because this chat has no action for it.
+_TIMETABLE_EDITOR_ANSWER = (
+    "You can add, change or remove a class on your [dashboard](/dashboard). Choose Edit next to My timetable, "
+    "then tap the class, or an empty place to add one. Nothing has changed yet."
+)
+_GOALS_ANSWER = (
+    "You can add a study goal, see how it is going and change it under [Goals](/dashboard?tab=goals) on your dashboard. "
+    "Nothing has changed yet."
+)
+_PREFERENCES_ANSWER = (
+    "You can choose your study hours and what AURA may do by itself in [Calendar settings](/settings/calendar). "
+    "Nothing has changed yet."
+)
+_EDITED_ON_A_PAGE = {
+    "UPDATE_TIMETABLE": _TIMETABLE_EDITOR_ANSWER,
+    "UNDO_TIMETABLE_CHANGE": _TIMETABLE_EDITOR_ANSWER,
+    "MANAGE_ELECTIVES": TIMETABLE_SETUP_ANSWER,
+    "SET_COHORT": TIMETABLE_SETUP_ANSWER,
+}
+_NAMED_CLASS_EDIT = re.compile(
+    r"\b(?:add|put|remove|delete|drop|replace|change|move|cancel)\b"
+    r"(?:(?!\b(?:study|sessions?|reminders?|events?|meetings?|calendar)\b).){0,80}"
+    r"\b(?:class|lecture|lab|tutorial)\b(?:(?!\bcalendar\b).){0,60}\b(?:from|in|into|to|on)\s+my\s+time\s*table\b",
+    re.IGNORECASE,
+)
+_NAMED_SECTION_EDIT = re.compile(
+    r"\b(?:change|switch|update|set)\b.{0,20}\bmy\s+(?:lab\s+group|tutorial\s+group|section|electives?)\b", re.IGNORECASE)
+_MANAGED_ON_A_PAGE = {
+    CalendarIntentType.CREATE_GOAL: _GOALS_ANSWER,
+    CalendarIntentType.MANAGE_GOAL: _GOALS_ANSWER,
+    CalendarIntentType.REPLAN_GOAL: _GOALS_ANSWER,
+    CalendarIntentType.MANAGE_PREFERENCES: _PREFERENCES_ANSWER,
+    CalendarIntentType.CONFIGURE_AUTOMATION: _PREFERENCES_ANSWER,
+}
+
+
+def _page_for_a_timetable_edit(text: str, extracted: Any, normalized: str) -> str | None:
+    if (extracted.timetable_edit or {}).get("kind") in ("add", "replace", "remove"):
+        return None
+    # The wording counts too, because the reading of it is a guess while the model is not available.
+    return (
+        _EDITED_ON_A_PAGE.get(normalized) or _EDITED_ON_A_PAGE.get(extracted.intent.value)
+        or (_TIMETABLE_EDITOR_ANSWER if _NAMED_CLASS_EDIT.search(text) else None)
+        or (TIMETABLE_SETUP_ANSWER if _NAMED_SECTION_EDIT.search(text) else None)
+    )
+
+
 def _handle_modify_or_clarify(
     task: TaskRecord,
     identity: Any,
@@ -1805,6 +1855,9 @@ def run_phase2_calendar_turn(
             history=history,
             normalized_intent=normalized_intent,
         )
+    edit = _page_for_a_timetable_edit(auth_query or "", extracted, norm_intent_str) if pending_task is None else None
+    if edit:
+        return {"answer": edit, "sources": [], "is_personal_data": True, "timetable_changed": False}
     if extracted.validation_error:
         _emit_status(status_callback, CalendarPhaseState.FAILED, extracted.validation_error)
         return {
@@ -1851,8 +1904,9 @@ def run_phase2_calendar_turn(
                 CalendarIntentType.SCHEDULE_GROUP_MEETING, CalendarIntentType.CREATE_SHARED_EVENT,
             })
         if extracted.intent not in permitted_intents:
-            return {"answer": "Please specify the calendar or timetable operation and its target.",
-                    "sources": [], "is_personal_data": True, "needs_clarification": True}
+            page = _MANAGED_ON_A_PAGE.get(extracted.intent)
+            return {"answer": page or "Please specify the calendar or timetable operation and its target.",
+                    "sources": [], "is_personal_data": True, "needs_clarification": page is None}
 
     # Handle explicit follow-ups targeting a pending task in this thread.
     if pending_task is not None:
@@ -2705,20 +2759,21 @@ def _handle_phase3_intent(
         dl = extracted.deadline_iso
         if dl and len(dl) == 10:
             dl = f"{dl}T23:59:00+05:30"
-        req = CreateGoalRequest(
-            title=title,
-            subject=extracted.subject_or_title,
-            target_minutes=max(15, total_mins),
-            target_sessions=extracted.target_sessions,
-            deadline_at=dl,
-            priority=extracted.goal_priority or 3,
-            automation_level=int(extracted.automation_level or 0),
-        )
         try:
+            req = CreateGoalRequest(
+                title=title,
+                subject=extracted.subject_or_title,
+                target_minutes=max(15, total_mins),
+                target_sessions=extracted.target_sessions,
+                deadline_at=dl,
+                priority=extracted.goal_priority or 3,
+                automation_level=int(extracted.automation_level or 0),
+            )
             goal, rev, plan = goal_engine.validate_and_create_goal(identity, req, now_ist=now_ist)
         except (GoalLimitExceededError, GoalStateError, AutomationPolicyError, ValueError) as exc:
-            _emit_status(status_callback, CalendarPhaseState.FAILED, str(exc))
-            return {"answer": str(exc), "sources": [], "is_personal_data": True, "timetable_changed": False}
+            reason = exc.errors()[0]["msg"].removeprefix("Value error, ") if isinstance(exc, ValidationError) else str(exc)
+            _emit_status(status_callback, CalendarPhaseState.FAILED, reason)
+            return {"answer": reason, "sources": [], "is_personal_data": True, "timetable_changed": False}
 
         _emit_status(status_callback, CalendarPhaseState.GOAL_CREATED, f"Created goal '{goal.title}'", goal_id=goal.goal_id)
         task: Optional[TaskRecord] = None
@@ -3945,6 +4000,7 @@ def _handle_phase4_intent(
         try:
             others = directory_service.resolve_participants(identity, queries)
             me = directory_service.resolve_participant(erp_id, requester_identity=identity)
+            directory_service.require_free_time_access(identity, others)
         except (ParticipantNotFoundError, AmbiguousParticipantError, DirectoryError) as exc:
             return {
                 "answer": str(exc),

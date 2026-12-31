@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from access_control import bindings_grant_admin, resolve_effective_role
+from access_control import bindings_grant_admin, resolve_admin_role, resolve_effective_role
 from api.auth import Identity
 from api.routes import identity_routes
 
@@ -31,12 +31,27 @@ def test_bindings_grant_admin(bindings, expected):
 
 @pytest.mark.parametrize("bindings", [
     ["admin_staff"], ["superadmin"], ["admin_full"], ["registrar"],
-    ["dean_academic", "admin_staff"], ["faculty_convenor_ug"], [],
+    ["dean_academic", "admin_staff"], ["registrar", "admin_full"], ["faculty_convenor_ug"], [],
 ])
 def test_flag_agrees_with_what_the_admin_routes_accept(bindings):
     """The session flag must never promise an admin page the API then refuses."""
-    effective = resolve_effective_role(Identity(erp_id="X", role="admin"), db_module=_Bindings(*bindings))
-    assert bindings_grant_admin(bindings) is (effective in {"admin_staff", "superadmin"})
+    admin_role = resolve_admin_role(Identity(erp_id="X", role="admin"), db_module=_Bindings(*bindings))
+    assert bindings_grant_admin(bindings) is (admin_role is not None)
+
+
+@pytest.mark.parametrize("office", [
+    "dean_academic", "dean_students", "dean_faculty", "registrar", "exam_committee",
+])
+def test_an_office_leaves_admin_access_alone(office):
+    both = _Bindings("admin_staff", office)
+    identity = Identity(erp_id="X", role="admin")
+    assert resolve_admin_role(identity, db_module=both) == "admin_staff"
+    assert resolve_effective_role(identity, db_module=both) != "admin_staff"  # The office decides on documents.
+
+
+@pytest.mark.parametrize("role", ["student", "guest"])
+def test_a_student_or_guest_token_never_opens_the_admin_routes(role):
+    assert resolve_admin_role(Identity(erp_id="X", role=role), db_module=_Bindings("superadmin")) is None
 
 
 def test_student_session_stays_a_student_for_documents():

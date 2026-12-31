@@ -327,6 +327,17 @@ describe("Calendar sync, OAuth guard, and timetable UI", () => {
     expect(vi.mocked(global.fetch).mock.calls.some(([u]) => String(u) === "/api/calendar/timetable/sync")).toBe(true)
   })
 
+  it("explains a calendar link that did not finish, once", async () => {
+    vi.resetModules()
+    const { useGoogleCalendarSync: useSync } = await import("@/hooks/use-google-calendar-sync")
+    vi.mocked(global.fetch).mockImplementation(async () => jsonResponse({ linked: false }))
+    window.history.replaceState({}, "", "/settings/calendar?calendar=failed")
+    const { result } = renderHook(() => useSync({ enabled: true }))
+    await waitFor(() => expect(result.current.status).toBe("not_connected"))
+    expect(result.current.error).toMatch(/was not connected/)
+    expect(window.location.search).toBe("")
+  })
+
   it("renders queued TimetableSyncCard + CalendarSettingsPage for students and unlocks calendar.events for faculty", async () => {
     mockSessionValue(useSession, "student")
     vi.mocked(global.fetch).mockImplementation(async (input) => {

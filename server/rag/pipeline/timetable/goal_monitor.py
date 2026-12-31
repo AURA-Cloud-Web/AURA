@@ -40,6 +40,7 @@ from . import (
 from .goal_schemas import AutomationLevel, GoalStatus, MonitorJobRecord, SchedulingGoal
 from .goal_store import GoalStoreError
 from .planning_schemas import ContextBundle, PlanExecutionResult, PlanStatus
+from .service import current_cohort
 from .task_store import TaskExpiredError, TaskNotFoundError, TaskRevisionMismatchError, TaskStateError
 
 logger = logging.getLogger("aura.timetable.goal_monitor")
@@ -89,14 +90,14 @@ def _resolve_background_identity(erp_id: str) -> dict[str, Any]:
         rows = db_conn.query(
             """SELECT erp_id, role, dept, email, full_name,
                       current_year, current_sem, current_sec,
-                      current_lab_group, faculty_initials
+                      current_lab_group, cohort_term, faculty_initials
                FROM user_identity_map
                WHERE erp_id = %s AND is_active = TRUE
                LIMIT 1""",
             (erp_id,),
         )
         if rows:
-            for k, v in dict(rows[0]).items():
+            for k, v in current_cohort(dict(rows[0])).items():
                 if v is not None:
                     ident[k] = v
     except Exception:

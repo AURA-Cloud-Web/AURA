@@ -1544,11 +1544,11 @@ class TestWave4Regressions:
     def test_binding_expiry_normalized_and_bad_inputs_rejected(self, monkeypatch):
         monkeypatch.setattr(admin_routes, "_check_erp_exists", Mock())
         write = Mock()
-        monkeypatch.setattr(admin_routes.db_conn, "execute", write)
+        monkeypatch.setattr(admin_routes, "_give_binding", write)
         admin = Identity("ADM", "admin")
         body = admin_routes.AddBindingRequest(binding="class_advisor:ICT:2024", expires_at="2026-12-10T00:00:00+05:30")
         result = admin_routes.add_binding("S1", body, admin)
-        assert result["expires_at"] == write.call_args.args[1][-1] == "2026-12-09T18:30:00+00:00"
+        assert result["expires_at"] == write.call_args.args[-1] == "2026-12-09T18:30:00+00:00"
         with pytest.raises(HTTPException) as expiry_error:
             admin_routes.add_binding("S1", body.model_copy(update={"expires_at": "next term"}), admin)
         with pytest.raises(HTTPException) as binding_error:

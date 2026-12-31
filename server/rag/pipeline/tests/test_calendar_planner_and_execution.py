@@ -3240,16 +3240,17 @@ class TestCalendarWhiteboxDummyData:
             assert len(notifs.json().get("notifications", [])) >= 1
 
             # 5. Common slots REST endpoint across mixed linked/unlinked students + privacy isolation
-            common_res = client.post(
-                "/calendar/availability/common-slots",
-                headers=h_stu_a,
-                json={
-                    "participant_erp_ids": ["202401101", "202401102", "202401201"],
-                    "start_date": wed.isoformat(),
-                    "end_date": wed.isoformat(),
-                    "duration_minutes": 30,
-                },
-            )
+            everyone = {
+                "participant_erp_ids": ["202401101", "202401102", "202401201"],
+                "start_date": wed.isoformat(),
+                "end_date": wed.isoformat(),
+                "duration_minutes": 30,
+            }
+            # The third student takes no course with the first.
+            assert client.post("/calendar/availability/common-slots", headers=h_stu_a, json=everyone).status_code == 403
+            classmates = {**everyone, "participant_erp_ids": ["202401101", "202401102"]}
+            assert client.post("/calendar/availability/common-slots", headers=h_stu_a, json=classmates).status_code == 200
+            common_res = client.post("/calendar/availability/common-slots", headers=h_fac, json=everyone)
             assert common_res.status_code == 200
             assert common_res.json()["completeness"] == "partial"
             assert "Private Dentist Appointment" not in common_res.text

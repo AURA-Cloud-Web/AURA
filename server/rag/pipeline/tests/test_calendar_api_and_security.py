@@ -3,6 +3,9 @@
 
 from __future__ import annotations
 
+import contextlib
+import secrets
+
 import pytest
 import os
 import datetime as _dt_mod
@@ -126,50 +129,71 @@ def _mint_state(**extra):
     secret = os.environ.get("INTERNAL_JWT_SECRET", "test-secret-key")
     return jwt.encode(payload, secret, algorithm="HS256")
 
+LINK_VERIFIER = "v" * 43
+
+
+def _link_state(**extra):
+    from api.routes.calendar_routes import _code_challenge
+
+    return _mint_state(**{"challenge": _code_challenge(LINK_VERIFIER), "jti": secrets.token_hex(8), **extra})
+
+
+def _finish_link(state, *, erp_id="202401001", role="student", verifier=LINK_VERIFIER):
+    secret = os.environ.get("INTERNAL_JWT_SECRET", "test-secret-key")
+    return client.post("/calendar/link", headers=_auth_headers(secret, erp_id=erp_id, role=role),
+                       json={"code": "mock_code", "state": state, "code_verifier": verifier})
+
+
+@contextlib.contextmanager
+def _google_tokens(store=None):
+    tokens = MagicMock(ok=True)
+    tokens.json.return_value = {"access_token": "mock-access", "refresh_token": "mock-refresh", "expires_in": 3600}
+    with patch("requests.post", return_value=tokens) as post, \
+         patch("requests.get", return_value=MagicMock(ok=False)), \
+         patch("api.routes.calendar_routes.store_tokens", side_effect=store) as stored, \
+         patch("api.routes.calendar_routes.log_action"):
+        yield post, stored
+
+
 class TestCalendarCsrf:
-    def test_callback_with_valid_state(self):
-        # Mint a valid OAuth state token (separate aud/iss from session JWTs)
-        from api.auth import (
-            GCAL_OAUTH_STATE_AUDIENCE,
-            GCAL_OAUTH_STATE_ISSUER,
-            GCAL_OAUTH_STATE_TYP,
-        )
-        payload = {
-            "erp_id": "FAC001",
-            "typ": GCAL_OAUTH_STATE_TYP,
-            "iss": GCAL_OAUTH_STATE_ISSUER,
-            "aud": GCAL_OAUTH_STATE_AUDIENCE,
-            "exp": _dt_mod.datetime.utcnow() + _dt_mod.timedelta(minutes=10)
-        }
-        secret = os.environ.get("INTERNAL_JWT_SECRET", "test-secret-key")
-        state = jwt.encode(payload, secret, algorithm="HS256")
-
-        # Mock requests.post to return 200 with tokens
-        mock_resp = MagicMock()
-        mock_resp.ok = True
-        mock_resp.json.return_value = {
-            "access_token": "mock-access",
-            "refresh_token": "mock-refresh",
-            "expires_in": 3600
-        }
-
-        mock_calendar_resp = MagicMock()
-        mock_calendar_resp.ok = False
-
-        with patch("requests.post", return_value=mock_resp), \
-             patch("requests.get", return_value=mock_calendar_resp), \
-             patch("api.routes.calendar_routes.store_tokens") as mock_store, \
-             patch("api.routes.calendar_routes.log_action") as mock_log, \
-             patch(
-                 "api.routes.calendar_routes._frontend_origin",
-                 return_value="http://localhost:3000",
-             ):
+    def test_callback_hands_the_code_to_the_site_and_stores_nothing(self):
+        state = _link_state()
+        with _google_tokens() as (post, stored), \
+             patch("api.routes.calendar_routes._frontend_origin", return_value="http://localhost:3000"):
             res = client.get(f"/calendar/callback?code=mock_code&state={state}", follow_redirects=False)
+            refused = client.get(f"/calendar/callback?error=access_denied&state={state}", follow_redirects=False)
+        assert res.status_code == refused.status_code == 307
+        assert res.headers["location"] == f"http://localhost:3000/api/calendar/callback?state={state}&code=mock_code"
+        assert refused.headers["location"] == f"http://localhost:3000/api/calendar/callback?state={state}&error=refused"
+        post.assert_not_called()
+        stored.assert_not_called()
 
-        assert res.status_code == 307
-        assert res.headers["location"] == "http://localhost:3000/dashboard?calendar=connected"
-        mock_store.assert_called_once()
-        mock_log.assert_called_once()
+    def test_link_is_stored_once_for_the_person_who_started_it(self):
+        state = _link_state(return_to="/")
+        with _google_tokens() as (post, stored):
+            res = _finish_link(state)
+            again = _finish_link(state)
+        assert res.status_code == 200 and res.json() == {"return_to": "/"}
+        assert again.status_code == 400
+        stored.assert_called_once()
+        assert stored.call_args.kwargs["erp_id"] == "202401001"
+        assert post.call_args.kwargs["data"]["code_verifier"] == LINK_VERIFIER
+
+    @pytest.mark.parametrize("other", [
+        {"erp_id": "202401002"}, {"role": "faculty"}, {"verifier": "w" * 43},
+    ])
+    def test_link_started_by_someone_else_is_refused(self, other):
+        with _google_tokens() as (post, stored):
+            res = _finish_link(_link_state(), **other)
+        assert res.status_code == 400 and "another account or browser" in res.json()["detail"]
+        post.assert_not_called()
+        stored.assert_not_called()
+
+    def test_link_without_a_browser_secret_is_refused(self):
+        with _google_tokens() as (_post, stored):
+            assert _finish_link(_mint_state()).status_code == 400
+        assert client.post("/calendar/link", json={}).status_code in (401, 403, 422)
+        stored.assert_not_called()
 
     def test_callback_with_invalid_state_signature(self):
         # Mint token with a wrong secret
@@ -211,56 +235,10 @@ class TestCalendarCsrf:
         assert res.status_code == 400
         assert "state token expired" in res.json()["detail"].lower()
 
-    def test_callback_return_to_chat_root(self):
-        """Chat connect CTA uses return_to=/ — must land on /?calendar=connected."""
-        state = _mint_state(return_to="/")
-        mock_resp = MagicMock()
-        mock_resp.ok = True
-        mock_resp.json.return_value = {
-            "access_token": "mock-access",
-            "refresh_token": "mock-refresh",
-            "expires_in": 3600,
-        }
-        mock_calendar_resp = MagicMock()
-        mock_calendar_resp.ok = False
-
-        with patch("requests.post", return_value=mock_resp), \
-             patch("requests.get", return_value=mock_calendar_resp), \
-             patch("api.routes.calendar_routes.store_tokens"), \
-             patch("api.routes.calendar_routes.log_action"), \
-             patch(
-                 "api.routes.calendar_routes._frontend_origin",
-                 return_value="http://localhost:3000",
-             ):
-            res = client.get(
-                f"/calendar/callback?code=mock_code&state={state}",
-                follow_redirects=False,
-            )
-
-        assert res.status_code == 307
-        assert res.headers["location"] == "http://localhost:3000/?calendar=connected"
-
-    def test_callback_missing_vault_key_returns_clear_500(self):
+    def test_link_with_a_missing_vault_key_returns_clear_500(self):
         """After Google consent, missing VAULT_KEY must not look like a silent auth fail."""
-        state = _mint_state(return_to="/dashboard")
-        mock_resp = MagicMock()
-        mock_resp.ok = True
-        mock_resp.json.return_value = {
-            "access_token": "mock-access",
-            "refresh_token": "mock-refresh",
-            "expires_in": 3600,
-        }
-
-        with patch("requests.post", return_value=mock_resp), \
-             patch(
-                 "api.routes.calendar_routes.store_tokens",
-                 side_effect=RuntimeError("GOOGLE_CALENDAR_VAULT_KEY is not set."),
-             ):
-            res = client.get(
-                f"/calendar/callback?code=mock_code&state={state}",
-                follow_redirects=False,
-            )
-
+        with _google_tokens(store=RuntimeError("GOOGLE_CALENDAR_VAULT_KEY is not set.")):
+            res = _finish_link(_link_state())
         assert res.status_code == 500
         assert "GOOGLE_CALENDAR_VAULT_KEY" in res.json()["detail"]
 
@@ -2884,11 +2862,14 @@ class TestCalendarPhase4ApiSecurity:
         assert client.get(f"/calendar/availability/faculty/FAC101?date={FUTURE_WED.isoformat()}", headers=guest_hdrs).status_code == 403
 
         # Faculty default /connect -> readonly; opt-in ?scope=events -> write scope persisted via signed JWT state
-        c_ro = client.get("/calendar/connect", headers=fac_hdrs)
+        assert client.get("/calendar/connect", headers=fac_hdrs).status_code == 400  # a site from before the update
+        from api.routes.calendar_routes import _code_challenge
+        challenge = _code_challenge(LINK_VERIFIER)
+        c_ro = client.get(f"/calendar/connect?code_challenge={challenge}", headers=fac_hdrs)
         assert c_ro.status_code == 200
         assert "calendar.readonly" in c_ro.json()["url"]
 
-        c_rw = client.get("/calendar/connect?scope=events", headers=fac_hdrs)
+        c_rw = client.get(f"/calendar/connect?scope=events&code_challenge={challenge}", headers=fac_hdrs)
         assert c_rw.status_code == 200
         url_rw = c_rw.json()["url"]
         assert "calendar.events" in url_rw
@@ -2908,8 +2889,10 @@ class TestCalendarPhase4ApiSecurity:
         monkeypatch.setattr(requests, "post", Mock(return_value=resp_tok))
         monkeypatch.setattr(requests, "get", Mock(return_value=resp_cal))
 
-        cb = client.get(f"/calendar/callback?code=authcode&state={state_tok}", follow_redirects=False)
-        assert cb.status_code in (302, 307)
+        assert qs["code_challenge"] == [challenge] and qs["code_challenge_method"] == ["S256"]
+        linked = client.post("/calendar/link", headers=fac_hdrs,
+                             json={"code": "authcode", "state": state_tok, "code_verifier": LINK_VERIFIER})
+        assert linked.status_code == 200
         assert token_vault.has_write_scope("FAC101") is True
 
         # Faculty /calendar/status exposes scope & can_write_calendar while keeping can_sync_timetable student-only
@@ -2938,7 +2921,7 @@ class TestCalendarPhase4ApiSecurity:
 
         payload = {
             "endpoint": "https://fcm.googleapis.com/fcm/send/test-sub-1",
-            "keys": {"p256dh": "key1", "auth": "auth1"},
+            "keys": {"p256dh": "BGsX0fLhLEJH-Lzm5WOkQPJ3A32BLeszoPShOUXYmMKWT-NC4v4af5uO5-tKfA-eFivOM1drMV7Oy7ZAaDe_UfU", "auth": "AAAAAAAAAAAAAAAAAAAAAA"},
         }
         assert client.post("/push/subscribe", json=payload, headers=guest_hdrs).status_code == 403
         res = client.post("/push/subscribe", json=payload, headers=fac_hdrs)

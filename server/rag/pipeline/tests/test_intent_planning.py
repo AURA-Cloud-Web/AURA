@@ -164,7 +164,7 @@ def test_prohibition_and_compound_relationships():
     assert p.questions[1].condition_refs == ("C1",) and p.questions[1].route is None
     p = build_plan(**inputs("Show IPL scores then show library hours"))
     assert p.questions[0].scope_status == Scope.OFF_TOPIC
-    assert "prerequisite_unavailable" in p.questions[1].reason_codes and not p.questions[1].route
+    assert p.questions[1].route == "public_rag" and not p.questions[1].depends_on
 
 
 def test_privacy_and_global_unsafe(monkeypatch):

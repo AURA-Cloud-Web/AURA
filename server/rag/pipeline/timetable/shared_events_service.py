@@ -419,7 +419,7 @@ def update_shared_event(
     updates: dict[str, Any],
 ) -> SharedEventRecord:
     uid, eff_role, _, _, _, _, _ = _caller_context(actor_identity)
-    existing = booking_store.get_shared_event_record(event_id, viewer_erp_id=uid)
+    existing = booking_store.get_shared_event_record(event_id, viewer_erp_id=uid, for_repair=True)
     if existing.organizer_erp_id != uid and eff_role not in ("admin", "superadmin", "dean_academic"):
         raise booking_store.BookingForbiddenError("Only the event organizer or an admin can modify this event.")
 
@@ -448,7 +448,7 @@ def cancel_shared_event(
     reason: Optional[str] = None,
 ) -> SharedEventRecord:
     uid, eff_role, _, _, _, _, _ = _caller_context(actor_identity)
-    existing = booking_store.get_shared_event_record(event_id, viewer_erp_id=uid)
+    existing = booking_store.get_shared_event_record(event_id, viewer_erp_id=uid, for_repair=True)
     if existing.organizer_erp_id != uid and eff_role not in ("admin", "superadmin", "dean_academic"):
         raise booking_store.BookingForbiddenError("Only the event organizer or an admin can cancel this event.")
 

@@ -17,6 +17,7 @@ from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from api import error_tracking, observability
 from api.auth import ALGORITHM, INTERNAL_JWT_AUDIENCE, INTERNAL_JWT_ISSUER, get_internal_jwt_secret
+from api.middleware.body_limit import RequestSizeLimit
 from api.middleware.idempotency import IdempotencyKeys
 
 # Probed every few seconds by the host, so never rate limited.
@@ -73,6 +74,7 @@ def create_public_api(**kwargs) -> FastAPI:
     error_tracking.install(is_production())
     app = FastAPI(title="AURA API", openapi_url=None if is_production() else "/openapi.json", **kwargs)
     app.add_middleware(IdempotencyKeys, identify=_verified_erp_id)
+    app.add_middleware(RequestSizeLimit, identify=_verified_erp_id)
     limit = int(os.getenv("AURA_IP_REQUESTS_PER_MINUTE", "240" if is_production() else "0"))
     if limit > 0:
         app.add_middleware(PeerRateLimit, limit=limit)

@@ -2,6 +2,7 @@
 
 import argparse
 from collections import Counter
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -26,15 +27,27 @@ def by_id(path):
     return result
 
 
-def delta(previous, current):
-    changed = [row for key, row in current.items() if previous.get(key) != row]
-    stale = sorted(previous.keys() - current.keys())
+def embedding_texts(changed, stale):
     texts = [_embedding_text(row) for row in changed]
     tokens = sum((len(text) + 3) // 4 for text in texts)
     print(f"Upsert {len(changed)}, retire {len(stale)}, estimated embedding tokens {tokens}")
     if tokens >= TOKEN_BUDGET:
         raise ValueError("Incremental embedding estimate exceeds the ingestion budget")
-    return changed, stale, texts
+    return texts
+
+
+def _fingerprint(row):
+    return hashlib.sha256(json.dumps(row, sort_keys=True).encode()).digest()
+
+
+def earlier_rows(paths):
+    """The fingerprint of each passage in the earlier versions, or None where they disagree."""
+    known = {}
+    for path in paths:
+        for key, row in by_id(path).items():
+            fingerprint = _fingerprint(row)
+            known[key] = fingerprint if known.get(key, fingerprint) == fingerprint else None
+    return known
 
 
 def prepare():
@@ -45,7 +58,7 @@ def prepare():
     previous = by_id(sync.METADATA_FILE)
     sync.main(prepare_only=True)
     current = by_id(sync.METADATA_FILE)
-    delta(previous, current)
+    embedding_texts([row for key, row in current.items() if previous.get(key) != row], previous.keys() - current.keys())
     coverage = Counter(row["relative_path"].removeprefix("data/") for row in current.values())
     if set(coverage) != {record[1] for record in records}:
         raise ValueError("Generated metadata does not cover the canonical sources")
@@ -69,12 +82,13 @@ def remote_ids(index):
             for item in _get(page, "vectors")}
 
 
-def publish(previous_path):
+def publish(previous_paths):
+    """Bring Pinecone to the merged bundle from any of the earlier versions, also after a failed upload."""
     require_bundle()
     current = by_id(sync.METADATA_FILE)
-    previous = by_id(previous_path)
-    changed, stale, texts = delta(previous, current)
-    if not changed and not stale:
+    known = earlier_rows(previous_paths)
+    fingerprints = {key: _fingerprint(row) for key, row in current.items()}
+    if known == fingerprints:
         return
     from pinecone import Pinecone
 
@@ -87,12 +101,18 @@ def publish(previous_path):
             or _get(description, "metric") != "cosine"):
         raise ValueError("Expected the configured aura index with 768-dimensional cosine vectors")
     index = pc.index(host=host)
-    # Permit partial retries, but never delete unknown records or treat an
-    # unrelated index as an incrementally updatable copy of this bundle.
     existing = remote_ids(index)
-    retained = current.keys() - {row["chunk_id"] for row in changed}
-    if not existing or not retained <= existing or existing - previous.keys() - current.keys():
+    expected = {key for key in current if key in known}
+    # Any mixture of the earlier versions and this one is a stopped upload, and can be finished.
+    # Never delete unknown records or treat an unrelated index as a copy of this bundle.
+    if (not existing or existing - known.keys() - current.keys()
+            or 2 * len(expected & existing) < len(expected)):
         raise ValueError("Remote IDs differ from the expected baseline. Reconcile before syncing.")
+    # A passage that only this bundle has can be there from an earlier attempt of the same bundle.
+    changed = [row for key, row in current.items()
+               if key not in existing or known.get(key, fingerprints[key]) != fingerprints[key]]
+    stale = sorted(existing - current.keys())
+    texts = embedding_texts(changed, stale)
     adapter = PineconeIndexAdapter(index)
     if changed:
         vectors, model = generate_pinecone_embeddings(texts)
@@ -112,7 +132,8 @@ def publish(previous_path):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--publish-from", type=Path, help="Previous metadata.json from the main push")
+    parser.add_argument("--publish-from", type=Path, nargs="+", metavar="METADATA",
+                        help="Earlier metadata.json files that Pinecone may hold, oldest first")
     args = parser.parse_args()
     os.environ.update(EMBEDDING_PROVIDER="pinecone", PINECONE_EMBED_MODEL=EMBEDDING_MODEL,
                       PINECONE_EMBED_DIMENSION=str(EMBEDDING_DIMENSION), AURA_HIERARCHICAL_CHUNK_IDS="true")

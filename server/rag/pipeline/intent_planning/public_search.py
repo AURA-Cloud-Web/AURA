@@ -105,6 +105,11 @@ def search_instead(state, reason):
     return True
 
 
+def without_open_references(context):
+    """For a turn that reads the conversation itself."""
+    return replace(context, status=ContextStatus.PARTIAL, unresolved_references=(), degraded=False)
+
+
 def settle_held(state):
     """Apply a held clarification now that the planner has chosen a lane."""
     held = state.get("held_clarification")
@@ -116,10 +121,7 @@ def settle_held(state):
     if reason.startswith("CONTEXT_"):
         # A tool turn reads the conversation itself, asks for a missing target
         # and confirms every change. Words such as "this week" must not stop it.
-        state["selected_context"] = replace(
-            state["selected_context"], status=ContextStatus.PARTIAL, unresolved_references=(),
-            degraded=False,
-        )
+        state["selected_context"] = without_open_references(state["selected_context"])
         state["held_clarification"] = None
         return False
     state["result"] = held

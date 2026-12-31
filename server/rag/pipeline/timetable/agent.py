@@ -579,9 +579,9 @@ _CONFIRMATION_RE = re.compile(
     r"[\s.!]*$",
     re.IGNORECASE,
 )
+# Two lookaheads from the start find both words in any order, in one pass each.
 _CALENDAR_CONFIRMATION_CONTEXT_RE = re.compile(
-    r"\b(?:google\s+)?calendar\b.*\b(?:confirm|proceed|go\s+ahead)\b"
-    r"|\b(?:confirm|proceed|go\s+ahead)\b.*\b(?:google\s+)?calendar\b"
+    r"\A(?=.*?\bcalendar\b)(?=.*?\b(?:confirm|proceed|go\s+ahead)\b)"
     r"|\bconnect\b[\s\S]{0,80}\b(?:google\s+)?calendar\b"
     r"|\b(?:google\s+)?calendar\b[\s\S]{0,80}\bconnect\b",
     re.IGNORECASE | re.DOTALL,
@@ -597,13 +597,12 @@ _CALENDAR_UNSYNC_RE = re.compile(
 # The unsync prompt also contains "...Google Calendar... proceed", so this is
 # checked first and keys on the removal verb the sync preview never contains.
 _CALENDAR_UNSYNC_CONFIRMATION_CONTEXT_RE = re.compile(
-    r"\b(?:remove|delete|unsync|clear)\b.*\b(?:google\s+)?calendar\b"
-    r"|\b(?:google\s+)?calendar\b.*\b(?:remove|delete|unsync|clear)\b",
+    r"\A(?=.*?\bcalendar\b)(?=.*?\b(?:remove|delete|unsync|clear)\b)",
     re.IGNORECASE | re.DOTALL,
 )
 _TIMETABLE_EDIT_CONFIRMATION_CONTEXT_RE = re.compile(
-    r"\b(?:timetable|schedule|class|lecture|lab|tutorial|cohort|section|lab\s+group|electives?)\b.*\b(?:confirm|apply|proceed|save)\b"
-    r"|\b(?:confirm|apply|proceed|save)\b.*\b(?:timetable|schedule|class|lecture|lab|tutorial|cohort|section|lab\s+group|electives?)\b",
+    r"\A(?=.*?\b(?:timetable|schedule|class|lecture|lab|tutorial|cohort|section|electives?)\b)"
+    r"(?=.*?\b(?:confirm|apply|proceed|save)\b)",
     re.IGNORECASE | re.DOTALL,
 )
 
