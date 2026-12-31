@@ -301,3 +301,37 @@ def test_two_requests_for_one_slot_at_once():
     for thread in threads:
         thread.join()
     assert sorted(map(str, results)).count("taken") == 2
+
+
+def test_goal_and_action_receipts_survive_replays():
+    from pipeline.timetable import goal_store, plan_builder, task_store
+    from pipeline.timetable.planning_schemas import (
+        ActionPlan, ActionType, CalendarIntentType, PlannedAction, PlanStatus,
+    )
+
+    goal = goal_store.create_goal("S1", {"title": "Study", "target_minutes": 90})
+    assert goal_store.update_goal(goal.goal_id, "S1", {"priority": 2}).target_minutes == 90
+    kwargs = dict(goal_id=goal.goal_id, kind="progress", title="Study", body="Due soon",
+                  idempotency_key=f"notice:{goal.goal_id}")
+    assert goal_store.record_notification("S1", **kwargs)[0]
+    assert not goal_store.record_notification("S1", **kwargs)[0]
+    assert not goal_store.list_notifications("S2")
+
+    action = PlannedAction(
+        action_id="proposal", action_type=ActionType.PROPOSE_APPOINTMENT,
+        tool_name="propose_appointment", description="Request office hours",
+        input_params={"host_erp_id": "PROF1"}, expected_result="Booking created",
+        changes_external_state=True, requires_confirmation=True, verification_method="booking_record_check",
+    )
+    plan = plan_builder._finalize_plan(ActionPlan(
+        task_id="task-test", erp_id="S1", user_role="student",
+        intent=CalendarIntentType.BOOK_APPOINTMENT, objective="Office hours",
+        date_range_start="2030-05-08T14:00:00+05:30", date_range_end="2030-05-08T14:30:00+05:30",
+        planned_actions=[action], confirmation_required=True, status=PlanStatus.WAITING_FOR_CONFIRMATION,
+    ))
+    task = task_store.create_task(plan, thread_id="test-thread")
+    task_store.confirm_task_revision(task.task_id, "S1", expected_revision=1, expected_plan_hash=plan.plan_hash)
+    task_store.claim_task_execution(task.task_id, "S1", expected_revision=1, expected_plan_hash=plan.plan_hash)
+    receipt = dict(task_id=task.task_id, erp_id="S1", action_id=action.action_id, action_type=action.action_type.value)
+    assert task_store.claim_action_receipt("receipt", **receipt)[0]
+    assert not task_store.claim_action_receipt("receipt", **receipt)[0]
