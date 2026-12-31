@@ -66,7 +66,9 @@ Free confidential counselling via the Stress Management Centre.
 
 Additionally, DAU partners with **YourDOST** (https://yourdost.com/) — an online platform offering confidential, stigma-free, anonymous counselling via chat/voice/video, available 24×7, connecting students with psychologists, counsellors, and coaches.
 
-## 5. Key Emergency Contact Numbers
+## 5. Key Emergency Contact Numbers as printed in the 16 January 2026 SOP
+
+This is the dated SOP roster, not a current directory of officeholders; for current administrative contacts consult the official student handbook or governance directory. The campus emergency/ambulance line remains listed in the emergency contact directory.
 | Name | Tel. No. |
 |---|---|
 | Security Supervisor, Main Gate | (+91) 079-68261566 |

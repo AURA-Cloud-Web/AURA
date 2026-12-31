@@ -20371,6 +20371,10 @@ objection certifica te’ (NOC) issued by the head of the organisation / institu
 
 ## Annexure XVIII — Fee structure
 
+This annexure is a historical AY 2024-25 inspection attachment, not the current admissions fee schedule. The OCR table below has lost row/column alignment and cannot reliably establish programme-specific tuition or registration amounts. Refer to the original inspection PDF for historical evidence; use the official programme/category admissions pages for current published rates, and the applicable Finance Office notice for continuing-student fees.
+
+<!-- aura:unreadable-ocr -->
+
 Fee structure of the
 University
 
@@ -20400,6 +20404,7 @@ Ea Mi Des (CO) Pas ae ff et a=
 * Hostel and ebeckricity charpes, wherever applicable,
 
 Refundatle amount,
+<!-- /aura:unreadable-ocr -->
 
 ## Annexure XIX — Tuition fee waiver
 
@@ -22119,6 +22124,9 @@ The Board also recommended enhancing the amount spent on financial
 assistance/scholarships to the students so that meritorious students can pursue their
 studies.
 
+The board's approval above concerns the historical AY 2024-25 admission cohort. The following scan transcription is excluded from retrieval because the multi-programme table has visibly broken numeric alignment and OCR errors. Consult the [original 21st Board of Governors minutes](https://www.daiict.ac.in/sites/default/files/other-files/21st-BOG_Minutes-of-Meeting.pdf#page=5) for the historical approved rates; use current admission pages for present published rates.
+
+<!-- aura:unreadable-ocr -->
 Sr No | Name of the ' Existing Tuition | Proposed
 Programme/Particular Fee per Revisions per |
 | ee ___| Semester (Rs.) | Semester (Rs.) _
@@ -22128,6 +22136,7 @@ Programme/Particular Fee per Revisions per |
 5 | M. Sc. (AA) 65,000, 85,000
 6 | M. Des (CD) 80,000. 1,04,000
 7 Hostel Fees 24,000 27,500
+<!-- /aura:unreadable-ocr -->
 
 Agenda Item 9
 Noting the new faculty member joined us at the Institute last year.

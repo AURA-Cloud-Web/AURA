@@ -1,6 +1,11 @@
 ---
-title: "Fee Structure — BTech and PG Programs"
-url: "https://www.daiict.ac.in/admissions"
+title: "B.Tech Admissions Fee Structure 2026-27"
+url: "https://www.daiict.ac.in/undergraduate-admissions-all-india-category"
+secondary_sources:
+  - "https://www.daiict.ac.in/undergraduate-admissions-gujarat-category"
+  - "https://www.daiict.ac.in/undergraduate-admissions-nri-and-foreign-national-category"
+academic_year: "2026-27"
+reverified_date: "2026-12-31"
 category: "policies"
 scraped_by: "Om Patel"
 scraped_date: "2026-06-10"
@@ -9,56 +14,39 @@ source_type: "Web"
 authorization: ["public"]
 ---
 
-# Fee Structure — BTech and PG Programs
+# B.Tech Admissions Fee Structure – AY 2026-27
 
-## Overview
+## Domestic B.Tech admission rates (All India and Gujarat categories, 2026 intake)
 
-This document outlines the fee structure for undergraduate (BTech) and postgraduate programs at Dhirubhai Ambani University (DAU), formerly DA-IICT.
+The official admissions pages publish the following schedule for 2026 admissions. It is not the payable fee for every continuing student or earlier admission cohort.
 
-## Main Content
-
-### BTech Fee Structure (2025-26)
-
-| Fee Component | Amount (INR) |
+| Fee Component | Published 2026 admission rate |
 |---|---|
-| Tuition Fee | ₹1,92,500 per semester |
-| Registration Fee | ₹2,500 per semester |
-| Caution Deposit (refundable, one-time) | ₹25,000 |
-| **Total at Admission (Sem 1 + Deposit)** | **₹2,17,500** |
+| Tuition fee | ₹1,92,500 per semester |
+| Registration fee | ₹2,500 per semester |
+| Caution deposit (one-time, refundable on programme completion) | ₹25,000 |
+| Counselling amount (first-semester tuition plus caution deposit only) | ₹2,17,500 |
+| Hostel rent | ₹37,800 per semester |
+| Food | At actual cost; approximate ₹5,500 per month |
 
-### International / NRI Students (DAFS Category)
+Registration and hostel charges are separate from the counselling amount. The domestic fee schedule is submitted for state Appellate Committee consideration; it is subject to academic-year revision (8–10%). B.Tech EVD has additional programme-specific value-added course charges. Check the relevant admission page or current fee notice.
 
-| Fee Component | Amount (USD) |
+## NRI / foreign national B.Tech admissions (DAFS, 2026 intake)
+
+| Fee Component | Published DAFS rate |
 |---|---|
-| Tuition Fee | ~$6,000 per semester |
-| Registration Fee | As applicable |
-| Hostel Fee | As applicable |
+| Tuition fee | US $6,000 per semester |
+| Registration fee | US $100 per semester |
+| Caution deposit (refundable) | US $1,000 |
+| Hostel rent | US $750 per semester |
 
-### Additional Notes
+The DAFS counselling/admission payment is US $7,000 (first-semester tuition plus caution deposit); registration and initial hostel rent total US $850 separately. See the [DAFS admissions page](https://www.daiict.ac.in/undergraduate-admissions-nri-and-foreign-national-category) for payment and refund terms.
 
-- Fees are revised **annually by approximately 8–10%**.
-- Students must pay fees in full by the due date to remain eligible for scholarships and registration.
-- **BTech EVD program** may have additional value-added course fees.
-- All fees are subject to revision by the university at its discretion.
+## Scope and source
 
-### Payment Timeline
+These are published **2026 admission rates**, not 2025-26 rates and not a student's individual bill. For an enrolled student's current payable amount, consult the current Finance Office fee notice for the relevant cohort, category and semester. Do not extrapolate earlier fee schedules or annual revisions. PG and BS-MS programmes have their own published admission schedules.
 
-- Semester 1 fees (including caution deposit) are due at the time of counselling/admission.
-- Subsequent semester fees are due before the start of each semester.
-
-## Important Information
-
-- Contact for fee queries: **ug_admissions@dau.ac.in**
-- Helpline for NRI/Foreign category: **(+91) 8488876445**
-- Fee receipts are issued by the Finance Office.
-- Hostel fees and electricity charges are charged separately.
-
-## Related Links
-
-- [DAU Admissions Page](https://www.daiict.ac.in/admissions)
-- [Scholarships Page](https://www.daiict.ac.in/scholarships-admission-programs-of-study)
-
-## Contact Information
-
-- **Office:** Finance / Admissions Office, DAU, Gandhinagar
-- **Email:** ug_admissions@dau.ac.in
+- [B.Tech All India admissions](https://www.daiict.ac.in/undergraduate-admissions-all-india-category)
+- [B.Tech Gujarat admissions](https://www.daiict.ac.in/undergraduate-admissions-gujarat-category)
+- [B.Tech NRI/foreign admissions](https://www.daiict.ac.in/undergraduate-admissions-nri-and-foreign-national-category)
+- UG admissions enquiries: ug_admissions@dau.ac.in

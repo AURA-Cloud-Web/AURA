@@ -132,7 +132,7 @@ The University has a **Stress Management Centre** offering free, confidential co
 | Prof. Rutu Parekh, Warden (HoR Women) | (+91) 079-68261553 |
 | Prof. Kalyan Sasidhar, Dean (Students) | (+91) 079-68261560 |
 | Dr. Krutika Raval, Head – HR & Administration | (+91) 079-68261591 |
-| Shri Siddharth Swaminarayan, Executive Registrar | (+91) 079-68261567 |
+| Executive Registrar office (administrative escalation, not ambulance dispatch) | [Current governance directory](https://www.daiict.ac.in/executive-registrar) |
 | Medical Centre | medical@dau.ac.in / Intercom 566 |
 | 24×7 Ambulance (Intercom) | **566** |
 | 24×7 Ambulance (Landline) | **079-68261566** |

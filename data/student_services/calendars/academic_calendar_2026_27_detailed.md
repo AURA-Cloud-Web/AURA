@@ -48,7 +48,7 @@ The Academic Calendar details all important dates for the academic year at Dhiru
 | 29 | Announcement of Results | 14-12-2026 | Monday |
 | 30 | Registration for Winter 2026-27 | 07-12-2026 to 21-12-2026 | Monday to Monday |
 
-## Key Dates — Winter 2026–27
+## Key Dates — Winter 2026–27 (tentative, subject to public-holiday adjustments)
 
 | Sr. | Event | Date(s) | Day(s) |
 |---|---|---|---|
@@ -76,7 +76,7 @@ The Academic Calendar details all important dates for the academic year at Dhiru
 | 22 | Last date for submission of Results to Registrar’s Office | 17-05-2027 | Monday |
 | 23 | Announcement of Results | 18-05-2027 | Tuesday |
 
-## Key Dates — Summer 2026–27
+## Key Dates — Summer 2026–27 (tentative, subject to public-holiday adjustments)
 
 | Sr. | Event | Date(s) | Day(s) |
 |---|---|---|---|
