@@ -55,7 +55,7 @@ services:
     restart: unless-stopped
     command: [ "-config-file", "/etc/nginxlog-exporter.hcl" ]
     ports:
-      - "${NODE1_METRICS_BIND:-10.100.97.71}:9113:9113"
+      - "${NODE1_METRICS_BIND:-192.0.2.71}:9113:9113"
     volumes:
       - nginx-logs:/var/log/nginx:ro
       - ../monitoring/nginxlog-exporter.hcl:/etc/nginxlog-exporter.hcl:ro
@@ -210,7 +210,7 @@ services:
     image: grafana/grafana:latest
     restart: unless-stopped
     environment:
-      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-admin}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?Set GRAFANA_ADMIN_PASSWORD}
     volumes:
       - grafana-data:/var/lib/grafana
       - ../monitoring/grafana-datasource.yml:/etc/grafana/provisioning/datasources/prometheus.yml:ro

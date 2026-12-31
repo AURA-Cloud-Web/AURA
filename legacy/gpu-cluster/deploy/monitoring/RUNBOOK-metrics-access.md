@@ -17,11 +17,11 @@ that change needs an explicit human approval.
 
 | Role | Host (LAN) | Service | Loopback port |
 |------|------------|---------|---------------|
-| Gateway / FastAPI / nginx | `10.100.97.71` (Node 1) | backend `/metrics` | `8000` (private; scrape from Node 4) |
-| vLLM (gateway GPU) | `10.100.97.71` | vLLM `/metrics` | published as **`8001`** |
-| vLLM | `10.100.97.72` (Node 2) | vLLM `/metrics` | `8000` |
-| vLLM | `10.100.97.73` (Node 3) | vLLM `/metrics` | `8000` |
-| Prometheus + Grafana | `10.100.97.74` (Node 4) | Prometheus | `127.0.0.1:9090` |
+| Gateway / FastAPI / nginx | `192.0.2.71` (Node 1) | backend `/metrics` | `8000` (private; scrape from Node 4) |
+| vLLM (gateway GPU) | `192.0.2.71` | vLLM `/metrics` | published as **`8001`** |
+| vLLM | `192.0.2.72` (Node 2) | vLLM `/metrics` | `8000` |
+| vLLM | `192.0.2.73` (Node 3) | vLLM `/metrics` | `8000` |
+| Prometheus + Grafana | `192.0.2.74` (Node 4) | Prometheus | `127.0.0.1:9090` |
 | | | Grafana | `127.0.0.1:3000` |
 
 SSH user / key: whatever is configured for cluster deploy
@@ -81,7 +81,7 @@ Open the **AURA System Observability** dashboard
 3. **Backend Request Rate** and **Request Latency P95** — confirm the
    symptom is load / routing and not a total outage.
 4. Prometheus → Status → Targets. `node1-gateway-backend`,
-   `vllm-inference-nodes` (all three, including `10.100.97.71:8001`), and
+   `vllm-inference-nodes` (all three, including `192.0.2.71:8001`), and
    `node4-embedding-reranker` should be UP. A red vLLM target on the
    gateway node usually means the scrape is hitting FastAPI `:8000`
    instead of vLLM `:8001`.
@@ -116,8 +116,8 @@ done
 
 # Per-node vLLM queues — ground truth when the backend counters are suspect
 curl -fsS http://127.0.0.1:8001/metrics | grep -E 'num_requests_(running|waiting)'
-curl -fsS http://10.100.97.72:8000/metrics | grep -E 'num_requests_(running|waiting)'
-curl -fsS http://10.100.97.73:8000/metrics | grep -E 'num_requests_(running|waiting)'
+curl -fsS http://192.0.2.72:8000/metrics | grep -E 'num_requests_(running|waiting)'
+curl -fsS http://192.0.2.73:8000/metrics | grep -E 'num_requests_(running|waiting)'
 ```
 
 Do **not** try `https://<public>/backend/metrics` — the edge returns 404 by

@@ -1,3 +1,5 @@
+Deployment addresses in 192.0.2.0/24 are documentation examples. Supply private host addresses and a Grafana password outside version control before use.
+
 > **Archived.** This directory and `../cd.yml` describe the four-node cluster AURA ran on before
 > it moved to Vercel, Render, Supabase, Upstash and Pinecone. Nothing here is deployed. Paths
 > below still assume the old `.github/deploy/` location. See [../README.md](../README.md) and
