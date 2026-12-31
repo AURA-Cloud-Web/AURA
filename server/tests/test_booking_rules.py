@@ -335,3 +335,20 @@ def test_goal_and_action_receipts_survive_replays():
     receipt = dict(task_id=task.task_id, erp_id="S1", action_id=action.action_id, action_type=action.action_type.value)
     assert task_store.claim_action_receipt("receipt", **receipt)[0]
     assert not task_store.claim_action_receipt("receipt", **receipt)[0]
+
+
+def test_detail_edits_update_google_and_notify(synced, monkeypatch):
+    google, talk = synced
+    notices = []
+    monkeypatch.setattr(notification_coordinator, "notify_booking_participants",
+                        lambda booking, **kw: notices.append(booking.revision))
+    edited = booking_service.edit_booking(talk.booking_id, "S1", expected_revision=talk.revision,
+                                          title="New topic", location="Lab 1")
+    patch = google.calls[-1][1]
+    assert (patch["summary"], patch["location"], patch["expected_etag"]) == ("New topic", "Lab 1", talk.google_etag)
+    assert patch["send_updates"] == "all" and notices == [edited.revision]
+    assert read(talk).verification_status == "verified"
+    google.event = None
+    with pytest.raises(booking_service.BookingExecutionError, match="Booking saved"):
+        booking_service.edit_booking(talk.booking_id, "S1", title="Updated again")
+    assert read(talk).verification_status == "failed"

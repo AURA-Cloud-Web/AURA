@@ -2054,7 +2054,7 @@ def patch_calendar_booking(
                 )
             ):
                 add_parts = _resolve_patch_participants(identity, raw_add_parts)
-                appt = booking_store.update_appointment_details(
+                appt = booking_service.edit_booking(
                     booking_id,
                     str(identity.erp_id),
                     expected_revision=appt.revision,
@@ -2065,7 +2065,7 @@ def patch_calendar_booking(
                 )
         elif has_detail_edits:
             add_parts = _resolve_patch_participants(identity, raw_add_parts)
-            appt = booking_store.update_appointment_details(
+            appt = booking_service.edit_booking(
                 booking_id,
                 str(identity.erp_id),
                 expected_revision=exp_rev,
