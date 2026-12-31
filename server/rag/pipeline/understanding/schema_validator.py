@@ -98,14 +98,17 @@ def validate_payload(payload: Any, *, clause_ids: set[str], evidence_ids: set[st
     return ftype, clean
 
 
+def _whole(token: str, text: str) -> bool:
+    """The token as a word or number of its own: "if" is not in "certificate", nor 3 in 2023."""
+    return re.search(rf"(?<!\w){re.escape(token)}(?!\w)", text) is not None
+
+
 def validate_preservation(original: str, questions: list[dict[str, Any]], *,
                           eligible_evidence: str = "",
                           strip_presentation_constraints: bool = False) -> None:
     rewritten = " ".join(q["text"] for q in questions)
     rewritten_cf = rewritten.casefold()
     rewritten_compact = re.sub(r"[\s.]", "", rewritten_cf)
-    evidence_cf = eligible_evidence.casefold()
-    evidence_compact = re.sub(r"[\s.]", "", evidence_cf)
     check_original = original
     if strip_presentation_constraints:
         check_original = _OUTPUT_LENGTH_CONSTRAINT.sub(" ", check_original)
@@ -117,19 +120,22 @@ def validate_preservation(original: str, questions: list[dict[str, Any]], *,
         short = match.group(2).casefold()
         year_expansions.setdefault(short, set()).add(expanded)
         expanded_years.add(expanded)
-    # Preserve lexical restrictions and identifiers. Inherited values are
-    # permitted only when present in eligible selected-context evidence.
+    # What the question itself restricts has to be in the rewrite. The earlier chat can
+    # add a value (checked below), it can't make up for one that was lost.
     for pattern, reason in ((_ENTITY, "ENTITY_DROPPED"), (_NUMBER, "NUMBER_DROPPED"),
                            (_COMPARATOR, "COMPARATOR_DROPPED"), (_NEGATION, "POLARITY_DROPPED"),
                            (_CONDITION, "CONDITION_DROPPED")):
         for match in pattern.finditer(check_original):
             token = match.group(0)
             token_cf = token.casefold()
-            if token_cf in rewritten_cf or token_cf in evidence_cf:
+            if _whole(token_cf, rewritten_cf) or (pattern is _COMPARATOR and token_cf in rewritten_cf):
+                continue
+            # "Don't" and "do not" say the same.
+            if pattern is _NEGATION and len(_NEGATION.findall(rewritten)) >= len(_NEGATION.findall(check_original)):
                 continue
             if pattern is _ENTITY and re.fullmatch(r"[bm]\.?\s?tech", token_cf):
                 token_compact = _norm_degree_token(token)
-                if token_compact in rewritten_compact or token_compact in evidence_compact:
+                if token_compact in rewritten_compact:
                     continue
             if pattern is _NUMBER and any(exp in rewritten_cf for exp in year_expansions.get(token_cf, ())):
                 continue
