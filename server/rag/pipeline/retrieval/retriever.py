@@ -98,7 +98,7 @@ class Retriever:
         # build_index_adapter() returns None when Pinecone is not configured or
         # unreachable, in which case retrieval falls back to BM25 alone.
         self.index = build_index_adapter()
-        if self.index is not None and self.bm25 is not None:
+        if self.index is not None and self.bm25 is not None and os.getenv("AURA_CHECK_INDEX_SIZE", "1") != "0":
             from pipeline.retrieval.pinecone_client import PineconeIndexAdapter
             if isinstance(self.index, PineconeIndexAdapter):
                 # One diagnostic per initialized retriever, outside request latency.
