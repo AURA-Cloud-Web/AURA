@@ -141,6 +141,11 @@ export function Composer({
                 Add your own API key to ask more
               </a>
             )}
+            <p className="mt-3 text-xs text-quiet">
+              Not safe, or need someone to talk to? Call{" "}
+              <a href="tel:112" className="font-medium underline underline-offset-2">112</a> or Tele MANAS on{" "}
+              <a href="tel:14416" className="font-medium underline underline-offset-2">14416</a> (free, 24×7).
+            </p>
           </div>
         ) : null}
 

@@ -1,13 +1,16 @@
 import os
 import shutil
+import time
 import wave
 import struct
+import jwt
 import pytest
 from fastapi.testclient import TestClient
 from unittest.mock import patch
 
 from pipeline.speech import clean_transcription, transcribe_audio
 from api.app import app
+from api.auth import ALGORITHM, INTERNAL_JWT_AUDIENCE, INTERNAL_JWT_ISSUER
 from api.schemas import MAX_AUDIO_BYTES
 
 client = TestClient(app)
@@ -100,7 +103,7 @@ def test_speech_endpoint_invalid_file_type_with_mock(override_dependency):
     assert response.status_code == 400
     assert "Unsupported file type" in response.json()["detail"]
 
-def test_speech_endpoint_payload_too_large(override_dependency):
+def test_speech_endpoint_payload_too_large(override_dependency, monkeypatch):
     """Verify payload size enforcement using a large file."""
     # We can mock the UploadFile size or write a big chunk
     class LargeUploadFile:
@@ -112,5 +115,11 @@ def test_speech_endpoint_payload_too_large(override_dependency):
         # Mock file upload via FastAPI TestClient by sending big data
         # Actually it's easier to just pass big data:
         files = {"file": ("big.wav", b"RIFF0000WAVE" + b"0" * MAX_AUDIO_BYTES, "audio/wav")}
-        response = client.post("/speech", files=files)
+        monkeypatch.setenv("INTERNAL_JWT_SECRET", "test-only-internal-secret-for-speech")
+        token = jwt.encode(
+            {"erpId": "202400001", "role": "student", "iss": INTERNAL_JWT_ISSUER, "aud": INTERNAL_JWT_AUDIENCE,
+             "exp": int(time.time()) + 60},
+            "test-only-internal-secret-for-speech", algorithm=ALGORITHM,
+        )
+        response = client.post("/speech", files=files, headers={"Authorization": f"Bearer {token}"})
         assert response.status_code == 413
