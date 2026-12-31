@@ -69,7 +69,11 @@ PUBLIC_HELPLINE_TERMS: Set[str] = {
 # Regex patterns for scanning PII leaks in raw text
 STUDENT_ID_PAT = re.compile(r"\b20\d{7}\b", re.IGNORECASE) # e.g. 202401001
 # Digits after an amount's decimal point (499999.9999999999) are not a phone number.
-MOBILE_PAT = re.compile(r"(?<!\d{3}\.)\b(?:\+91[\s\-]?)?[6-9]\d{9}\b") # e.g. +91 9876543210 or 9876543210
+# Match grouped numbers too. The replacement function distinguishes monetary ranges.
+MOBILE_PAT = re.compile(
+    r"(?<!\d{3}\.)(?<!\w)(?:\+91[ \-]?)?(?:[6-9]\d{9}|[6-9]\d{4}[ -]\d{5}"
+    r"|[6-9]\d{2}[ -]\d{3}[ -]\d{4}|[6-9]\d{3}[ -]\d{3}[ -]\d{3})\b"
+)
 UUID_PAT = re.compile(r"\b[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}\b")
 
 # Official support roles whose published contact numbers students may need
@@ -97,16 +101,25 @@ PUBLIC_SUPPORT_NUMBERS = frozenset({
 
 def _hide_mobile(replacement: str):
     def replace(match: re.Match) -> str:
+        # Round groups alone are not evidence of a fee. They may be a phone number.
+        if re.fullmatch(r"\d{3}[05]0[ -]\d{3}[05]0", match.group(0)):
+            before = match.string[:match.start()]
+            if re.search(r"(?:\b(?:fees?|stipend|salary|amount|cost|inr|rs\.?)|₹)(?:\s+(?:is|of))?[:\s]*$", before, re.I):
+                return match.group(0)
         number = re.sub(r"\D", "", match.group(0))[-10:]
         return match.group(0) if number in PUBLIC_SUPPORT_NUMBERS else replacement
     return replace
 
 
+# Whole words, so that "Cybersecurity" and "firewall" don't count as security and fire.
+_PUBLIC_CONTACT = re.compile(
+    r"\b(?:" + "|".join(re.escape(term) for term in sorted({*PUBLIC_HELPLINE_TERMS, *PUBLIC_SUPPORT_ROLES})) + r")s?\b"
+)
+
+
 def _has_public_contact(line: str) -> bool:
     text = re.sub(r"\s+", " ", line.lower()).replace("\u2013", "-").replace("\u2014", "-")
-    return "1800" in text or any(
-        term in text for term in (*PUBLIC_HELPLINE_TERMS, *PUBLIC_SUPPORT_ROLES)
-    )
+    return bool(re.search(r"\b1800", text) or _PUBLIC_CONTACT.search(text))
 
 
 _MOBILE = (
