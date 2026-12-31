@@ -843,8 +843,10 @@ class TestStoreFailureAndEdgeCases:
         assert r2.status == ExecutionStatus.SUCCESS
         assert len(shared_dict) == 1
 
-    def test_in_memory_store_bounds_capacity_and_expires_leases(self):
+    def test_in_memory_store_bounds_capacity_and_expires_leases(self, monkeypatch):
         store = InMemoryIdempotencyStore(max_entries=2)
+        now = 0.0
+        monkeypatch.setattr(store, "_now", lambda: now)
         a1 = store.acquire_or_get(
             user_id="u1",
             route=ExecutionRoute.CALENDAR,
@@ -853,7 +855,12 @@ class TestStoreFailureAndEdgeCases:
             lease_ttl_seconds=0.05,
         )
         assert a1.owner_token is not None
-        time.sleep(0.06)
+        now = 0.049
+        pending = store.acquire_or_get(
+            user_id="u1", route=ExecutionRoute.CALENDAR, operation="create_event", idempotency_key="k1",
+        )
+        assert pending.owner_token is None
+        now = 0.05
         # Expired lease can be re-acquired
         a2 = store.acquire_or_get(
             user_id="u1",
