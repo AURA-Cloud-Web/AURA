@@ -131,7 +131,7 @@ jobs:
           cache: pip
           cache-dependency-path: server/requirements-lite.txt
       - name: Install lightweight dependencies
-        run: pip install -r server/requirements-lite.txt pytest
+        run: pip install -r server/requirements-lite.lock.txt && pip install pytest
       - name: Migrate an empty database twice and check privileges
         run: python -m pytest server/tests/test_fresh_migrations.py -q --tb=short
         env:
@@ -255,7 +255,7 @@ jobs:
         with:
           python-version: "3.11"
       - name: Install existing lightweight dependencies
-        run: pip install -r server/requirements-lite.txt pytest
+        run: pip install -r server/requirements-lite.lock.txt && pip install pytest
       - name: Verify wire and scope limits offline without provider secrets
         run: python -m pytest -q server/tests/test_phase5_live_probe.py server/tests/test_phase5_hosted_probe.py
       - name: Run only the remaining hosted public check
