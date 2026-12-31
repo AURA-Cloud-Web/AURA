@@ -40,7 +40,8 @@ _SOV_FINITE_PREDICATE = re.compile(
 _COMPARISON_GUARD = re.compile(r"\b(?:compare|comparison|difference(?:s)?\s+between|versus|vs\.?|tulna)\b|સરખામણી|तुलना", re.I)
 _NEGATION = re.compile(r"\b(don't|do not|never|cannot|can't|mustn't|no need to|not|mat karo|mat|मत करो|मत|न करो)\b|નહીં|નહિ|नहीं|ન કરો", re.I)
 _QUOTE = re.compile(r"(['\"]).*?\1|“.*?”|‘.*?’")
-_RANGE = re.compile(r"\bbetween\b[^,;?\n]*?\band\b[^,;?\n]*?(?:am|pm|\d)\b|\bgreater than\b[^,;?\n]*?\band\b[^,;?\n]*?\bless than\b[^,;?\n]*", re.I)
+_RANGE = re.compile(r"\bbetween\b[^,;?\n]{0,80}?\band\b[^,;?\n]{0,80}?(?:am|pm|\d)\b"
+    r"|\bgreater than\b[^,;?\n]{0,80}?\band\b[^,;?\n]{0,80}?\bless than\b[^,;?\n]*", re.I)
 
 
 def _get(obj: Any, name: str, default: Any = None) -> Any:

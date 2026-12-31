@@ -1,7 +1,9 @@
 # Shared request/response models for AURA API routes.
 from typing import Annotated, List, Literal, Optional
 
-from pydantic import BaseModel, Field, model_validator
+from pydantic import BaseModel, BeforeValidator, Field, model_validator
+
+from pipeline.text_gaps import limit_gaps, tidy_question
 
 ALLOWED_AUDIO = {".wav", ".mp3", ".m4a", ".webm", ".ogg", ".flac"}
 MAX_AUDIO_BYTES = 25 * 1024 * 1024
@@ -29,7 +31,7 @@ BUG_STATUSES = {"open", "in_progress", "resolved"}
 
 class HistoryTurn(BaseModel):
     role: str = Field(..., max_length=32)
-    content: str = Field(..., max_length=20_000)
+    content: Annotated[str, BeforeValidator(limit_gaps)] = Field(..., max_length=20_000)
     is_error: bool = False
     is_personal_data: bool = False
 
@@ -71,12 +73,12 @@ class CalendarActionInput(BaseModel):
 
 
 class ChatRequest(BaseModel):
-    question: str = Field(..., min_length=1, max_length=2000)
+    question: Annotated[str, BeforeValidator(tidy_question)] = Field(..., min_length=1, max_length=2000)
     history: Optional[List[HistoryTurn]] = Field(None, max_length=20)
     # Client-owned rolling conversation memory (pipeline.memory). The server is
     # stateless: the client sends this digest plus the unsummarised tail each
     # turn and gets an updated digest back to persist.
-    summary: Optional[str] = Field(None, max_length=20_000)
+    summary: Annotated[Optional[str], BeforeValidator(limit_gaps)] = Field(None, max_length=20_000)
     # Stable per-conversation id (client-owned thread id). Keys this chat's block
     # in the persistent per-user memory so every conversation — even a short one
     # that never compacts — is captured and updated in place across turns.

@@ -4471,7 +4471,9 @@ class AuraChatGraph:
         calendar_action=None,
     ):
         from pipeline.guardrails.animal_bites import reports_animal_bite
+        from pipeline.text_gaps import tidy_question
 
+        query = tidy_question(query)
         if not calendar_action:
             # Every later check, plan and search reads the corrected words.
             query = AuraChatGraph._correct_spelling(self, query)
