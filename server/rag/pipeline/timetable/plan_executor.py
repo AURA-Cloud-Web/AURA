@@ -361,6 +361,7 @@ def _execute_phase4_action(
                     or appt.host_erp_id == ident_dict.get("erp_id")
                     or b_type == "group_meeting"
                 )
+                and not booking_service.waiting_for(appt)
             ):
                 appt = booking_service.confirm_booking(
                     identity,

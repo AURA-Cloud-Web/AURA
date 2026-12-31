@@ -8,7 +8,7 @@ import type {
   GroupSlotCandidate,
 } from "@/lib/chat-types"
 
-export type BookingLifecycleAction = "confirm" | "reschedule" | "cancel"
+export type BookingLifecycleAction = "confirm" | "reschedule" | "cancel" | "decline"
 
 export interface CreateBookingInput {
   booking_type: BookingType

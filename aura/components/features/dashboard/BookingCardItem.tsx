@@ -48,7 +48,8 @@ export function BookingCardItem({ booking, busy, onAction, onLoadAudit }: Bookin
 
   const normStatus = booking.status.toLowerCase()
   const isTerminal = ["cancelled", "completed", "failed", "expired"].includes(normStatus)
-  const canConfirm = normStatus === "proposed" || normStatus === "pending_confirmation"
+  const can = (action: BookingLifecycleAction) => !isTerminal && (booking.actions?.includes(action) ?? action !== "decline")
+  const canConfirm = (normStatus === "proposed" || normStatus === "pending_confirmation") && can("confirm")
 
   const when = whenOf(booking)
 
@@ -168,15 +169,20 @@ export function BookingCardItem({ booking, busy, onAction, onLoadAudit }: Bookin
               {busy ? <Loader2 className="animate-spin" /> : null} Confirm
             </Button>
           ) : null}
-          {!isTerminal ? (
-            <>
-              <Button variant="outline" size="sm" className={canConfirm ? undefined : "ml-1"} disabled={busy} aria-expanded={rescheduleOpen} onClick={() => setRescheduleOpen((v) => !v)}>
-                Reschedule
-              </Button>
-              <Button variant="destructive" size="sm" disabled={busy} onClick={() => void onAction(booking.booking_id, "cancel", { revision: booking.revision })}>
-                Cancel
-              </Button>
-            </>
+          {can("reschedule") ? (
+            <Button variant="outline" size="sm" className={canConfirm ? undefined : "ml-1"} disabled={busy} aria-expanded={rescheduleOpen} onClick={() => setRescheduleOpen((v) => !v)}>
+              Reschedule
+            </Button>
+          ) : null}
+          {can("cancel") ? (
+            <Button variant="destructive" size="sm" disabled={busy} onClick={() => void onAction(booking.booking_id, "cancel", { revision: booking.revision })}>
+              Cancel
+            </Button>
+          ) : null}
+          {can("decline") ? (
+            <Button variant="outline" size="sm" className={canConfirm ? undefined : "ml-1"} disabled={busy} onClick={() => void onAction(booking.booking_id, "decline")}>
+              Decline
+            </Button>
           ) : null}
           <Button variant="ghost" size="sm" onClick={() => void toggleAudit()} aria-expanded={auditOpen} className={isTerminal ? "-ml-2" : "ml-auto"}>
             History <ChevronDown className={cn("transition-transform", auditOpen && "rotate-180")} aria-hidden="true" />

@@ -16,7 +16,7 @@ import json
 import sqlite3
 import threading
 import uuid
-from typing import Any, Optional
+from typing import Any, NamedTuple, Optional
 
 from ..google_calendar import token_vault
 from .booking_schemas import (
@@ -71,6 +71,7 @@ _ALLOWED_BOOKING_TRANSITIONS: dict[BookingStatus, frozenset[BookingStatus]] = {
         BookingStatus.CONFIRMED,
         BookingStatus.RESCHEDULED,
         BookingStatus.PENDING_CONFIRMATION,
+        BookingStatus.PROPOSED,
         BookingStatus.CANCELLED,
         BookingStatus.FAILED,
     }),
@@ -408,19 +409,22 @@ def _check_participant_overlaps(
         return
     ph_pids = ", ".join(["?"] * len(pids))
     ph_stat = ", ".join(["?"] * len(_LOCKING_STATUSES))
-    params: list[Any] = [*pids, *_LOCKING_STATUSES, end_utc_iso, start_utc_iso]
+    params: list[Any] = [*pids, *_LOCKING_STATUSES, end_utc_iso, start_utc_iso, end_utc_iso, start_utc_iso]
     excl_sql = ""
     if exclude_booking_id:
-        excl_sql = " AND booking_id <> ?"
+        excl_sql = " AND p.booking_id <> ?"
         params.append(exclude_booking_id)
 
+    # While a booking is being moved, its people hold the new time and the booking still
+    # holds the old one. Both count, so that the move can finish or be undone.
     rows = conn.execute(
-        f"""SELECT booking_id, participant_erp_id, start_at, end_at, active_status
-            FROM gcal_appointment_participants
-            WHERE participant_erp_id IN ({ph_pids})
-              AND active_status IN ({ph_stat})
-              AND start_at < ?
-              AND end_at > ?
+        f"""SELECT p.booking_id, p.participant_erp_id
+            FROM gcal_appointment_participants p
+            JOIN gcal_appointments a ON a.booking_id = p.booking_id
+            WHERE p.participant_erp_id IN ({ph_pids})
+              AND p.active_status IN ({ph_stat})
+              AND ((p.start_at < ? AND p.end_at > ?)
+                   OR (p.active_status = 'CONFIRMING' AND a.start_at < ? AND a.end_at > ?))
               {excl_sql}
             LIMIT 1""",
         tuple(params),
@@ -975,6 +979,7 @@ def create_appointment_record(
     with token_vault._connect(immediate=True) as conn:
         _ensure_tables(conn)
         _acquire_participant_locks(conn, all_part_ids)
+        _expire_due_in_conn(conn, now_iso)
         # Re-check idempotency *after* acquiring participant locks so two concurrent
         # requests with the same idempotency_key replay cleanly instead of racing
         # into _check_participant_overlaps -> 409 Conflict.
@@ -1076,6 +1081,124 @@ def create_appointment_record(
     return True, created
 
 
+def _expire_due_in_conn(conn: Any, now_iso: str) -> int:
+    """Close the requests nobody answered in time, which frees the time they held."""
+    rows = conn.execute(
+        """SELECT booking_id, status, revision FROM gcal_appointments
+           WHERE status IN ('PROPOSED', 'PENDING_CONFIRMATION') AND expires_at IS NOT NULL AND expires_at <= ?""",
+        (now_iso,),
+    ).fetchall()
+    for row in rows:
+        cur = conn.execute(
+            """UPDATE gcal_appointments SET status = 'EXPIRED', updated_at = ?
+               WHERE booking_id = ? AND status IN ('PROPOSED', 'PENDING_CONFIRMATION')""",
+            (now_iso, row["booking_id"]),
+        )
+        if cur.rowcount != 1:
+            continue
+        conn.execute(
+            "UPDATE gcal_appointment_participants SET active_status = 'EXPIRED', updated_at = ? WHERE booking_id = ?",
+            (now_iso, row["booking_id"]),
+        )
+        _append_audit_in_conn(
+            conn,
+            booking_id=str(row["booking_id"]),
+            actor_erp_id="system",
+            action="expire",
+            from_status=str(row["status"]),
+            to_status=BookingStatus.EXPIRED.value,
+            revision=int(row["revision"]),
+            now_iso=now_iso,
+        )
+    return len(rows)
+
+
+def expire_due_bookings(now: Optional[datetime.datetime] = None) -> int:
+    with token_vault._connect(immediate=True) as conn:
+        _ensure_tables(conn)
+        return _expire_due_in_conn(conn, (now or _now_utc()).isoformat())
+
+
+class StuckBooking(NamedTuple):
+    """A booking whose change was started and never finished."""
+    booking: AppointmentRecord
+    intent: Optional[str]
+    previous_status: BookingStatus
+    wanted_start_at: str
+    wanted_end_at: str
+    since: datetime.datetime
+
+
+def find_stuck_bookings(before: datetime.datetime, *, booking_id: Optional[str] = None) -> list[StuckBooking]:
+    """Bookings that have been in CONFIRMING since `before`. A request takes seconds."""
+    where, params = "status = 'CONFIRMING' AND updated_at <= ?", [before.isoformat()]
+    if booking_id:
+        where, params = where + " AND booking_id = ?", [*params, booking_id]
+    found: list[StuckBooking] = []
+    with token_vault._connect() as conn:
+        _ensure_tables(conn)
+        rows = conn.execute(f"SELECT booking_id, updated_at FROM gcal_appointments WHERE {where} LIMIT 50", tuple(params)).fetchall()
+        for row in rows:
+            appt = _load_appointment_in_conn(conn, str(row["booking_id"]))
+            begun = conn.execute(
+                """SELECT from_status, detail FROM gcal_appointment_audit_log
+                   WHERE booking_id = ? AND action = 'begin_confirming' ORDER BY id DESC LIMIT 1""",
+                (appt.booking_id,),
+            ).fetchone()
+            held = next((p for p in appt.participants if p.active_status == BookingStatus.CONFIRMING), None)
+            detail = _parse_json_col(begun["detail"], {}) if begun else {}
+            found.append(StuckBooking(
+                booking=appt,
+                intent=detail.get("intent"),
+                previous_status=BookingStatus(str(begun["from_status"])) if begun else BookingStatus.PENDING_CONFIRMATION,
+                wanted_start_at=held.start_at if held else appt.start_at,
+                wanted_end_at=held.end_at if held else appt.end_at,
+                since=_parse_dt(row["updated_at"]) or before,
+            ))
+    return found
+
+
+def record_response(
+    booking_id: str, actor_erp_id: str, response: ParticipantRSVP, *, reason: Optional[str] = None,
+) -> AppointmentRecord:
+    """Store one participant's answer. Declining frees the time the booking held for them."""
+    now_iso = _now_iso()
+    with token_vault._connect(immediate=True) as conn:
+        _ensure_tables(conn)
+        appt = _load_appointment_in_conn(conn, booking_id)
+        if actor_erp_id not in {p.participant_erp_id for p in appt.participants}:
+            raise BookingForbiddenError("You do not have access to this booking.")
+        if appt.status not in (
+            BookingStatus.PROPOSED, BookingStatus.PENDING_CONFIRMATION, BookingStatus.CONFIRMED, BookingStatus.RESCHEDULED,
+        ):
+            raise BookingStateError(f"You cannot answer a booking in status {appt.status.value}.")
+        declined = response == ParticipantRSVP.DECLINED
+        conn.execute(
+            """UPDATE gcal_appointment_participants
+               SET rsvp_status = ?, active_status = ?, responded_at = ?, updated_at = ?
+               WHERE booking_id = ? AND participant_erp_id = ?""",
+            (response.value, "CANCELLED" if declined else appt.status.value, now_iso, now_iso, booking_id, actor_erp_id),
+        )
+        _append_audit_in_conn(
+            conn,
+            booking_id=booking_id,
+            actor_erp_id=actor_erp_id,
+            action=response.value,
+            from_status=appt.status.value,
+            to_status=appt.status.value,
+            revision=appt.revision,
+            reason=reason,
+            now_iso=now_iso,
+        )
+        return _load_appointment_in_conn(conn, booking_id)
+
+
+def _attending(appt: AppointmentRecord, *, required: bool) -> list[str]:
+    """The people whose time the booking holds. Someone who declined is not among them."""
+    return [p.participant_erp_id for p in appt.participants
+            if p.rsvp_status != ParticipantRSVP.DECLINED and (p.is_required or not required)]
+
+
 def begin_booking_transition(
     booking_id: str,
     actor_erp_id: str,
@@ -1085,6 +1208,7 @@ def begin_booking_transition(
     new_start_at_iso: Optional[str] = None,
     new_end_at_iso: Optional[str] = None,
     require_manager: bool = True,
+    intent: Optional[str] = None,
 ) -> AppointmentRecord:
     """Short atomic transaction claiming a booking slot before external Google Calendar HTTP calls."""
     now = _now_utc()
@@ -1131,9 +1255,9 @@ def begin_booking_transition(
             if check_start >= check_end:
                 raise BookingStoreError("end_at must be strictly after start_at.")
 
-            req_ids = [p.participant_erp_id for p in appt.participants if p.is_required]
-            all_ids = [p.participant_erp_id for p in appt.participants]
-            _acquire_participant_locks(conn, all_ids)
+            req_ids, all_ids = _attending(appt, required=True), _attending(appt, required=False)
+            _acquire_participant_locks(conn, [p.participant_erp_id for p in appt.participants])
+            _expire_due_in_conn(conn, now_iso)
             _check_participant_overlaps(
                 conn,
                 req_ids or all_ids,
@@ -1153,9 +1277,9 @@ def begin_booking_transition(
             try:
                 conn.execute(
                     """UPDATE gcal_appointment_participants
-                       SET active_status = ?, updated_at = ?
-                       WHERE booking_id = ?""",
-                    (target_status.value, now_iso, booking_id),
+                       SET active_status = ?, start_at = ?, end_at = ?, updated_at = ?
+                       WHERE booking_id = ? AND rsvp_status <> 'declined'""",
+                    (target_status.value, check_start, check_end, now_iso, booking_id),
                 )
             except Exception as exc:
                 if _is_pg_exclusion_violation(exc):
@@ -1170,6 +1294,7 @@ def begin_booking_transition(
                 from_status=appt.status.value,
                 to_status=target_status.value,
                 revision=appt.revision,
+                detail={"intent": intent} if intent else None,
                 now_iso=now_iso,
             )
             reserved = _load_appointment_in_conn(conn, booking_id)
@@ -1200,6 +1325,7 @@ def finalize_booking_state(
     verification_status: Optional[str] = None,
     cancellation_reason: Optional[str] = None,
     actor_rsvp: Optional[ParticipantRSVP] = None,
+    ask_again: bool = False,
     audit_detail: Optional[dict[str, Any]] = None,
 ) -> AppointmentRecord:
     """Finalize booking state, timestamps, Google refs, and participant locks after external execution."""
@@ -1218,9 +1344,8 @@ def finalize_booking_state(
         if eff_start >= eff_end:
             raise BookingStoreError("end_at must be strictly after start_at.")
 
-        all_ids = [p.participant_erp_id for p in appt.participants]
-        req_ids = [p.participant_erp_id for p in appt.participants if p.is_required]
-        _acquire_participant_locks(conn, all_ids)
+        req_ids, all_ids = _attending(appt, required=True), _attending(appt, required=False)
+        _acquire_participant_locks(conn, [p.participant_erp_id for p in appt.participants])
         if new_status.value in _LOCKING_STATUSES:
             _check_participant_overlaps(
                 conn,
@@ -1281,7 +1406,7 @@ def finalize_booking_state(
             conn.execute(
                 """UPDATE gcal_appointment_participants
                    SET start_at = ?, end_at = ?, active_status = ?, updated_at = ?
-                   WHERE booking_id = ?""",
+                   WHERE booking_id = ? AND rsvp_status <> 'declined'""",
                 (eff_start, eff_end, new_status.value, now_iso, booking_id),
             )
         except Exception as exc:
@@ -1289,6 +1414,13 @@ def finalize_booking_state(
                 raise BookingConflictError("Requested time overlaps another active booking.") from exc
             raise
 
+        if ask_again:
+            conn.execute(
+                """UPDATE gcal_appointment_participants
+                   SET rsvp_status = 'pending', responded_at = NULL, updated_at = ?
+                   WHERE booking_id = ? AND rsvp_status = 'accepted' AND participant_erp_id NOT IN (?, ?)""",
+                (now_iso, booking_id, appt.organizer_erp_id, actor_erp_id),
+            )
         if new_status == BookingStatus.CANCELLED:
             conn.execute(
                 """UPDATE gcal_appointment_participants
@@ -1433,23 +1565,27 @@ def list_active_bookings_for_participants(
     end_utc = _to_utc_iso(end_utc_iso)
     ph_pids = ", ".join(["?"] * len(pids))
     ph_stat = ", ".join(["?"] * len(_LOCKING_STATUSES))
-    params: list[Any] = [*pids, *_LOCKING_STATUSES, end_utc, start_utc]
+    now_iso = _now_iso()
+    params: list[Any] = [*pids, *_LOCKING_STATUSES, end_utc, start_utc, now_iso]
     excl_sql = ""
     if exclude_booking_id:
-        excl_sql = " AND booking_id <> ?"
+        excl_sql = " AND p.booking_id <> ?"
         params.append(exclude_booking_id)
 
     with token_vault._connect() as conn:
         _ensure_tables(conn)
+        # A request that ran out holds no time, also before it is closed.
         rows = conn.execute(
-            f"""SELECT participant_erp_id, start_at, end_at, active_status
-                FROM gcal_appointment_participants
-                WHERE participant_erp_id IN ({ph_pids})
-                  AND active_status IN ({ph_stat})
-                  AND start_at < ?
-                  AND end_at > ?
+            f"""SELECT p.participant_erp_id, p.start_at, p.end_at, p.active_status
+                FROM gcal_appointment_participants p
+                JOIN gcal_appointments a ON a.booking_id = p.booking_id
+                WHERE p.participant_erp_id IN ({ph_pids})
+                  AND p.active_status IN ({ph_stat})
+                  AND p.start_at < ?
+                  AND p.end_at > ?
+                  AND (a.status <> 'PENDING_CONFIRMATION' OR a.expires_at IS NULL OR a.expires_at > ?)
                   {excl_sql}
-                ORDER BY start_at ASC""",
+                ORDER BY p.start_at ASC""",
             tuple(params),
         ).fetchall()
 
@@ -1526,6 +1662,13 @@ def update_appointment_details(
         _acquire_participant_locks(conn, lock_ids)
 
         existing_ids = {p.participant_erp_id for p in appt.participants}
+        # Their time is not taken without their word, and the meeting is already agreed.
+        new_faculty = [str(p["erp_id"]).strip() for p in add_list
+                       if p.get("needs_acceptance") and str(p["erp_id"]).strip() not in existing_ids]
+        if new_faculty and appt.status not in (BookingStatus.PROPOSED, BookingStatus.PENDING_CONFIRMATION):
+            raise BookingStateError(
+                "A faculty member can only be added before a meeting is confirmed. Please send a new request."
+            )
         new_required_ids = [
             str(p["erp_id"]).strip()
             for p in add_list
@@ -1537,12 +1680,14 @@ def update_appointment_details(
         new_rev = appt.revision + 1
         conn.execute(
             """UPDATE gcal_appointments
-               SET title = ?, description = ?, location = ?, revision = ?, updated_at = ?
+               SET title = ?, description = ?, location = ?, metadata = ?, revision = ?, updated_at = ?
                WHERE booking_id = ?""",
             (
                 title if title is not None else appt.title,
                 description if description is not None else appt.description,
                 location if location is not None else appt.location,
+                json.dumps({**appt.metadata, "acceptance_needed": [
+                    *appt.metadata.get("acceptance_needed", []), *new_faculty]} if new_faculty else appt.metadata, default=str),
                 new_rev,
                 now_iso,
                 booking_id,

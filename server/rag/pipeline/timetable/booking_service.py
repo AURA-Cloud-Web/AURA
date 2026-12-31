@@ -40,6 +40,7 @@ from . import (
 from .booking_schemas import (
     AppointmentRecord,
     BookingParticipantInput,
+    BookingParticipantRecord,
     BookingPolicy,
     BookingStatus,
     BookingType,
@@ -385,7 +386,7 @@ def _format_google_attendees(booking: AppointmentRecord) -> list[dict[str, Any]]
     seen: set[str] = set()
     for p in booking.participants:
         email = (p.participant_email or "").strip().lower()
-        if not email or email in seen:
+        if not email or email in seen or p.rsvp_status == ParticipantRSVP.DECLINED:
             continue
         seen.add(email)
         attendees.append(
@@ -612,6 +613,17 @@ def propose_booking(
         if any(row["participant_erp_id"] == p.erp_id and row["is_required"] for row in db_participants)
     ]
 
+    # A student cannot take a professor's time by inviting them as a participant.
+    acceptance_needed: list[str] = []
+    if role == "student":
+        for part in resolved_parts:
+            if part.role != "faculty" or part.erp_id == uid or (host_part and part.erp_id == host_part.erp_id):
+                continue
+            ok, msg = directory_service.verify_relationship_or_availability_access(requester_identity, part.erp_id)
+            if not ok:
+                raise booking_store.BookingForbiddenError(msg)
+            acceptance_needed.append(part.erp_id)
+
     try:
         conflict_warnings, _ = _check_slot_conflicts(
             req_parts or resolved_parts,
@@ -634,6 +646,7 @@ def propose_booking(
         not proposal_only
         and btype == BookingType.OFFICE_HOURS
         and bool(policy.auto_confirm_office_hours)
+        and not acceptance_needed
     )
     initial_status = BookingStatus.PROPOSED if proposal_only else BookingStatus.PENDING_CONFIRMATION
 
@@ -642,6 +655,7 @@ def propose_booking(
     merged_meta["buffer_minutes"] = policy.buffer_minutes
     if conflict_warnings:
         merged_meta["warnings"] = conflict_warnings
+    merged_meta["acceptance_needed"] = acceptance_needed
 
     created, record = booking_store.create_appointment_record(
         booking_type=btype,
@@ -709,6 +723,154 @@ def propose_booking(
     return record
 
 
+def waiting_for(booking: AppointmentRecord) -> list[BookingParticipantRecord]:
+    """The faculty members who still have to agree to give this booking their time."""
+    needed = set(booking.metadata.get("acceptance_needed") or [])
+    if booking.host_erp_id and booking.host_erp_id != booking.organizer_erp_id:
+        if booking_store.get_effective_policy(faculty_erp_id=booking.host_erp_id).require_faculty_approval:
+            needed.add(booking.host_erp_id)
+    return [p for p in booking.participants
+            if p.participant_erp_id in needed and p.rsvp_status != ParticipantRSVP.ACCEPTED]
+
+
+def _agreed_with(booking: AppointmentRecord, uid: str) -> list[BookingParticipantRecord]:
+    """The faculty members, other than `uid`, whose agreement this booking rests on."""
+    ids = {booking.host_erp_id, *(booking.metadata.get("acceptance_needed") or [])} - {uid, booking.organizer_erp_id}
+    return [p for p in booking.participants
+            if p.participant_erp_id in ids and p.rsvp_status != ParticipantRSVP.DECLINED]
+
+
+def _names(people: list[BookingParticipantRecord]) -> str:
+    return ", ".join(p.display_name or p.participant_erp_id for p in people)
+
+
+def actions_for(booking: AppointmentRecord, uid: str) -> list[str]:
+    """What this person can do with the booking, for the buttons on its card."""
+    if booking.status not in (
+        BookingStatus.PROPOSED, BookingStatus.PENDING_CONFIRMATION, BookingStatus.CONFIRMED, BookingStatus.RESCHEDULED,
+    ):
+        return []
+    pending = booking.status in (BookingStatus.PROPOSED, BookingStatus.PENDING_CONFIRMATION)
+    manages = uid in (booking.organizer_erp_id, booking.host_erp_id)
+    mine = next((p for p in booking.participants if p.participant_erp_id == uid), None)
+    actions = []
+    if pending:
+        open_ids = {p.participant_erp_id for p in waiting_for(booking)}
+        if uid in open_ids or (manages and not open_ids):
+            actions.append("confirm")
+    if manages:
+        actions += ["reschedule", "cancel"]
+    elif mine and mine.rsvp_status != ParticipantRSVP.DECLINED:
+        actions.append("decline")
+    return actions
+
+
+def _load_for_change(booking_id: str, uid: str, now_utc: datetime.datetime) -> AppointmentRecord:
+    current = booking_store.get_appointment(booking_id, uid)
+    if current.status == BookingStatus.CONFIRMING and recover_stuck_bookings(now=now_utc, booking_id=booking_id):
+        current = booking_store.get_appointment(booking_id, uid)
+    return current
+
+
+_STUCK_AFTER = datetime.timedelta(minutes=10)
+_GIVE_UP_AFTER = datetime.timedelta(days=1)
+
+
+def recover_stuck_bookings(*, now: Optional[datetime.datetime] = None, booking_id: Optional[str] = None) -> int:
+    """Finish or undo the changes that stopped halfway, for example when the server restarted."""
+    now_utc = _now_utc(now)
+    settled = 0
+    for stuck in booking_store.find_stuck_bookings(now_utc - _STUCK_AFTER, booking_id=booking_id):
+        try:
+            settled += _settle(stuck, now_utc)
+        except Exception:
+            logger.warning("Could not settle booking %s", stuck.booking.booking_id, exc_info=True)
+    return settled
+
+
+def _settle(stuck: booking_store.StuckBooking, now_utc: datetime.datetime) -> bool:
+    booking = stuck.booking
+    owner, event_id = booking.calendar_write_owner_erp_id, booking.google_event_id
+    calendar_id = booking.google_calendar_id or "primary"
+    result: dict[str, Any] = {"new_status": stuck.previous_status, "bump_revision": False}
+    if stuck.intent == "cancel":
+        if owner and event_id:
+            try:
+                writer.delete_single_event(owner, calendar_id=calendar_id, event_id=event_id, send_updates="all")
+            except Exception:
+                if now_utc - stuck.since < _GIVE_UP_AFTER:
+                    return False
+        result = {"new_status": BookingStatus.CANCELLED}
+    elif stuck.intent == "reschedule" and owner and event_id:
+        # The calendar shows whether the new time got there.
+        try:
+            moved, _, _ = _verify_google_event_match(
+                owner, calendar_id=calendar_id, google_event_id=event_id,
+                expected_start_utc=_parse_utc(stuck.wanted_start_at), expected_end_utc=_parse_utc(stuck.wanted_end_at),
+            )
+        except Exception:
+            if now_utc - stuck.since < _GIVE_UP_AFTER:
+                return False
+            moved = False
+        if moved:
+            result = {"new_status": BookingStatus.RESCHEDULED, "start_at_iso": stuck.wanted_start_at,
+                      "end_at_iso": stuck.wanted_end_at, "verification_status": "verified"}
+    booking_store.finalize_booking_state(
+        booking.booking_id, "system", action="recovered", expected_revision=booking.revision,
+        audit_detail={"intent": stuck.intent}, **result,
+    )
+    return True
+
+
+def decline_booking(
+    actor_identity: Any,
+    booking_id: str,
+    *,
+    reason: Optional[str] = None,
+    now: Optional[datetime.datetime] = None,
+) -> AppointmentRecord:
+    """Leave a meeting someone else set up. The person's time is free again."""
+    uid, _ = _actor_erp_and_role(actor_identity)
+    now_utc = _now_utc(now)
+    current = _load_for_change(booking_id, uid, now_utc)
+    if uid in (current.organizer_erp_id, current.host_erp_id):
+        raise booking_store.BookingStateError("This is your meeting. Please cancel it instead.")
+    name = next((p.display_name or uid for p in current.participants if p.participant_erp_id == uid), uid)
+    was_needed = uid in {p.participant_erp_id for p in waiting_for(current)}
+    declined = booking_store.record_response(booking_id, uid, ParticipantRSVP.DECLINED, reason=reason)
+
+    warnings: list[str] = []
+    if was_needed and declined.status in (BookingStatus.PROPOSED, BookingStatus.PENDING_CONFIRMATION):
+        # The request was for this person's time, so nobody else's is held for it any longer.
+        declined = booking_store.finalize_booking_state(
+            booking_id, uid, action="cancel", new_status=BookingStatus.CANCELLED,
+            cancellation_reason=reason or f"{name} declined.",
+        )
+    elif declined.google_event_id and declined.calendar_write_owner_erp_id:
+        try:
+            writer.patch_single_event(
+                declined.calendar_write_owner_erp_id,
+                calendar_id=declined.google_calendar_id or "primary",
+                event_id=declined.google_event_id,
+                attendees=_format_google_attendees(declined),
+                send_updates="all",
+            )
+        except Exception as exc:
+            logger.warning("Google Calendar attendees not updated for %s: %s", booking_id, str(exc)[:200])
+            warnings.append("You are no longer in this meeting, but Google Calendar may still show it.")
+    audit_log.log_action(uid, "booking_declined", "ok", detail={"booking_id": booking_id})
+    notification_coordinator.notify_booking_participants(
+        declined,
+        actor_erp_id=uid,
+        event_kind=f"booking_declined_{uid}",
+        title=f"Declined: {declined.title}",
+        body=f"{name} declined '{declined.title}'." + (f" Reason: {reason}" if reason else ""),
+        severity="warning",
+        now=now_utc,
+    )
+    return declined.model_copy(update={"warnings": warnings}) if warnings else declined
+
+
 def confirm_booking(
     actor_identity: Any,
     booking_id: str,
@@ -725,16 +887,22 @@ def confirm_booking(
     """Approve & confirm a booking with short DB locking and verified Google Calendar write."""
     uid, role = _actor_erp_and_role(actor_identity)
     now_utc = _now_utc(now)
-    current = booking_store.get_appointment(booking_id, uid)
+    current = _load_for_change(booking_id, uid, now_utc)
+    policy = booking_store.get_effective_policy(faculty_erp_id=current.host_erp_id)
 
-    if current.host_erp_id and current.host_erp_id != current.organizer_erp_id:
-        policy = booking_store.get_effective_policy(faculty_erp_id=current.host_erp_id)
-        if policy.require_faculty_approval and uid != current.host_erp_id and role != "admin":
+    unanswered = waiting_for(current)
+    still_open = [p for p in unanswered if p.participant_erp_id != uid]
+    is_approver = len(still_open) < len(unanswered)
+    if still_open and is_approver:
+        # One of several professors agreed. The meeting is confirmed when the last one does.
+        accepted = booking_store.record_response(booking_id, uid, ParticipantRSVP.ACCEPTED)
+        return accepted.model_copy(update={"warnings": [f"Still waiting for {_names(still_open)}."]})
+    if still_open and role != "admin":
+        if current.host_erp_id in {p.participant_erp_id for p in still_open}:
             raise booking_store.BookingForbiddenError(
                 "Faculty host approval is required to confirm this appointment."
             )
-    else:
-        policy = booking_store.get_effective_policy(faculty_erp_id=current.host_erp_id)
+        raise booking_store.BookingForbiddenError(f"{_names(still_open)} has to accept this meeting first.")
 
     start_utc = _parse_utc(current.start_at, current.timezone)
     end_utc = _parse_utc(current.end_at, current.timezone)
@@ -748,7 +916,7 @@ def confirm_booking(
             email=p.participant_email,
         )
         for p in current.participants
-        if p.is_required
+        if p.is_required and p.rsvp_status != ParticipantRSVP.DECLINED
     ]
     pre_warnings, _ = _check_slot_conflicts(
         req_parts,
@@ -767,7 +935,8 @@ def confirm_booking(
         uid,
         target_status=BookingStatus.CONFIRMING,
         expected_revision=expected_revision,
-        require_manager=(role != "admin"),
+        require_manager=(role != "admin" and not is_approver),
+        intent="confirm",
     )
 
     want_meet = current.create_meet_link if create_meet_link is None else bool(create_meet_link)
@@ -1034,7 +1203,12 @@ def reschedule_booking(
     """Reschedule an active booking with fresh conflict check, short lock, and Google Calendar patch."""
     uid, role = _actor_erp_and_role(actor_identity)
     now_utc = _now_utc(now)
-    current = booking_store.get_appointment(booking_id, uid)
+    current = _load_for_change(booking_id, uid, now_utc)
+    if role == "student" and current.status in (BookingStatus.CONFIRMED, BookingStatus.RESCHEDULED) and _agreed_with(current, uid):
+        raise booking_store.BookingForbiddenError(
+            f"{_names(_agreed_with(current, uid))} agreed to this time. Please send a new request for the other time, "
+            "and cancel this meeting once the new one is approved."
+        )
 
     if current.status not in (
         BookingStatus.PROPOSED,
@@ -1064,7 +1238,7 @@ def reschedule_booking(
             email=p.participant_email,
         )
         for p in current.participants
-        if p.is_required
+        if p.is_required and p.rsvp_status != ParticipantRSVP.DECLINED
     ]
     _check_slot_conflicts(
         req_parts,
@@ -1087,6 +1261,7 @@ def reschedule_booking(
         new_start_at_iso=new_start_utc.isoformat(),
         new_end_at_iso=new_end_utc.isoformat(),
         require_manager=(role != "admin"),
+        intent="reschedule",
     )
 
     eff_location = location if location is not None else reserved.location
@@ -1105,6 +1280,7 @@ def reschedule_booking(
             location=eff_location,
             description=eff_description,
             verification_status=verif,
+            ask_again=was_pending_unconfirmed,  # Whoever agreed did so for the old time.
             audit_detail={"reason": reason, "sync_to_google": sync_to_google},
         )
         audit_log.log_action(uid, "booking_rescheduled", "ok", detail={"booking_id": finalized.booking_id})
@@ -1262,7 +1438,7 @@ def cancel_booking(
     """Cancel a booking, enforcing cancellation cutoff policy and removing synced Google events."""
     uid, role = _actor_erp_and_role(actor_identity)
     now_utc = _now_utc(now)
-    current = booking_store.get_appointment(booking_id, uid)
+    current = _load_for_change(booking_id, uid, now_utc)
 
     if current.status in (BookingStatus.CANCELLED, BookingStatus.COMPLETED, BookingStatus.EXPIRED):
         raise booking_store.BookingStateError(f"Booking is already {current.status.value}.")
@@ -1283,6 +1459,7 @@ def cancel_booking(
         target_status=BookingStatus.CONFIRMING,
         expected_revision=expected_revision,
         require_manager=(role != "admin"),
+        intent="cancel",
     )
 
     warnings: list[str] = []

@@ -1260,7 +1260,7 @@ def _normalize_policy_patch(raw: dict[str, Any]) -> dict[str, Any]:
     return patch
 
 
-def _serialize_booking(appt: AppointmentRecord) -> dict[str, Any]:
+def _serialize_booking(appt: AppointmentRecord, viewer: Identity | None = None) -> dict[str, Any]:
     meta = appt.metadata if isinstance(appt.metadata, dict) else {}
     st_dt = planner_orchestrator._to_ist(planner_orchestrator._safe_parse_iso(appt.start_at))
     en_dt = planner_orchestrator._to_ist(planner_orchestrator._safe_parse_iso(appt.end_at))
@@ -1318,6 +1318,7 @@ def _serialize_booking(appt: AppointmentRecord) -> dict[str, Any]:
         "completeness": meta.get("completeness") or "complete",
         "warnings": list(appt.warnings or []),
         "participants": parts,
+        **({"actions": booking_service.actions_for(appt, str(viewer.erp_id))} if viewer else {}),
         "created_at": appt.created_at,
         "updated_at": appt.updated_at,
     }
@@ -1804,7 +1805,7 @@ def list_calendar_bookings(
         offset=offset,
     )
     return {
-        "bookings": [_serialize_booking(b) for b in items[:limit]],
+        "bookings": [_serialize_booking(b, identity) for b in items[:limit]],
         "next_offset": offset + limit if len(items) > limit else None,
     }
 
@@ -1862,7 +1863,7 @@ def create_calendar_booking(
         )
     except Exception as exc:
         raise _booking_exc_to_http(exc) from exc
-    serialized = _serialize_booking(appt)
+    serialized = _serialize_booking(appt, identity)
     return {"booking": serialized, **serialized}
 
 
@@ -1876,7 +1877,7 @@ def get_calendar_booking_detail(
         appt = booking_service.get_booking_detail(identity, booking_id)
     except Exception as exc:
         raise _booking_exc_to_http(exc) from exc
-    serialized = _serialize_booking(appt)
+    serialized = _serialize_booking(appt, identity)
     return {"booking": serialized, **serialized}
 
 
@@ -1886,12 +1887,19 @@ def _resolve_patch_participants(identity: Identity, raw: Any) -> list[dict[str, 
     out: list[dict[str, Any]] = []
     for item in raw:
         if isinstance(item, str) and item.strip():
-            p = directory_service.resolve_participant(item.strip(), requester_identity=identity)
-            out.append({"erp_id": p.erp_id, "email": p.email, "display_name": p.display_name, "required": True})
+            query, required = item.strip(), True
         elif isinstance(item, dict) and str(item.get("erp_id") or "").strip():
-            pid = str(item["erp_id"]).strip()
-            p = directory_service.resolve_participant(pid, requester_identity=identity)
-            out.append({"erp_id": p.erp_id, "email": p.email, "display_name": p.display_name, "required": bool(item.get("required", True))})
+            query, required = str(item["erp_id"]).strip(), bool(item.get("required", True))
+        else:
+            continue
+        p = directory_service.resolve_participant(query, requester_identity=identity)
+        needs_acceptance = identity.role == "student" and p.role == "faculty"
+        if needs_acceptance:
+            allowed, message = directory_service.verify_relationship_or_availability_access(identity, p.erp_id)
+            if not allowed:
+                raise booking_store.BookingForbiddenError(message)
+        out.append({"erp_id": p.erp_id, "email": p.email, "display_name": p.display_name, "required": required,
+                    "needs_acceptance": needs_acceptance})
     return out
 
 
@@ -2008,7 +2016,7 @@ def patch_calendar_booking(
             raise ValueError("Unsupported booking update payload.")
     except Exception as exc:
         raise _booking_exc_to_http(exc) from exc
-    serialized = _serialize_booking(appt)
+    serialized = _serialize_booking(appt, identity)
     return {"booking": serialized, **serialized}
 
 
@@ -2041,7 +2049,7 @@ def confirm_calendar_booking(
         )
     except Exception as exc:
         raise _booking_exc_to_http(exc) from exc
-    serialized = _serialize_booking(appt)
+    serialized = _serialize_booking(appt, identity)
     return {"booking": serialized, **serialized}
 
 
@@ -2085,7 +2093,7 @@ def reschedule_calendar_booking(
         )
     except Exception as exc:
         raise _booking_exc_to_http(exc) from exc
-    serialized = _serialize_booking(appt)
+    serialized = _serialize_booking(appt, identity)
     return {"booking": serialized, **serialized}
 
 
@@ -2116,7 +2124,22 @@ def cancel_calendar_booking(
         )
     except Exception as exc:
         raise _booking_exc_to_http(exc) from exc
-    serialized = _serialize_booking(appt)
+    serialized = _serialize_booking(appt, identity)
+    return {"booking": serialized, **serialized}
+
+
+@router.post("/bookings/{booking_id}/decline")
+def decline_calendar_booking(
+    booking_id: str = Path(..., min_length=1, max_length=128),
+    body: dict[str, Any] = Depends(checked_optional_body),
+    identity: Identity = Depends(require_identity),
+):
+    _require_phase4_user(identity)
+    try:
+        appt = booking_service.decline_booking(identity, booking_id, reason=body.get("reason"))
+    except Exception as exc:
+        raise _booking_exc_to_http(exc) from exc
+    serialized = _serialize_booking(appt, identity)
     return {"booking": serialized, **serialized}
 
 

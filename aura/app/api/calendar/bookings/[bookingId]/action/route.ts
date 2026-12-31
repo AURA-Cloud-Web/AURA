@@ -4,7 +4,7 @@ import { isValidIdSegment, proxyCalendarRequest, readJsonBody } from "@/lib/api/
 import { forwardIdempotencyKey } from "@/lib/api/idempotency"
 
 const bookingActionSchema = z.object({
-  action: z.enum(["confirm", "reschedule", "cancel"]),
+  action: z.enum(["confirm", "reschedule", "cancel", "decline"]),
   revision: z.number().int().nonnegative().optional(),
   expected_revision: z.number().int().nonnegative().optional(),
   idempotency_key: z.string().min(1).max(128).optional(),

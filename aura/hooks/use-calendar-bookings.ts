@@ -222,11 +222,12 @@ export function useCalendarBookings({ enabled = true } = {}) {
       setBusyBookingId(bookingId)
       setError(null)
       try {
-        await changeCalendarBooking(bookingId, action, payload)
+        const changed = await changeCalendarBooking(bookingId, action, payload)
         const labels: Record<BookingLifecycleAction, string> = {
-          confirm: "Booking confirmed",
+          confirm: changed.status === "pending_confirmation" ? "You agreed. Others still have to." : "Booking confirmed",
           reschedule: "Booking rescheduled",
           cancel: "Booking cancelled",
+          decline: "You declined this meeting",
         }
         toastSuccess(labels[action])
         await refetch()
