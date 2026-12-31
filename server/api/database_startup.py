@@ -40,7 +40,11 @@ class DatabaseStartup:
                 logger.exception("Startup blocked. Check migrations and seed data before redeploying.")
                 return
             break
-        await on_ready()
+        try:
+            await on_ready()
+        except Exception:
+            logger.exception("Service initialization failed after database preparation.")
+            return
         self.ready = True
 
     async def stop(self):

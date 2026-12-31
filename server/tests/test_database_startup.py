@@ -37,3 +37,15 @@ def test_failed_sql_stays_unready_without_replaying(monkeypatch):
     assert not boot.ready
     prepare.assert_called_once()
     started.assert_not_awaited()
+
+
+def test_service_failure_stays_unready_without_replaying_preparation(monkeypatch, caplog):
+    boot = startup.DatabaseStartup()
+    prepare = Mock()
+    monkeypatch.setattr(startup, "prepare", prepare)
+    started = AsyncMock(side_effect=RuntimeError("warmup failed"))
+    asyncio.run(boot.start(started))
+    assert not boot.ready
+    prepare.assert_called_once()
+    started.assert_awaited_once()
+    assert "Service initialization failed" in caplog.text

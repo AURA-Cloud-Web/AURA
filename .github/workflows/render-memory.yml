@@ -44,16 +44,6 @@ jobs:
       PYTHONPATH: ${{ github.workspace }}/server:${{ github.workspace }}/server/rag
     steps:
       - uses: actions/checkout@v7
-        with:
-          fetch-depth: 2
-      - name: Check whether this PR changes the corpus
-        if: github.event_name == 'pull_request'
-        run: |
-          # Canonical edits can be ahead of the sealed index until the next upload.
-          # Always check integrity. Check freshness on corpus changes and manual runs.
-          if git diff --quiet HEAD^1 HEAD -- data server/rag/pipeline/vector_store; then
-            echo "PYTEST_ADDOPTS=-k 'not test_manifest_coverage_and_file_hashes_match_canonical_sources'" >> "$GITHUB_ENV"
-          fi
       - uses: actions/setup-python@v7
         with:
           python-version: "3.11"
