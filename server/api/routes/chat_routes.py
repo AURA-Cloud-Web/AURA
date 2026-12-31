@@ -293,6 +293,8 @@ async def _lookup_response_cache(body, identity, scope, deadline):
         if node18 is not None:
             return None, node18, await node18.lookup()
         cache = get_response_cache()
+        if cache is None:
+            return None, None, None
         options = {"scope": scope} if scope else {}
         return cache, None, await run_in_threadpool(cache.get, body.question, **options)
 
