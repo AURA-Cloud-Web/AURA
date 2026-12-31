@@ -19,9 +19,10 @@ import {
   Search,
   X,
 } from "lucide-react"
+import { signOutHere } from "@/lib/sign-out"
 import { cn } from "@/lib/utils"
 import type { ChatThread, StudentProfile } from "@/lib/chat-types"
-import { useSession, signOut } from "next-auth/react"
+import { useSession } from "next-auth/react"
 import { BrandMark } from "@/components/ui/brand-mark"
 
 interface SidebarProps {
@@ -449,7 +450,7 @@ function AccountFooter({
               danger
               onClick={() => {
                 setOpen(false)
-                void signOut({ callbackUrl: "/login" })
+                void signOutHere()
               }}
             />
           </div>

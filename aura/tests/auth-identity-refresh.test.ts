@@ -392,14 +392,16 @@ describe('the login-time lookup is unchanged', () => {
 })
 
 describe('client auth & cookie security controls', () => {
-  it('calls logout on 401 when /api/auth/session is empty (expired session) and skips for guests', async () => {
+  it('signs out on 401 when /api/auth/session is empty (expired session) and skips for guests', async () => {
     signOutMock.mockClear()
+    vi.stubGlobal('window', { location: { href: '/dashboard' } })
     fetchMock
       .mockResolvedValueOnce(new Response('Unauthorized', { status: 401 }))
       .mockResolvedValueOnce(jsonResponse({}))
 
     await apiFetch('/api/timetable/me')
     expect(signOutMock).toHaveBeenCalledTimes(1)
+    expect(window.location.href).toBe('/login')
 
     signOutMock.mockClear()
     fetchMock

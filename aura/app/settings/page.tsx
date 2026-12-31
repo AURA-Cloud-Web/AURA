@@ -2,7 +2,7 @@
 
 import Link from "next/link"
 import { useEffect, useMemo, useState, type ReactNode } from "react"
-import { signOut, useSession } from "next-auth/react"
+import { useSession } from "next-auth/react"
 import { useRouter } from "next/navigation"
 import { humanize } from "@/lib/labels"
 import { CalendarCheck2, ChevronRight, KeyRound, Lock, LogOut, ShieldCheck, UserRound, type LucideIcon } from "lucide-react"
@@ -10,6 +10,7 @@ import { WorkspaceShell } from "@/components/ui/workspace-shell"
 import { ErrorNotice, StatusPill } from "@/components/ui/aura-primitives"
 import { Button } from "@/components/ui/button"
 import { PageLoading } from "@/components/ui/page-loading"
+import { signOutHere } from "@/lib/sign-out"
 import type { LlmKeysState } from "@/lib/llm-keys-types"
 
 interface CalendarStatusSnapshot {
@@ -198,7 +199,7 @@ export default function SettingsHubPage() {
         <SettingsRow href="/settings/privacy" icon={ShieldCheck} title="Privacy" detail="What AURA keeps about you, and how to delete it" />
       </nav>
 
-      <Button variant="outline" onClick={() => void signOut({ callbackUrl: "/login" })}>
+      <Button variant="outline" onClick={() => void signOutHere()}>
         <LogOut aria-hidden="true" /> Sign out
       </Button>
     </WorkspaceShell>
