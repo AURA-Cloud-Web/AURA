@@ -20,6 +20,7 @@ from pipeline.ingestion.build_entity_index import build_entity_index
 from pipeline.ingestion.build_retrieval_bundle import (
     CANONICAL_SOURCE_ALIASES,
     collect_canonical_sources,
+    chunking_fingerprint,
     deduplicate_chunks,
     source_corpus_hash,
     source_file_hash,
@@ -132,6 +133,12 @@ def main(*, prepare_only=False):
         relative_hashes[f.relative_to(DATA_DIR).as_posix()] = file_hash
     source_digest = source_corpus_hash(relative_hashes)
     indexed = manifest or {}
+    fingerprint = chunking_fingerprint(DATA_DIR)
+    # Old bundles lack proof of which splitter produced them. Rebuild once
+    # during offline preparation before comparing the resulting passage IDs.
+    rechunk = manifest is not None and manifest.get("chunking_sha256") != fingerprint
+    if manifest is not None:
+        manifest["chunking_sha256"] = fingerprint
     matches_indexed_corpus = source_digest == (indexed.get("source_corpus_sha256") or indexed.get("corpus_sha256"))
 
     # Backfill missing fingerprints only when the whole source tree matches
@@ -165,7 +172,9 @@ def main(*, prepare_only=False):
         if canonical_path not in existing_file_hashes:
             # Completely new file
             new_files.append(f)
-        elif not existing_file_hashes[canonical_path] <= {current_hash, legacy_file_hashes[canonical_path]}:
+        elif rechunk or not existing_file_hashes[canonical_path] <= {current_hash, legacy_file_hashes[canonical_path]}:
+            if rechunk and hosted and not prepare_only and existing_file_hashes[canonical_path] <= {current_hash, legacy_file_hashes[canonical_path]}:
+                raise ValueError("Shared chunking inputs changed. Stage the bundle with scripts/incremental_bundle.py before publishing.")
             # Changed files and files with unproven fingerprints must be rechunked.
             updated_files.append((f, canonical_path))
 

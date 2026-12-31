@@ -252,7 +252,7 @@ def test_file_hash_only_backfill_reseals_utf8_bundle_without_reembedding(monkeyp
     vectors = tmp_path / "embeddings.npy"
     np.save(vectors, np.ones((1, 2)))
     source_digest = source_corpus_hash({"sample.md": source_file_hash(source)})
-    seal(tmp_path, {"errors": [], "source_corpus_sha256": source_digest}, corpus_version="existing-release")
+    seal(tmp_path, {"errors": [], "chunking_sha256": sync.chunking_fingerprint(data), "source_corpus_sha256": source_digest}, corpus_version="existing-release")
 
     monkeypatch.setattr(sync, "DATA_DIR", data)
     monkeypatch.setattr(sync, "METADATA_FILE", metadata_file)
@@ -501,3 +501,24 @@ def test_a_passage_is_labelled_only_with_the_people_it_names(local_tokenizer, tm
         for name in [labels] if isinstance(labels, str) else labels:
             assert name.casefold() in passage["text"].casefold()
     assert any(passage.get("faculty_name") == first for passage in passages)
+
+
+def test_chunk_inputs_track_shared_names_and_splitter(tmp_path):
+    code = tmp_path / "code"
+    code.mkdir()
+    profile = tmp_path / "faculty/team/person.md"
+    profile.parent.mkdir(parents=True)
+    profile.write_text("title: Alice\n")
+    first = sync.chunking_fingerprint(tmp_path, code=code)
+    profile.write_text("title: Alice\nBody edit")
+    assert first == sync.chunking_fingerprint(tmp_path, code=code)
+    profile.write_text("title: Bob\n")
+    second = sync.chunking_fingerprint(tmp_path, code=code)
+    assert first != second
+    (code / "config.py").write_text("CHUNK_SIZE = 128")
+    assert second != sync.chunking_fingerprint(tmp_path, code=code)
+
+
+def test_document_year_ignores_incidental_dates_in_text():
+    from pipeline.ingestion.chunking.metadata_extractors import resolve_document_academic_year
+    assert resolve_document_academic_year({}, "policy.md", "Founded in 2003")[0] != 2003

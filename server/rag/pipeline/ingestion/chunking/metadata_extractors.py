@@ -41,7 +41,7 @@ def resolve_document_academic_year(metadata: dict, file_path, body: str = "") ->
       1. Explicit frontmatter academic label (document_year/year/academic_year
          when it parses as YYYY-YY)
       2. Academic-year pattern in title, original name, filename, or semester
-      3. Bare 20xx calendar year in title / filename / path / body head
+      3. Bare 20xx calendar year in title / filename / path
       4. Bare numeric frontmatter year (last among calendar-year sources)
       5. scraped_date year (ingest time — last resort only)
       6. Today's calendar year
@@ -73,7 +73,7 @@ def resolve_document_academic_year(metadata: dict, file_path, body: str = "") ->
         if label:
             return academic_year_start(label) or int(label[:4]), label
 
-    # 3. Bare 20xx in title/path/body.
+    # 3. Bare 20xx in title/path.
     #
     # Fix YEAR-UB1 (spot-check finding): this corpus's filenames are almost
     # all snake_case ("..._autumn_2025_page_7.md"), and `_` is a \w
@@ -85,7 +85,7 @@ def resolve_document_academic_year(metadata: dict, file_path, body: str = "") ->
     # simply because they happened to be scraped in 2026. Digit-adjacency
     # lookaround (no digit immediately before/after) still rejects things
     # like "20255" or a stray "42025", but does match "_2025_" and "-2025-".
-    for candidate in (title, path_name, path_str, (body or "")[:1000]):
+    for candidate in (title, path_name, path_str):
         year_match = re.search(r"(?<!\d)(20\d{2})(?!\d)", str(candidate))
         if year_match:
             return int(year_match.group(1)), None
