@@ -67,7 +67,7 @@ def test_a_reminder_has_the_name_the_code_and_the_room(monkeypatch):
     monkeypatch.setattr(notifier, "_class_batch", lambda erp_ids, now: (True, None))
     lecture = {**slot("SC407", "SC407"), "session_type": "lecture", "start_time": "09:00", "room": "LT-02"}
     monkeypatch.setattr(service, "find_slots_starting_in", lambda *a, **kw: [lecture])
-    monkeypatch.setattr(notifier, "_notify_once", lambda erp_id, subs, day, start, code, title, body: sent.append((erp_id, code, body)) or 1)
+    monkeypatch.setattr(notifier, "_notify_once", lambda erp_id, subs, day, start, code, title, body, **_: sent.append((erp_id, code, body)) or 1)
     assert notifier.run_scheduler_tick(datetime.datetime(2026, 9, 21, 8, 50, tzinfo=service._IST)) == 2
     body = "Environmental Science (SC407) at 09:00 · LT-02"
     assert sent == [("S1", "SC407", body), ("S2", "SC407", body)]

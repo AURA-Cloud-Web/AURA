@@ -22,7 +22,7 @@ from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, Upload
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field, field_validator
 
-from access_control import resolve_effective_role
+from access_control import resolve_admin_role
 from api.middleware.public_api import is_production
 from api.auth import Identity, require_identity
 from api.routes.admin_routes import ask_for_two_factor
@@ -33,8 +33,6 @@ from db.connection import get_conn
 logger = logging.getLogger(__name__)
 
 router = APIRouter(tags=["bug-report"])
-
-ADMIN_LEVEL_ROLES = {"admin_staff", "superadmin"}
 
 # Directory bug-report screenshots are written to. Configurable so deploys
 # can point it at a mounted volume; falls back to a local dir in dev.
@@ -52,15 +50,15 @@ _IMAGE_MEDIA_TYPES = {
 
 
 def _require_admin(identity: Identity = Depends(require_identity)) -> Identity:
-    effective_role = resolve_effective_role(identity)
-    if effective_role not in ADMIN_LEVEL_ROLES:
+    if resolve_admin_role(identity) is None:
         raise HTTPException(status_code=403, detail="Admin access required.")
     ask_for_two_factor(identity)
     return identity
 
 
+# A plain function runs in a thread, so a slow database holds up this report and nothing else.
 @router.post("/bug-report")
-async def submit_bug_report(
+def submit_bug_report(
     query_text: str = Form(..., min_length=1, max_length=5000),
     category: str = Form("other"),
     image: UploadFile | None = File(None),
@@ -93,7 +91,7 @@ async def submit_bug_report(
 
             size = 0
             with open(dest_path, "wb") as out:
-                while chunk := await image.read(1024 * 1024):
+                while chunk := image.file.read(1024 * 1024):
                     if size == 0 and not is_image(chunk):
                         raise HTTPException(status_code=400, detail="The screenshot is not a picture")
                     size += len(chunk)

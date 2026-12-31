@@ -58,6 +58,7 @@ def _operation(
     dependencies,
     conditions,
     alternative,
+    reviewing=False,
 ):
     text = q.standalone_query
     spans = [clauses[k] for k in q.source_clause_ids]
@@ -107,6 +108,10 @@ def _operation(
         and not pending
     ):
         write = prohibition = False
+    if reviewing and intent == Intent.CONTRIBUTE:
+        # Every word is the student's comment. Publishing it has its own draft and confirmation.
+        write = prohibition = False
+        refs = []
     reasons = []
     if write:
         missing, errors = validate_calendar_arguments(q.original_text, actions)
@@ -181,6 +186,7 @@ def build_plan(
     excluded=(),
     complete=None,
     lane=None,
+    reviewing=False,
 ):
     """Accept only server-built upstream records. User input never supplies policy fields."""
     u, p, c = understanding, precheck_result, compound_analysis
@@ -218,7 +224,7 @@ def build_plan(
         "CALENDAR_ARGUMENTS_INCOMPLETE",
     )
     if (
-        (p.status != PreCheckStatus.OK or p.requires_clarification) and not argument_gap
+        (p.status != PreCheckStatus.OK or p.requires_clarification) and not (argument_gap or reviewing)
     ) or u.requires_clarification:
         return stop("clarification", "upstream_clarification")
     try:
@@ -249,7 +255,9 @@ def build_plan(
             if clean:
                 proposed = Intent(clean["intent"])
                 if proposed in (Intent.CONTRIBUTE, Intent.PULSE, Intent.HYBRID):
-                    check(intent not in PROTECTED, "private_pulse")
+                    # Words such as "lectures" don't make a review a question about a timetable.
+                    in_review = reviewing and proposed == Intent.CONTRIBUTE
+                    check(in_review or intent not in PROTECTED, "private_pulse")
                     intent = proposed
                 elif intent == Intent.UNKNOWN or (
                     len(u.questions) == 1
@@ -305,6 +313,7 @@ def build_plan(
                 deps[key],
                 conditions[key],
                 alternatives.get(q.source_clause_ids[0]),
+                reviewing,
             )
             if any(planned[k].route is None for k in deps[key]):
                 op = replace(
@@ -324,7 +333,7 @@ def build_plan(
             c.global_constraint_ids,
             source,
             calls,
-            terminal_status="clarification" if argument_gap else None,
+            terminal_status="clarification" if argument_gap and not reviewing else None,
             reason_codes=reasons,
         )
         return validate_output(result, p, c, role)

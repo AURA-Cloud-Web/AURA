@@ -81,12 +81,13 @@ def _ordered(questions):
 
 
 def _actions(original, policy, source_clauses):
-    return tuple(
-        action
-        for action in policy.action_candidates
-        if any(action.start < clause.end and action.end > clause.start for clause in source_clauses)
-        and action.evidence.casefold() in original.casefold()
-    )
+    """The actions that these clauses ask for, and that the question still says in the same words."""
+    def said(action, clause):
+        # The evidence can start with the word that joins two parts ("and add ..."), the clause does not.
+        inside = action.evidence[max(clause.start - action.start, 0):clause.end - action.start]
+        return action.start < clause.end and action.end > clause.start and inside.strip().casefold() in original.casefold()
+
+    return tuple(action for action in policy.action_candidates if any(said(action, clause) for clause in source_clauses))
 
 
 def _status_for_operation(q, operation, *, dag, evidence, policy, scope, available):
@@ -251,7 +252,9 @@ def build_handoff(
                 set(q.condition_refs) <= known_conditions and set(q.constraint_refs) <= known_constraints,
                 "unbound_restriction",
             )
-            if CONDITION.search(original.original_text) and q.requires_confirmation:
+            # "4/5, if you like maths" is a review's own wording, not a condition for an action.
+            if (CONDITION.search(original.original_text) and q.requires_confirmation
+                    and q.intent is not Intent.CONTRIBUTE):
                 require(bool(q.condition_refs), "dropped_condition")
             if q.requires_confirmation and q.intent is not Intent.CONTRIBUTE:
                 require(not plan.degraded, "degraded_write")

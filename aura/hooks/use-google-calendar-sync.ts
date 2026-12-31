@@ -77,6 +77,17 @@ function consumeCalendarConnectedFlag(): boolean {
   return shouldAutoSync
 }
 
+/** The last step of linking did not work: clear the flag, so a reload does not repeat the message. */
+function takeCalendarFailedFlag(): boolean {
+  if (typeof window === "undefined") return false
+  const params = new URLSearchParams(window.location.search)
+  if (params.get("calendar") !== "failed") return false
+  params.delete("calendar")
+  const newSearch = params.toString()
+  window.history.replaceState({}, "", window.location.pathname + (newSearch ? `?${newSearch}` : ""))
+  return true
+}
+
 function takePendingAutoSync(): boolean {
   if (typeof window === "undefined") return false
   try {
@@ -171,6 +182,9 @@ export function useGoogleCalendarSync({
       setJustConnected(true)
     } else if (takePendingAutoSync()) {
       setJustConnected(true)
+    }
+    if (takeCalendarFailedFlag()) {
+      setError("Google Calendar was not connected. Please connect again, and finish in the same browser.")
     }
     void checkStatus()
     return () => {

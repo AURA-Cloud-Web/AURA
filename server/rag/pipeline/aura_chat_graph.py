@@ -56,7 +56,9 @@ from pipeline.guardrails.query_guardrail import (
     Verdict,
     last_reply_was_empty,
 )
-from pipeline.guardrails.wellness_guardrail import WellnessGuardrail
+from pipeline.guardrails.wellness_guardrail import (
+    WellnessGuardrail, crisis_reply, wellness_result, with_support_line,
+)
 from pipeline.latency_tracker import track_segment
 from pipeline.execution_routing.response_pipeline import (
     contains_response_credential, finalize_chat_result, seal_graph_response,
@@ -762,6 +764,23 @@ class AuraState(TypedDict, total=False):
     calendar_off_topic_deferred: bool
 
 
+def _with_helplines(chat):
+    """The contacts come before every other step, and a failed reply still names them where they may matter."""
+    @wraps(chat)
+    def answered(self, query, *args, **kwargs):
+        if crisis := crisis_reply(query):
+            contacts = getattr(self, "wellness", None)
+            return {**crisis, "answer": contacts.get_response()} if contacts else crisis
+        result = chat(self, query, *args, **kwargs)
+        if isinstance(result, dict) and result.get("status") == "failed":
+            answer = with_support_line(query, result.get("answer"))
+            if answer != result.get("answer"):
+                result = {**result, "answer": answer, "is_personal_data": True}
+        return result
+
+    return answered
+
+
 def _emergency_fallback():
     """Escalate if official guidance cannot be verified. Do not invent campus contacts."""
     return {
@@ -1222,11 +1241,8 @@ class AuraChatGraph:
         from pipeline.model_call_budget import allow_tool_workflow
         from pipeline.model_call_budget import calls_used
         plan_calls_before = calls_used()
-        from pipeline.guardrails.wellness_guardrail import WellnessGuardrail
         if WellnessGuardrail._fallback_check(state["query"]):
-            state["result"] = {"answer": self.wellness.get_response(), "sources": [],
-                               "is_guardrail": True, "status": "flagged",
-                               "failure_stage": "wellness_guardrail", "failure_reason": "WELLNESS_CRISIS"}
+            state["result"] = wellness_result(self.wellness.get_response())
             return state
         from privacy_filter import is_pronoun_phone_followup
         deferred_privacy = bool(state.get("history")) and is_pronoun_phone_followup(state["query"])
@@ -1647,22 +1663,17 @@ class AuraChatGraph:
             state["folder_plan"] = {"intent": "timetable"}
             state["safety_verdict"] = Verdict.SAFE
             return state
+        if safety == "wellness":
+            state["result"] = wellness_result(self.wellness.get_response())
+            return state
         if safety != "safe":
-            stage = "wellness_guardrail" if safety == "wellness" else "safety_guardrail"
-            reason = (
-                "WELLNESS_CRISIS" if safety == "wellness"
-                else "OFF_TOPIC" if safety == "off_topic"
-                else "UNSAFE_QUERY"
-            )
-            answer = (self.wellness.get_response() if safety == "wellness" else OFF_TOPIC_RESPONSE if safety == "off_topic"
-                      else SAFETY_DENIAL_RESPONSE)
             state["result"] = {
-                "answer": answer,
+                "answer": OFF_TOPIC_RESPONSE if safety == "off_topic" else SAFETY_DENIAL_RESPONSE,
                 "sources": [],
                 "is_guardrail": True,
                 "status": "flagged",
-                "failure_stage": stage,
-                "failure_reason": reason,
+                "failure_stage": "safety_guardrail",
+                "failure_reason": "OFF_TOPIC" if safety == "off_topic" else "UNSAFE_QUERY",
             }
             return state
         sub_queries = plan.get("sub_queries") or []
@@ -2064,15 +2075,7 @@ class AuraChatGraph:
         ):
             return state
         if self.wellness.check(state["query"], history=history):
-            state["result"] = {
-                "answer": self.wellness.get_response(),
-                "sources": [],
-                "is_personal_data": False,
-                "is_guardrail": True,
-                "status": "flagged",
-                "failure_stage": "wellness_guardrail",
-                "failure_reason": "WELLNESS_CRISIS",
-            }
+            state["result"] = wellness_result(self.wellness.get_response())
             state["is_guardrail"] = True
         return state
 
@@ -4479,6 +4482,7 @@ class AuraChatGraph:
 
     @profile_graph
     @finalize_chat_result
+    @_with_helplines
     def chat(
         self,
         query,
@@ -4494,7 +4498,9 @@ class AuraChatGraph:
         calendar_action=None,
     ):
         from pipeline.guardrails.animal_bites import reports_animal_bite
+        from pipeline.text_gaps import tidy_question
 
+        query = tidy_question(query)
         if not calendar_action:
             # Every later check, plan and search reads the corrected words.
             query = AuraChatGraph._correct_spelling(self, query)
@@ -4715,6 +4721,10 @@ class AuraChatGraph:
                 }
             if held is not None and not may_hold:
                 return held
+            if getattr(request_context, "pulse_review_message", None) and selected_context.status.value == "unresolved":
+                # "4/5, my classes with them were fun" answers our question about one teacher.
+                from pipeline.intent_planning.public_search import without_open_references
+                selected_context = without_open_references(selected_context)
             try:
                 from pipeline.compound_detection import analyze_compound_query
                 with track("compound_detection"):

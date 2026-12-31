@@ -13,6 +13,7 @@ import re
 import math
 import logging
 from pipeline.india_time import now_ist
+from pipeline.text_gaps import tidy_question
 from .relevance import quality_guards_enabled, subject_supported
 
 logger = logging.getLogger(__name__)
@@ -1805,19 +1806,21 @@ class RetrievalPipeline:
 
         from .course_codes import asks_about_course_contents, referenced_codes
 
+        # The patterns below read single spaces, so a long gap costs no extra time.
+        question = tidy_question(question)
         if asks_about_course_contents(question):
             return None
-        prefix = (r"\s*(?:please\s+)?(?:(?:show|find|open|get|give)(?:\s+me)?\s+)?(?:the\s+)?"
+        prefix = (r"(?:please\s+)?(?:(?:show|find|open|get|give)(?:\s+me)?\s+)?(?:the\s+)?"
                   r"(?:(?:latest|current)\s+)?")
         document = r"(?:course\s+(?:file|policy)|syllabus)"
         reference_pattern = r"([^?;!\n]+?)"
-        end = r"\s*[?.!]?\s*"
+        end = r"\s?[?.!]?"
         request = re.fullmatch(prefix + document + r"\s+(?:of|for)\s+" + reference_pattern + end,
                                question, re.I) or re.fullmatch(
             prefix + reference_pattern + r"\s+" + document + end, question, re.I,
         )
         instructor = re.fullmatch(
-            r"\s*(?:who (?:teaches|is teaching|taught)|(?:who is |who's )?(?:the )?"
+            r"(?:who (?:teaches|is teaching|taught)|(?:who is |who's )?(?:the )?"
             r"(?:instructor|professor|faculty)(?: for| of)?)\s+" + reference_pattern + end,
             question, re.I,
         )

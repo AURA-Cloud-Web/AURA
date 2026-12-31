@@ -12,7 +12,7 @@ def test_semester_import_visible_to_student_and_safe_to_repeat(postgres_db, monk
     with get_conn() as conn, conn.cursor() as cur:
         for filename in ("001_auth_schema.sql", "004_student_profile_and_timetable.sql",
                          "005_student_elective_selections.sql", "007_timetable_master_course_columns.sql",
-                         "009_timetable_master_lab_group.sql", "011_timetable_semester_label.sql", "034_timetable_preferences.sql"):
+                         "009_timetable_master_lab_group.sql", "011_timetable_semester_label.sql", "034_timetable_preferences.sql", "040_cohort_term.sql"):
             cur.execute((migrations / filename).read_text())
     path = tmp_path / "schedule.csv"
     header = "year,sem,sec,day,start_time,end_time,course_code,course_name\n"
@@ -46,7 +46,7 @@ def test_replacement_preserves_other_programmes(postgres_db, tmp_path, program, 
     with get_conn() as conn, conn.cursor() as cur:
         for filename in ("001_auth_schema.sql", "004_student_profile_and_timetable.sql",
                          "007_timetable_master_course_columns.sql", "009_timetable_master_lab_group.sql",
-                         "011_timetable_semester_label.sql", "034_timetable_preferences.sql"):
+                         "011_timetable_semester_label.sql", "034_timetable_preferences.sql", "040_cohort_term.sql"):
             cur.execute((migrations / filename).read_text())
     path = tmp_path / "schedule.csv"
     header = "year,sem,sec,day,start_time,end_time,course_code,course_name,program,branch\n"
@@ -74,7 +74,7 @@ def test_render_seed_restores_empty_term_once_and_separates_programs(postgres_db
     with get_conn() as conn, conn.cursor() as cur:
         for name in ("001_auth_schema.sql", "004_student_profile_and_timetable.sql",
                      "005_student_elective_selections.sql", "007_timetable_master_course_columns.sql",
-                     "009_timetable_master_lab_group.sql", "011_timetable_semester_label.sql", "034_timetable_preferences.sql"):
+                     "009_timetable_master_lab_group.sql", "011_timetable_semester_label.sql", "034_timetable_preferences.sql", "040_cohort_term.sql"):
             cur.execute((migrations / name).read_text())
     monkeypatch.setenv("CURRENT_SEMESTER_LABEL", "Winter 2027")
     assert seed() == 0
@@ -110,7 +110,7 @@ def test_winter_personal_timetable(postgres_db, monkeypatch):
     migrations = Path(__file__).resolve().parents[1] / "db/migrations"
     with get_conn() as conn, conn.cursor() as cur:
         for pattern in ("001_auth*", "004_student*", "005_student*", "007_timetable*",
-                        "009_timetable*", "011_timetable*", "034_timetable*"):
+                        "009_timetable*", "011_timetable*", "034_timetable*", "040_cohort*"):
             cur.execute(next(migrations.glob(pattern)).read_text())
         cur.execute("""INSERT INTO user_identity_map (erp_id, email, role, dept, is_active)
                        VALUES ('TEST','test@example.org','student','MnC',TRUE)""")

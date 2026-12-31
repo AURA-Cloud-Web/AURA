@@ -110,6 +110,7 @@ def test_common_slots_dates_completeness_and_privacy(isolated_sqlite_vault, monk
             for q in qs
         ],
     )
+    monkeypatch.setattr(directory_service, "verify_relationship_or_availability_access", lambda *_a: (True, "ok"))
 
     with TestClient(app) as client:
         assert client.post(

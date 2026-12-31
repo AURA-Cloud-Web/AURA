@@ -1,13 +1,15 @@
 import json
 from types import SimpleNamespace as NS
 
+import pytest
+
 from pipeline.model_call_budget import model_call_budget, remaining_calls
 from pipeline.understanding import (
     ContextualUnderstandingEngine, EvidenceRef, FollowUpType, ResolvedQuestion,
     UnderstandingResult, UnderstandingStatus,
 )
 from pipeline.understanding.schema_validator import (
-    UnderstandingValidationError, parse_type, validate_payload,
+    UnderstandingValidationError, parse_type, validate_payload, validate_preservation,
 )
 from pipeline.retrieval import query_understanding as qu
 
@@ -471,3 +473,22 @@ def test_ace100_degree_punctuation_and_presentation_constraints():
         [{"text": "What are the research interests of Arpit Rana at DAU?"}],
         strip_presentation_constraints=True,
     )
+
+
+@pytest.mark.parametrize(("original", "rewrite", "earlier", "reason"), [
+    ("What if I miss the exam in semester 5?", "What if I miss the exam in semester 3?", "Semester 3 and 5 results", "NUMBER_DROPPED"),
+    ("Which courses are not open to ICT?", "Which courses are open to ICT?", "Is it not open?", "POLARITY_DROPPED"),
+    ("Can I get the certificate if I leave?", "Can I get the certificate when I leave?", "", "CONDITION_DROPPED"),
+    ("Is 3 the limit?", "Is it the limit of 2023?", "In 2023 the limit was 3", "NUMBER_DROPPED"),
+])
+def test_the_earlier_chat_does_not_make_up_for_a_lost_restriction(original, rewrite, earlier, reason):
+    with pytest.raises(UnderstandingValidationError, match=reason):
+        validate_preservation(original, [{"text": rewrite}], eligible_evidence=earlier)
+
+
+@pytest.mark.parametrize(("original", "rewrite", "earlier"), [
+    ("And its fees?", "What are the fees of semester 3 of B.Tech ICT?", "Tell me about semester 3 of B.Tech ICT"),
+    ("Which electives don't need a lab?", "Which electives do not need a lab?", ""),
+])
+def test_the_earlier_chat_can_still_add_what_the_question_leaves_out(original, rewrite, earlier):
+    validate_preservation(original, [{"text": rewrite}], eligible_evidence=earlier)

@@ -604,6 +604,7 @@ def _seed_directory(monkeypatch):
     monkeypatch.setattr(directory_service, "resolve_participants", fake_resolve_many)
     monkeypatch.setattr(directory_service, "verify_relationship_or_availability_access", lambda _req, _fid: (True, "erp_shared_course"))
     monkeypatch.setattr(service, "get_effective_timetable", lambda _ident: {"timetable": [], "cohort": {}})
+    monkeypatch.setattr(directory_service, "_course_codes", lambda _person: {"IT314"})
     monkeypatch.setattr(service, "get_faculty_timetable", lambda _ident: {"timetable": [], "cohort": {}})
 
     # Seed published Wednesday & Thursday office hours for Prof. Mehta

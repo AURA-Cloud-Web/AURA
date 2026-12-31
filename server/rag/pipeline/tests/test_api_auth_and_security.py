@@ -464,7 +464,7 @@ class TestSecurityRegressions:
 
         body = timetable_routes.PushSubscriptionIn(
             endpoint="  https://fcm.googleapis.com/fcm/send/abc123  ",
-            keys=timetable_routes.PushSubscriptionKeys(p256dh="k1", auth="k2"),
+            keys=timetable_routes.PushSubscriptionKeys(p256dh="BGsX0fLhLEJH-Lzm5WOkQPJ3A32BLeszoPShOUXYmMKWT-NC4v4af5uO5-tKfA-eFivOM1drMV7Oy7ZAaDe_UfU", auth="AAAAAAAAAAAAAAAAAAAAAA"),
         )
         assert timetable_routes.subscribe_to_push(body, Identity("202401001", "student")) == {"status": "subscribed"}
         assert executed[0][2] == "https://fcm.googleapis.com/fcm/send/abc123"

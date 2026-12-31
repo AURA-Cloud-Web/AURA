@@ -16,6 +16,7 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 concurrency:
   group: aura-corpus-ingestion
@@ -41,12 +42,12 @@ jobs:
         with:
           python-version: "3.11"
       - run: python -m pip install -r server/requirements-lite.txt pytest
-      - name: Validate the merged snapshot and read the previous index
+      - name: Validate the merged snapshot and read the earlier indexes
         env:
           BEFORE: ${{ inputs.bundle && 'HEAD^' || github.event.before }}
+          GH_TOKEN: ${{ github.token }}
         run: |
-          store=server/rag/pipeline/vector_store
-          git show "$BEFORE:$store/metadata.json" > "$RUNNER_TEMP/previous.json"
+          python scripts/published_versions.py "$GITHUB_REPOSITORY" "$BEFORE" "$RUNNER_TEMP/earlier"
           python -m pytest -q server/tests/test_ingested_corpus.py server/tests/test_incremental_bundle.py
       - name: Reject a superseded bundle on rerun
         env:
@@ -58,4 +59,4 @@ jobs:
         env:
           PINECONE_API_KEY: ${{ secrets.PINECONE_API_KEY }}
           PINECONE_INDEX_HOST: ${{ secrets.PINECONE_INDEX_HOST }}
-        run: python scripts/incremental_bundle.py --publish-from "$RUNNER_TEMP/previous.json"
+        run: python scripts/incremental_bundle.py --publish-from "$RUNNER_TEMP"/earlier/*.json

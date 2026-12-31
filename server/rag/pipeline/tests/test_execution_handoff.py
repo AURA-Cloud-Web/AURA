@@ -2,6 +2,7 @@
 
 from dataclasses import replace
 from datetime import datetime, timedelta, timezone
+import re
 from types import SimpleNamespace
 from unittest.mock import Mock
 
@@ -274,8 +275,39 @@ def test_preserve_targeted_prohibitions():
     assert not any(op.route for op in out.operations)
 
 
+def two_steps():
+    """Two questions, of which the second one needs the first."""
+    return prepare("Show library hours then show hostel fees", compound_edit=lambda c: replace(
+        c, relationships=tuple(replace(r, relationship="DEPENDS_ON") for r in c.relationships)))
+
+
+@pytest.mark.parametrize(("text", "waits"), [
+    ("Show my timetable then tell me the hostel fees", False),
+    ("Show library hours then show hostel fees", False),
+    ("Show my timetable, then the exam schedule for this week", False),
+    ("Find my next exam then show my timetable for that day", True),
+    ("Find my next exam and add a reminder one day before it.", True),
+])
+def test_then_is_a_dependency_only_when_the_second_part_points_back(text, waits):
+    args = prepare(text)
+    out = build_handoff(**args)
+    assert [bool(op.dependency_ids) for op in out.operations] == [False, waits]
+    assert (out.operations[1].status is Status.DEPENDENCY) == waits
+
+
+@pytest.mark.parametrize("text", [
+    "Show my timetable for Monday and add a study session at 5 pm on Monday",
+    "Show my timetable and create an event Robotics at 6 pm on Friday",
+])
+def test_a_change_asked_for_after_a_question_still_waits_for_a_yes(text):
+    read, change = build_handoff(**prepare(text)).operations
+    assert read.status is Status.READY and read.operation_type is OperationType.READ
+    assert change.status is Status.CONFIRMATION and change.requires_confirmation
+    assert [a.action for a in change.arguments] == ["add"]
+
+
 def test_dependency_graph_and_no_failed_prerequisite():
-    args = prepare("Show library hours then show hostel fees")
+    args = two_steps()
     naive = build_handoff(**args)
     assert naive.dependency_order == ("Q1", "Q2")
     assert naive.ready_operation_ids == ("Q1",)
@@ -290,7 +322,7 @@ def test_dependency_graph_and_no_failed_prerequisite():
 
 
 def test_denied_prerequisite_even_with_completed_evidence():
-    args = prepare("Show library hours then show hostel fees")
+    args = two_steps()
     evidence = RuntimeEvidence("turn", SCOPE, prerequisites=(("Q1", Prerequisite.COMPLETED),))
     capability = Mock(side_effect=[False, True])
     out = build_handoff(**args, evidence=evidence, capability=capability)
@@ -299,7 +331,7 @@ def test_denied_prerequisite_even_with_completed_evidence():
 
 
 def test_no_dependency_cycle():
-    args = prepare("Show library hours then show hostel fees")
+    args = two_steps()
     a, b = args["plan"].questions
     with pytest.raises(ValueError):
         _ordered((replace(a, depends_on=("Q2",)), replace(b, depends_on=("Q1",))))
@@ -600,6 +632,62 @@ def test_graph_projects_ready_reads_and_keeps_deferred_proposal():
     out["request_context"] = CTX
     out["identity"] = Identity("another", "student")
     assert not eligible(out, ("personal_data",))
+
+
+@pytest.mark.parametrize(("text", "missing"), [
+    ("Find my next exam and add a reminder one day before it.", "add a reminder one day before it"),
+    ("Show my timetable for Monday then add a study session at 5 pm on Monday", "add a study session at 5 pm on Monday"),
+])
+@pytest.mark.parametrize("held", [None, {"failure_stage": "intent_planning", "needs_clarification": True}])
+def test_graph_names_the_part_that_it_left_out(text, missing, held):
+    from pipeline.execution_handoff.graph import attach_handoff
+
+    out = attach_handoff(graph_state(prepare(text), result=held))
+    assert out["result"] is None and missing not in out["questions"]
+    (note,) = out["prefix_parts"]
+    assert f"“{missing}”" in note and "No changes were made" in note
+
+
+@pytest.mark.parametrize(("text", "lanes"), [
+    ("Show my timetable then tell me the hostel fees", ["timetable", "rag"]),
+    ("Show my timetable for Monday and add a study session at 5 pm on Monday", ["timetable", "change"]),
+])
+def test_compiled_graph_answers_both_parts(monkeypatch, text, lanes):
+    from pipeline.timetable import planner_orchestrator
+
+    monkeypatch.setenv("AURA_UNIFIED_PLANNER", "true")
+    monkeypatch.setenv("AURA_PLAN_CACHE_TTL_SECONDS", "0")
+    graph = AuraChatGraph.__new__(AuraChatGraph)
+    parts = re.split(" then | and ", text)
+    draft = {"safety": "safe", "intent": "personal",
+             "sub_queries": [{"query": part, "folders": ["student_services"]} for part in parts]}
+    graph.pipeline = SimpleNamespace(planner=SimpleNamespace(plan_turn=Mock(return_value=draft)))
+    graph.wellness = SimpleNamespace(check=Mock(return_value=False))
+    graph.guardrail = SimpleNamespace(classify=Mock(return_value=Verdict.SAFE))
+    graph.classifier = SimpleNamespace(classify=Mock(return_value={"type": "PUBLIC"}))
+    seen = []
+
+    def timetable(self, state):
+        seen.append(("timetable", state["query"]))
+        state["result"] = {"answer": "Monday: IT314 at 9", "sources": []}
+        return state
+
+    def change(query, *_, **__):
+        seen.append(("change", query))
+        return {"answer": "Add the study session?", "sources": []}
+
+    def rag(state):
+        seen.append(("rag", " ".join(state["questions"])))
+        state["result"] = AuraChatGraph._with_prefix(state, {"answer": "The fees are listed.", "sources": []})
+        return state
+
+    monkeypatch.setattr(AuraChatGraph, "_timetable_read_single", timetable)
+    monkeypatch.setattr(planner_orchestrator, "run_phase2_calendar_turn", change)
+    graph._n_public_rag = rag
+    graph._graph = graph._build_graph()
+    out = graph.chat(text, identity=STUDENT, request_context=CTX, thread_id="thread-a")
+    assert seen == list(zip(lanes, parts))
+    assert "Monday: IT314 at 9" in out["answer"] and len(out["answer"]) > len("Monday: IT314 at 9")
 
 
 def test_graph_blocks_unavailable_or_unresolved_routes(monkeypatch):
