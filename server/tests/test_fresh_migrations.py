@@ -10,7 +10,7 @@ from psycopg2 import sql
 import pytest
 
 
-def test_empty_database_migrates_twice():
+def test_empty_database_migrates_twice(tmp_path):
     db_url = os.environ.get("AURA_TEST_POSTGRES_DSN")
     if not db_url:
         pytest.skip("Requires a disposable Postgres service (AURA_TEST_POSTGRES_DSN)")
@@ -37,6 +37,24 @@ def test_empty_database_migrates_twice():
         env = os.environ.copy()
         env["AUTH_DB_URL"] = db_url
         env["PYTHON_DOTENV_DISABLED"] = "1"
+        # Keep the other CI matrix entries on the clean install path.
+        if len(api_roles) == 2:
+            import shutil
+            prior = tmp_path / "migrations"
+            prior.mkdir()
+            for source in migrations.glob("*.sql"):
+                if source.name < "040_":
+                    shutil.copyfile(source, prior / source.name)
+            subprocess.run(
+                [sys.executable, "-c", "from db import migrate; import sys, os; "
+                 "migrate.MIGRATIONS_DIR = migrate.Path(sys.argv[1]); migrate.run(os.environ['AUTH_DB_URL'])",
+                 str(prior)], cwd=server, env=env, check=True, timeout=60,
+            )
+            with conn, conn.cursor() as cur:
+                cur.execute("""
+                    INSERT INTO user_identity_map (erp_id, email, role, current_sem, created_at)
+                    VALUES ('test-upgrade', 'upgrade@example.invalid', 'student', 6, '2026-09-01')
+                """)
         snapshots = []
         for _ in range(2):
             result = subprocess.run(
@@ -53,6 +71,9 @@ def test_empty_database_migrates_twice():
         with conn, conn.cursor() as cur:
             cur.execute("SELECT rolcanlogin FROM pg_roles WHERE rolname = 'aura_app'")
             assert cur.fetchone() == (False,)
+            if len(api_roles) == 2:
+                cur.execute("SELECT email, current_sem, cohort_term FROM user_identity_map WHERE erp_id = 'test-upgrade'")
+                assert cur.fetchone() == ("upgrade@example.invalid", 6, "Winter 2026-27")
             # Direct replay proves the bootstrap also tolerates an existing role.
             cur.execute((migrations / "000_create_aura_app.sql").read_text(encoding="utf-8"))
             cur.execute("SELECT has_table_privilege('aura_app', 'user_llm_keys', 'SELECT,INSERT,UPDATE,DELETE')")
