@@ -400,6 +400,7 @@ def reset_two_factor(
     body: RevokeDashboardAccessRequest, background: BackgroundTasks, admin: Identity = Depends(_require_admin),
 ):
     """For someone who lost their phone and their recovery codes. Google alone signs them in again."""
+    from access_control import ADMIN_LEVEL_ROLES, resolve_effective_role
     from api.routes.two_factor_routes import tell_owner
 
     _validate_dau_email(body.email)
