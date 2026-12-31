@@ -158,10 +158,10 @@ function sortThreadsByRecency(threads: StoredThread[]): StoredThread[] {
 
 function toBackendProfile(p: StudentProfile) {
   const out: Record<string, string> = {}
-  if (p.name) out.name = p.name
-  if (p.program) out.branch = p.program
-  if (p.year) out.year = p.year
-  if (p.interests) out.interests = p.interests
+  if (p.name) out.name = p.name.slice(0, 200)
+  if (p.program) out.branch = p.program.slice(0, 200)
+  if (p.year) out.year = p.year.slice(0, 50)
+  if (p.interests) out.interests = p.interests.slice(0, 1000)
   return Object.keys(out).length ? out : undefined
 }
 
@@ -922,35 +922,49 @@ export function useAuraChat() {
     [session?.user?.email, hasHydrated],
   )
 
+  const cancelCalendarAction = useCallback(() => {
+    if (!activeThreadId || loadingRef.current || !messages.at(-1)?.calendar_action) return
+    const next = [...messages.slice(0, -1), {
+      ...messages[messages.length - 1], calendar_action: undefined,
+      content: "Cancelled. Nothing was changed.",
+    }]
+    setMessages(next)
+    persistMessages(activeThreadId, next)
+    syncThreadsToServer(threadsRef.current)
+  }, [activeThreadId, messages, persistMessages, syncThreadsToServer])
+
+  const interrupt = useRef<(() => void) | null>(null)
+  const stopGeneration = useCallback(() => {
+    interrupt.current?.()
+    interrupt.current = null
+    abortRef.current?.abort()
+    abortRef.current = null
+    loadingRef.current = false
+    setLoading(false)
+    setThinkingStep(undefined)
+  }, [])
+
   const setActiveThreadId = useCallback(
     (id: string) => {
-      abortRef.current?.abort()
-      abortRef.current = null
-      loadingRef.current = false
-      setLoading(false)
-      setThinkingStep(undefined)
+      stopGeneration()
       setActiveThreadIdState(id)
       const thread = threadsRef.current.find((t) => t.id === id)
       setMessages(thread ? thread.messages : [])
       setActiveCitations([])
       setErrorMessage(null)
     },
-    [setActiveThreadIdState],
+    [setActiveThreadIdState, stopGeneration],
   )
 
   const startNewChat = useCallback(() => {
     newChatRequested.current = true
-    abortRef.current?.abort()
-    abortRef.current = null
-    loadingRef.current = false
-    setLoading(false)
-    setThinkingStep(undefined)
+    stopGeneration()
     setActiveThreadIdState(null)
     setMessages([])
     setActiveCitations([])
     setErrorMessage(null)
     setInputText("")
-  }, [setActiveThreadIdState])
+  }, [setActiveThreadIdState, stopGeneration])
 
   const deleteThread = useCallback(
     (id: string) => {
@@ -1126,7 +1140,6 @@ export function useAuraChat() {
           baseMessages = [...transcript, userMsg]
           priorMessages = transcript
         }
-        persistMessages(threadId, baseMessages)
       } else {
         baseMessages = [...priorMessages, userMsg]
         if (!threadId) {
@@ -1148,6 +1161,24 @@ export function useAuraChat() {
         )
       }
 
+      // The committed transcript remains intact until a replacement succeeds.
+      const previous = messages.at(-1)
+      const restorePrevious = () => {
+        if (!options?.regenerate || previous?.role !== "assistant" || previous.is_error) return false
+        setMessages(messages)
+        return true
+      }
+      let partial = ""
+      interrupt.current = () => {
+        if (controller.signal.aborted || restorePrevious()) return
+        // Personal classification can arrive after the last token. Never persist
+        // unclassified text outside this in-memory session.
+        const next: ChatMessage[] = partial.trim()
+          ? [...baseMessages, { role: "assistant", content: partial, is_error: true, is_personal_data: true }]
+          : baseMessages.map((m, i) => i === baseMessages.length - 1 ? { ...m, is_error: true } : m)
+        setMessages(next)
+        if (threadId) persistMessages(threadId, next)
+      }
       setMessages(baseMessages)
 
       // Rolling memory: send the running summary plus every turn after it. The
@@ -1250,6 +1281,7 @@ export function useAuraChat() {
                 }
               }
             }
+            partial = assistantText
             setMessages((prev) => {
               const next = [...prev]
               next[next.length - 1] = {
@@ -1387,6 +1419,7 @@ export function useAuraChat() {
             ) {
               window.dispatchEvent(new Event("aura:calendar-bookings-changed"))
             }
+            partial = assistantText
             setMessages((prev) => {
               const next = [...prev]
               next[next.length - 1] = {
@@ -1416,6 +1449,7 @@ export function useAuraChat() {
           const msg = streamErrorMessage ?? STREAM_ERROR_FALLBACK
           setErrorMessage(msg)
           toastError(msg)
+          if (restorePrevious()) return
           const failedMessages = baseMessages.map((message, index) =>
             index === baseMessages.length - 1 ? { ...message, is_error: true } : message,
           )
@@ -1426,13 +1460,17 @@ export function useAuraChat() {
 
         // Legitimate abstentions (RETRIEVAL_EMPTY) are valid answers, not pipeline errors.
         const isHardError = Boolean(streamErrorCode && streamErrorCode !== "RETRIEVAL_EMPTY")
+        if (isHardError && restorePrevious()) {
+          toastError(streamErrorMessage ?? STREAM_ERROR_FALLBACK)
+          return
+        }
         const finalMessages: ChatMessage[] = [
           ...baseMessages,
           {
             ...assistantMsg,
             content: assistantText,
             answer_provider: isHardError ? undefined : answerProvider,
-            is_personal_data: isPersonalData || undefined,
+            is_personal_data: isPersonalData || isHardError || undefined,
             is_error: isHardError || undefined,
             error_code: isHardError ? streamErrorCode : undefined,
             error_action: streamErrorAction,
@@ -1511,13 +1549,14 @@ export function useAuraChat() {
         const msg = getUserMessage(err)
         setErrorMessage(msg)
         toastAppError(err)
+        if (restorePrevious()) return
         const failedMessages = baseMessages.map((message, index) =>
           index === baseMessages.length - 1 ? { ...message, is_error: true } : message,
         )
         setMessages(failedMessages)
         persistMessages(threadId, failedMessages)
       } finally {
-        if (abortRef.current === controller) abortRef.current = null
+        if (abortRef.current === controller) { abortRef.current = null; interrupt.current = null }
         if (mountedRef.current && !controller.signal.aborted) {
           loadingRef.current = false
           setLoading(false)
@@ -1591,42 +1630,11 @@ export function useAuraChat() {
     const lastUser = messages[lastUserIdx]
     if (!lastUser?.content.trim()) return
 
-    // Keep the last user turn; drop the assistant reply that followed it.
-    const trimmedMessages = messages.slice(0, lastUserIdx + 1)
-    setMessages(trimmedMessages)
-    if (activeThreadId) {
-      persistMessages(activeThreadId, trimmedMessages)
-    }
     void handleSendMessage(lastUser.content, {
       regenerate: true,
       ...(lastUser.calendar_decision ? { calendarAction: lastUser.calendar_decision } : {}),
     })
-  }, [loading, messages, activeThreadId, persistMessages, handleSendMessage])
-
-  const stopGeneration = useCallback(() => {
-    abortRef.current?.abort()
-    abortRef.current = null
-    loadingRef.current = false
-    setLoading(false)
-    setThinkingStep(undefined)
-    // Drop an empty assistant placeholder (stop before first token). Persist
-    // any partial text so a thread switch does not lose it.
-    setMessages((prev) => {
-      const last = prev[prev.length - 1]
-      if (!last || last.role !== "assistant") return prev
-      const tid = activeThreadIdRef.current
-      if (!last.content.trim()) {
-        const next = prev.slice(0, -1).map((message, index) =>
-          index === prev.length - 2 ? { ...message, is_error: true } : message,
-        )
-        if (tid) persistMessages(tid, next)
-        return next
-      }
-      const next = [...prev.slice(0, -1), { ...last, is_error: true }]
-      if (tid) persistMessages(tid, next)
-      return next
-    })
-  }, [persistMessages])
+  }, [loading, messages, handleSendMessage])
 
   const lastUserMessage = messages.findLast((m) => m.role === "user")?.content ?? null
 
@@ -1836,6 +1844,7 @@ export function useAuraChat() {
     handleRegenerate,
     handleClearChat,
     stopGeneration,
+    cancelCalendarAction,
     lastUserMessage: hasHydrated ? lastUserMessage : "",
     hasHydrated,
   }

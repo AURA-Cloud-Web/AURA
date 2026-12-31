@@ -45,10 +45,10 @@ export function FacultyCalendarConnectCard({
       </p>
 
       <div role="radiogroup" aria-label="Faculty Google Calendar access scope" className="mt-4 grid gap-2 sm:grid-cols-2">
-        <OptionCard checked={selectedScope === "readonly"} onSelect={() => setSelectedScope("readonly")} title="Read-only availability">
+        <OptionCard name="FacultyCalendarConnectCard" checked={selectedScope === "readonly"} onSelect={() => setSelectedScope("readonly")} title="Read-only availability">
           AURA sees when you are busy, not what the event is, and writes nothing.
         </OptionCard>
-        <OptionCard checked={selectedScope === "events"} onSelect={() => setSelectedScope("events")} title="Add meetings too">
+        <OptionCard name="FacultyCalendarConnectCard" checked={selectedScope === "events"} onSelect={() => setSelectedScope("events")} title="Add meetings too">
           AURA also adds, moves and sends invites for the meetings you confirm.
         </OptionCard>
       </div>

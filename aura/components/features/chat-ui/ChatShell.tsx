@@ -71,7 +71,7 @@ export function ChatShell() {
     queueMicrotask(() => {
       router.replace("/", { scroll: false })
     })
-    void chat.handleSendMessage(prompt)
+    chat.setInputText(prompt)
     // eslint-disable-next-line react-hooks/exhaustive-deps -- one-shot handoff
   }, [searchParams, router, chat.hasHydrated])
 
@@ -256,6 +256,7 @@ export function ChatShell() {
                   activeCitations={chat.activeCitations}
                   onRegenerate={handleRegenerate}
                   onCalendarSyncConfirm={handleCalendarSyncConfirm}
+                  onCalendarCancel={chat.cancelCalendarAction}
                   onCalendarPlanDecision={handleCalendarPlanDecision}
                   onBookingPrompt={handleBookingPrompt}
                   continuation={chat.activeThreadIsContinuation}

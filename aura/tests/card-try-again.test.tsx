@@ -54,3 +54,16 @@ it("asks an ordinary question again without a button", async () => {
   await waitFor(() => expect(sent("/api/chat")).toHaveLength(2))
   expect(sent("/api/chat")[1].calendarAction).toBeUndefined()
 })
+
+it("keeps the original answer when regeneration fails", async () => {
+  let fail = false
+  global.fetch = vi.fn(async input => String(input) !== "/api/chat" ? jsonResponse({ threads: [], profile: null })
+    : fail ? new Response("{}", { status: 500 }) : sseResponse([{ type: "text-delta", delta: "Original reply" }]))
+  const { result } = renderHook(useAuraChat)
+  await waitFor(() => expect(result.current.hasHydrated).toBe(true))
+  await act(async () => result.current.handleSendMessage("Question"))
+  fail = true
+  await act(async () => result.current.handleRegenerate())
+  await waitFor(() => expect(result.current.loading).toBe(false))
+  expect(result.current.messages.at(-1)?.content).toBe("Original reply")
+})
