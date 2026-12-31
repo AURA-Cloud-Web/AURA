@@ -329,24 +329,6 @@ _ACADEMIC_YEAR_RE = re.compile(
 _CALENDAR_DATE_RE = re.compile(r"(?<!\d)(20\d{2}(?:-\d{2}(?:-\d{2})?)?)(?!\d)")
 
 
-def name_given_by_user(name: str, question: str) -> bool:
-    """True for a plain name that stands word for word in the person's own message.
-
-    The marker comes from a model that also reads documents and reviews, so its
-    text alone never sets anything. The name goes to the person's own profile;
-    the university's record of a name is not changed from a chat.
-    """
-    def words(text):
-        return [word for part in (text or "").casefold().split() if (word := part.strip(".,;:!?\"'’()"))]
-
-    wanted, said = words(name), words(question)
-    return (
-        0 < len(name) <= 60 and bool(wanted)
-        and all(unicodedata.category(char)[0] in "LM" or char in " .'’-" for char in name)
-        and any(said[i:i + len(wanted)] == wanted for i in range(len(said)))
-    )
-
-
 def extract_cited_ids(answer: str) -> set[int]:
     # Doc ids the model actually cited, read back off the answer text.
     #
@@ -370,6 +352,24 @@ def extract_cited_ids(answer: str) -> set[int]:
     last = matches[-1]
     return {int(n) for n in re.findall(r"\d+", last.group(1))
             if n.isascii() and len(n) <= 8}
+
+
+def name_given_by_user(name: str, question: str) -> bool:
+    """True for a plain name that stands word for word in the person's own message.
+
+    The marker comes from a model that also reads documents and reviews, so its
+    text alone never sets anything. The name goes to the person's own profile;
+    the university's record of a name is not changed from a chat.
+    """
+    def words(text):
+        return [word for part in (text or "").casefold().split() if (word := part.strip(".,;:!?\"'’()"))]
+
+    wanted, said = words(name), words(question)
+    return (
+        0 < len(name) <= 60 and bool(wanted)
+        and all(unicodedata.category(char)[0] in "LM" or char in " .'’-" for char in name)
+        and any(said[i:i + len(wanted)] == wanted for i in range(len(said)))
+    )
 
 
 def strip_sources_marker(answer: str) -> str:
