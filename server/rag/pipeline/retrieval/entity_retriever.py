@@ -157,58 +157,36 @@ class EntityRetriever:
 
             field_map = self._entity_index.get(field, {})
 
-            # Per-field counter resets for every new field (fix #2 core change)
-            field_count = 0
-
-            for v in values:
-                matched_ids = field_map.get(v, [])
-
-                # Also try case-insensitive fallback (precomputed lower index)
-                if not matched_ids:
-                    matched_ids = self._entity_index_lower.get(field, {}).get(
-                        v.lower(), []
-                    )
-
-                for chunk_id in matched_ids:
-                    if field_count >= max_chunks_per_field:
-                        break
-                    if len(candidate_ids) >= max_chunks_total:
-                        break
-
-                    # Fix ER1: the second `if chunk_id not in seen` block was
-                    # dead code — after the first block runs seen.add(chunk_id),
-                    # the second check always evaluates False, so it never
-                    # executed. Removed the duplicate to prevent future confusion.
-                    if chunk_id not in seen:
+            # Round robin across named entities. An inaccessible or duplicate
+            # hit consumes neither a slot nor the rest of that entity's turn.
+            lower = self._entity_index_lower.get(field, {})
+            streams = [iter(field_map.get(v) or lower.get(v.lower(), ())) for v in values]
+            remaining = min(max_chunks_per_field, max_chunks_total - len(candidate_ids))
+            while streams and remaining > 0:
+                active = []
+                for stream in streams:
+                    for chunk_id in stream:
+                        if chunk_id in seen:
+                            continue
                         seen.add(chunk_id)
+                        chunk = self._chunk_map.get(chunk_id)
+                        if not chunk:
+                            continue
+                        auth = chunk.get("authorization", ["public"])
+                        if isinstance(auth, str):
+                            auth = [auth]
+                        if allowed_roles is not None and not any(r in allowed_roles for r in auth or ()):
+                            continue
+                        if academic_scope is not None and not academic_scope.document_is_eligible(chunk):
+                            continue
                         candidate_ids.append(chunk_id)
-                        field_count += 1
+                        remaining -= 1
+                        active.append(stream)
+                        break
+                    if not remaining:
+                        break
+                streams = active
 
-        # Hydrate to full chunk records
-        results = []
-        for chunk_id in candidate_ids:
-            chunk = self._chunk_map.get(chunk_id)
-            if chunk:
-                # DLS authorization check
-                if allowed_roles is not None:
-                    chunk_auth = chunk.get("authorization", ["public"])
-                    if isinstance(chunk_auth, str):
-                        chunk_auth = [chunk_auth]
-                    if not any(role in allowed_roles for role in chunk_auth):
-                        continue
-                if academic_scope is not None and not academic_scope.document_is_eligible(chunk):
-                    continue
-                results.append({
-                    "id": chunk_id,
-                    # Entity-matched chunks start with a neutral score;
-                    # the cross-encoder reranker will score them properly.
-                    "score": 0.0,
-                    "metadata": chunk,
-                })
-
-        logger.debug(
-            "EntityRetriever: %d entity-matched chunks for entities %s",
-            len(results),
-            {k: v for k, v in entities.items() if v},
-        )
+        results = [{"id": cid, "score": 0.0, "metadata": self._chunk_map[cid]} for cid in candidate_ids]
+        logger.debug("EntityRetriever: %d eligible hits", len(results))
         return results

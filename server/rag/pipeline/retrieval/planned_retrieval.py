@@ -802,6 +802,16 @@ def _note_drop(dropped, candidate, reason):
     dropped.setdefault(reason, []).append(candidate.get('id'))
 
 
+def _hydrate_dense(response, local_chunks):
+    matches = response.get("matches", [])
+    rows = [{**hit, "dense_score": float(hit.get("score") or 0.0), "metadata": local_chunks[hit["id"]]}
+            for hit in matches if hit.get("id") in local_chunks]
+    if matches and (len(matches) - len(rows)) / len(matches) > 0.05:
+        record_degraded("retrieval.index_mismatch")
+        logger.warning("Dense index has %d unknown IDs among %d hits", len(matches) - len(rows), len(matches))
+    return rows
+
+
 def _planned_dense(pipeline, query, metadata_filter, folder_filter, include_folder_dense, local_chunks):
     from pipeline.performance.profiling import track
 
@@ -817,13 +827,11 @@ def _planned_dense(pipeline, query, metadata_filter, folder_filter, include_fold
                 return dense, folder_dense
             response = pipeline.retriever.index.query(
                 vector=vector, top_k=50, include_metadata=False, filter=metadata_filter)
-            dense = [{**hit, 'dense_score': float(hit.get('score') or 0.0), 'metadata': local_chunks[hit['id']]}
-                     for hit in response.get('matches', []) if hit['id'] in local_chunks]
+            dense = _hydrate_dense(response, local_chunks)
             if folder_filter is not None and include_folder_dense:
                 response = pipeline.retriever.index.query(
                     vector=vector, top_k=20, include_metadata=False, filter=folder_filter)
-                folder_dense = [{**hit, 'dense_score': float(hit.get('score') or 0.0), 'metadata': local_chunks[hit['id']]}
-                                for hit in response.get('matches', []) if hit['id'] in local_chunks]
+                folder_dense = _hydrate_dense(response, local_chunks)
         except Exception:
             record_degraded('retrieval.dense_unavailable')
             logger.exception('Dense retrieval failed; lexical and entity candidates remain available')
@@ -1061,7 +1069,13 @@ def retrieve_planned(pipeline, plan, user_role='public', academic_scope=None, *,
             fused = programme_match.without_other_programmes(raw_query, fused)
             kept = {c['id'] for c in fused}
             topic_pool = [c for c in topic_pool if c['id'] in kept]
-        fused = cap_candidates(fused, topic_pool, pool_size)
+        # Reserve evidence within the provider's actual scoring window.
+        limit = pool_size
+        if reranker_mode("off") == "lambda":
+            from .lambda_reranker import passage_limit
+            limit = min(limit, passage_limit())
+            topic_pool = topic_pool[:max(1, limit // 2)]
+        fused = cap_candidates(fused, topic_pool, limit)
         # A reserved topic slot in the pool can still sit beyond the
         # reranker's shortlist. Move one grounded hit into view without
         # replacing the original leaders or admitting a filtered passage.

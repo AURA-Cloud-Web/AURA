@@ -252,8 +252,12 @@ def _score_documents(query, documents, parallel):
     return scores
 
 
+def passage_limit():
+    return _budget("BGE_LAMBDA_MAX_PASSAGES", 10, 10, 20)
+
+
 def lambda_rerank(query, candidates):
-    limit = _budget("BGE_LAMBDA_MAX_PASSAGES", 10, 10, 20)
+    limit = passage_limit()
     max_chars = _budget("BGE_LAMBDA_MAX_CHARS", 400, 255, 1600)
     pool = _shortlist(query, candidates, limit=limit)
     if not pool:
