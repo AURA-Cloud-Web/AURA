@@ -353,16 +353,48 @@ def _row_to_notification(row: Any) -> GoalNotificationRecord:
     )
 
 
+def _finished_minutes(event_refs: Any, now_iso: str) -> int:
+    """Minutes of the planned sessions that are over."""
+    now = _parse_dt(now_iso)
+    total = 0
+    for ref in _parse_json_col(event_refs, []):
+        if not isinstance(ref, dict):
+            continue
+        start, end = _parse_dt(ref.get("start_iso")), _parse_dt(ref.get("end_iso"))
+        if start and end and now and start < end <= now:
+            total += int((end - start).total_seconds() // 60)
+    return total
+
+
+def _count_last_sessions(conn: Any, rows: list[Any], now_iso: str) -> None:
+    """Credit the sessions that ended since the goal was last looked at, and complete a
+    goal that reached its target with them, before the rest of the overdue goals expire."""
+    for row in rows:
+        goal = dict(row)
+        finished = _finished_minutes(goal.get("event_refs"), now_iso)
+        if finished <= int(goal.get("completed_minutes") or 0):
+            continue
+        reached = goal.get("status") == "ACTIVE" and finished >= int(goal["target_minutes"])
+        conn.execute(
+            """UPDATE gcal_scheduling_goals SET completed_minutes = ?, status = ?, updated_at = ?
+               WHERE goal_id = ?""",
+            (finished, "COMPLETED" if reached else goal["status"], now_iso, goal["goal_id"]),
+        )
+
+
+_OVERDUE_COLUMNS = "goal_id, status, target_minutes, completed_minutes, event_refs"
+
+
 def _expire_overdue_in_conn(conn: Any, *, erp_id: Optional[str], now_iso: str) -> int:
     if erp_id is not None:
         due_rows = conn.execute(
-            """SELECT goal_id FROM gcal_scheduling_goals
+            f"""SELECT {_OVERDUE_COLUMNS} FROM gcal_scheduling_goals
                WHERE erp_id = ? AND status IN ('ACTIVE', 'PAUSED', 'BLOCKED') AND expires_at <= ?""",
             (erp_id, now_iso),
         ).fetchall()
     else:
         due_rows = conn.execute(
-            """SELECT goal_id FROM gcal_scheduling_goals
+            f"""SELECT {_OVERDUE_COLUMNS} FROM gcal_scheduling_goals
                WHERE status IN ('ACTIVE', 'PAUSED', 'BLOCKED') AND expires_at <= ?""",
             (now_iso,),
         ).fetchall()
@@ -370,12 +402,13 @@ def _expire_overdue_in_conn(conn: Any, *, erp_id: Optional[str], now_iso: str) -
     if not due_rows:
         return 0
 
+    _count_last_sessions(conn, due_rows, now_iso)
     goal_ids = [str(r["goal_id"]) for r in due_rows]
     placeholders = ", ".join(["?"] * len(goal_ids))
     conn.execute(
         f"""UPDATE gcal_scheduling_goals
             SET status = 'EXPIRED', updated_at = ?
-            WHERE goal_id IN ({placeholders})""",
+            WHERE goal_id IN ({placeholders}) AND status <> 'COMPLETED'""",
         (now_iso, *goal_ids),
     )
     conn.execute(
@@ -546,6 +579,9 @@ def update_goal(
 
         if not data:
             return current
+        if "deadline_at" in data and "expires_at" not in data:
+            # A goal expires at its deadline, so the two move together.
+            data["expires_at"] = data["deadline_at"]
 
         col_map = {
             "constraints": ("constraints_json", lambda v: json.dumps(v, default=str)),
@@ -931,6 +967,19 @@ def reject_goal_revision(
     return _decide_goal_revision(
         goal_id, erp_id, expected_revision=expected_revision, approve=False, reason=reason
     )
+
+
+def credit_finished_sessions(goal_id: str, erp_id: str, *, now: datetime.datetime) -> SchedulingGoal:
+    """Count the sessions of one goal that are over, which may complete it."""
+    uid = _require_erp_id(erp_id)
+    find = "SELECT * FROM gcal_scheduling_goals WHERE goal_id = ? AND erp_id = ?"
+    with token_vault._connect(immediate=True) as conn:
+        _ensure_tables(conn)
+        row = conn.execute(find, (goal_id, uid)).fetchone()
+        if not row:
+            raise GoalNotFoundError("Goal not found for this user.")
+        _count_last_sessions(conn, [row], now.isoformat())
+        return _row_to_goal(conn.execute(find, (goal_id, uid)).fetchone())
 
 
 def expire_overdue_goals(
