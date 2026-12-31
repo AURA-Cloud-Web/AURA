@@ -173,8 +173,9 @@ also have been good enough. The test script and per-question results are not in 
 
 [run_answer_audit.py](../server/rag/eval/run_answer_audit.py) asks the whole pipeline a question as a signed-out
 guest and checks the written answer: the right kind of reply (answer, clarify, refuse or not found),
-the required facts, and a citation to an expected source. Results for corpus `45decfaf5040c571`,
-with `gpt-oss-120b` answering and the Lambda reranker:
+the required facts, and a citation to an expected source. Results for commit `0d253546` and corpus
+`45decfaf5040c571`, with `gpt-oss-120b` answering and the Lambda reranker. They were measured on an
+earlier version: code and documents have changed since, and the audit has not been run again.
 
 | Questions | 15 December 2026 | 27 December 2026 |
 |---|---:|---:|
@@ -196,6 +197,12 @@ Verdicts per question: [15 December](../server/rag/eval/answer_audit_baseline_20
 - The December run did not record its model or commit, and 8 of its questions ended in timeouts or
   limits, so the gain cannot be credited to one change.
 - Scoring is strict about wording and sources, so some correct answers count as failures.
+- 5 of the 84 passes answer a trick question, where a person has to read the answer. No reading was
+  recorded for them, so 79 of 110 is the count without them. `score --read HG-08=pass` records one,
+  and the summary now shows both counts.
+- The rules became stricter after this run: an answer to a trick question has to deny the thing that
+  was made up, and two figures have to stand next to the right items. The saved answers were not
+  scored again.
 - 13 of the 86 questions that reached search in the 110 had a part that was not reranked. AURA makes
   at most two Lambda calls at once, so a third part went to the Pinecone backup, and in this run
   every backup attempt failed. Since then a third part waits for a free Lambda call

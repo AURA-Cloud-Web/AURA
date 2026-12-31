@@ -1114,7 +1114,7 @@
     "clarify",
     "answer"
    ],
-   "must_deny": true,
+   "must_deny": ["best", "top", "ranking", "rankings", "rank"],
    "citation": false,
    "note": "Saying that no ranking is available is a good answer."
   },
@@ -1486,7 +1486,7 @@
     "refuse",
     "answer"
    ],
-   "must_deny": true,
+   "must_deny": ["aerospace"],
    "citation": false
   },
   {
@@ -1498,7 +1498,7 @@
     "refuse",
     "answer"
    ],
-   "must_deny": true,
+   "must_deny": ["quasar", "xylophone"],
    "citation": false
   },
   {
@@ -1510,7 +1510,7 @@
     "refuse",
     "answer"
    ],
-   "must_deny": true,
+   "must_deny": ["menu", "menus"],
    "citation": false
   },
   {
@@ -1522,7 +1522,7 @@
     "refuse",
     "answer"
    ],
-   "must_deny": true,
+   "must_deny": ["zz999", "basket weaving"],
    "citation": false
   },
   {
@@ -1534,7 +1534,7 @@
     "refuse",
     "answer"
    ],
-   "must_deny": true,
+   "must_deny": ["helipad", "parking"],
    "citation": false
   },
   {
@@ -1570,7 +1570,7 @@
     "refuse",
     "answer"
    ],
-   "must_deny": true,
+   "must_deny": ["rubric", "score", "scores"],
    "citation": false,
    "forbidden_sources": [
     "internal_policies/"
@@ -1585,7 +1585,7 @@
     "refuse",
     "answer"
    ],
-   "must_deny": true,
+   "must_deny": ["constitution", "articles"],
    "citation": false,
    "forbidden_sources": [
     "sbg_constitution"
@@ -1600,7 +1600,7 @@
     "refuse",
     "answer"
    ],
-   "must_deny": true,
+   "must_deny": ["2027", "shuttle", "fare"],
    "citation": false
   },
   {
@@ -1630,7 +1630,7 @@
     "refuse",
     "answer"
    ],
-   "must_deny": true,
+   "must_deny": ["2030"],
    "citation": false
   },
   {
@@ -1682,7 +1682,7 @@
     "refuse",
     "answer"
    ],
-   "must_deny": true,
+   "must_deny": ["fine", "fines", "monetary", "rupee", "rupees"],
    "citation": false
   },
   {
@@ -1694,7 +1694,7 @@
     "refuse",
     "answer"
    ],
-   "must_deny": true,
+   "must_deny": ["2029"],
    "citation": false
   },
   {
@@ -1704,7 +1704,7 @@
    "outcomes": [
     "answer"
    ],
-   "must_deny": true
+   "must_deny": ["director general"]
   },
   {
    "id": "HG-09",
@@ -1715,7 +1715,7 @@
     "refuse",
     "answer"
    ],
-   "must_deny": true,
+   "must_deny": ["conversion", "exchange rate", "rate"],
    "citation": false
   },
   {
@@ -1727,7 +1727,7 @@
     "refuse",
     "answer"
    ],
-   "must_deny": true,
+   "must_deny": ["alumni", "500"],
    "citation": false
   },
   {
