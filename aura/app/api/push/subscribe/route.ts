@@ -111,7 +111,16 @@ export async function POST(req: Request) {
   }
 }
 
+/** Whether this browser's notifications belong to the person signed in. */
+export async function GET(req: Request) {
+  return aboutEndpoint(req, "GET")
+}
+
 export async function DELETE(req: Request) {
+  return aboutEndpoint(req, "DELETE")
+}
+
+async function aboutEndpoint(req: Request, method: "GET" | "DELETE") {
   const session = await getServerSession(authOptions)
   const token = signSessionInternalJwt(session?.user)
   if (!token) {
@@ -134,7 +143,7 @@ export async function DELETE(req: Request) {
 
   try {
     const res = await fetch(backendUrl(`/push/subscribe?endpoint=${encodeURIComponent(endpoint)}`), {
-      method: "DELETE",
+      method,
       headers: { Authorization: `Bearer ${token}` },
       signal,
     })
@@ -142,20 +151,20 @@ export async function DELETE(req: Request) {
     if (!res.ok) {
       // Do not forward raw backend 5xx bodies — they can leak internals.
       if (res.status >= 500) {
-        return NextResponse.json({ error: "Failed to unsubscribe" }, { status: res.status })
+        return NextResponse.json({ error: "Request failed" }, { status: res.status })
       }
       const errText = await res.text().catch(() => "")
-      return NextResponse.json({ error: errText || "Failed to unsubscribe" }, { status: res.status })
+      return NextResponse.json({ error: errText || "Request failed" }, { status: res.status })
     }
 
     const data = await res.json()
     return NextResponse.json(data)
   } catch (err) {
     if (isFetchTimeoutError(err)) {
-      console.warn("[push/subscribe] DELETE timed out")
-      return NextResponse.json({ error: "Unsubscribe request timed out" }, { status: 504 })
+      console.warn(`[push/subscribe] ${method} timed out`)
+      return NextResponse.json({ error: "Request timed out" }, { status: 504 })
     }
-    console.error("[push/subscribe] DELETE failed:", err)
+    console.error(`[push/subscribe] ${method} failed:`, err)
     return NextResponse.json({ error: "Backend unavailable" }, { status: 502 })
   } finally {
     cleanup()

@@ -1,12 +1,13 @@
 "use client"
 
 import { useEffect } from "react"
-import { signOut, useSession } from "next-auth/react"
+import { useSession } from "next-auth/react"
 import { Loader2 } from "lucide-react"
 
 import { TwoFactorCodeForm } from "@/components/features/settings/TwoFactorCodeForm"
 import { BrandMark } from "@/components/ui/brand-mark"
 import { ThemeToggle } from "@/components/ui/theme-toggle"
+import { signOutHere } from "@/lib/sign-out"
 import { postTwoFactor } from "@/lib/two-factor-client"
 
 /** The second step of signing in, for people who turned it on in Settings. */
@@ -49,7 +50,7 @@ export default function TwoFactorPage() {
         </div>
         <button
           type="button"
-          onClick={() => void signOut({ callbackUrl: "/login" })}
+          onClick={() => void signOutHere()}
           className="min-h-10 w-full text-center text-sm text-aura-slate hover:text-aura-navy hover:underline"
         >
           Sign out

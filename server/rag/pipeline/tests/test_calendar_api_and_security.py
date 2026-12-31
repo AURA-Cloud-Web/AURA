@@ -2944,6 +2944,17 @@ class TestCalendarPhase4ApiSecurity:
         res = client.post("/push/subscribe", json=payload, headers=fac_hdrs)
         assert res.status_code == 200 and res.json()["status"] == "subscribed"
 
+    @pytest.mark.parametrize("rows, mine", [([{"?column?": 1}], True), ([], False)])
+    def test_push_subscription_is_only_ever_reported_to_its_owner(self, api_client, monkeypatch, rows, mine):
+        client, secret = api_client
+        import db.connection as db_conn
+        query = Mock(return_value=rows)
+        monkeypatch.setattr(db_conn, "query", query)
+        endpoint = "https://fcm.googleapis.com/fcm/send/test-sub-1"
+        res = client.get("/push/subscribe", params={"endpoint": endpoint}, headers=_headers(secret, erp_id="202401001", role="student"))
+        assert res.json() == {"subscribed": mine}
+        assert query.call_args.args[1] == (endpoint, "202401001")
+
     def test_phase4_availability_rules_policies_directory_and_common_slots_api(self, api_client, monkeypatch):
         client, secret = api_client
         fac_hdrs = _headers(secret, erp_id="FAC101", role="faculty")

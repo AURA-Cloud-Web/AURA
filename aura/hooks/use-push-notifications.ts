@@ -1,6 +1,7 @@
 "use client"
 
 import { useCallback, useEffect, useState } from "react"
+import { browserSubscription, forgetOnServer, subscriptionIsMine } from "@/lib/push"
 import { toastError } from "@/lib/toast"
 
 export type PushStatus = "unsupported" | "denied" | "unsubscribed" | "subscribed" | "loading"
@@ -40,7 +41,10 @@ export function usePushNotifications() {
     try {
       const registration = await navigator.serviceWorker.register("/sw.js")
       const existing = await registration.pushManager.getSubscription()
-      setStatus(existing ? "subscribed" : "unsubscribed")
+      // Someone else may have used this browser before. Their notices end here.
+      const theirs = existing !== null && (await subscriptionIsMine(existing)) === false
+      if (theirs) await existing.unsubscribe()
+      setStatus(existing && !theirs ? "subscribed" : "unsubscribed")
     } catch {
       setStatus("unsubscribed")
     }
@@ -53,6 +57,7 @@ export function usePushNotifications() {
 
   const subscribe = useCallback(async () => {
     setPending("subscribe")
+    let subscription: PushSubscription | undefined
     try {
       const permission = await Notification.requestPermission()
       if (permission !== "granted") {
@@ -75,7 +80,7 @@ export function usePushNotifications() {
       }
 
       const registration = await navigator.serviceWorker.register("/sw.js")
-      const subscription = await registration.pushManager.subscribe({
+      subscription = await registration.pushManager.subscribe({
         userVisibleOnly: true,
         applicationServerKey: urlBase64ToUint8Array(keyJson.publicKey),
       })
@@ -97,6 +102,8 @@ export function usePushNotifications() {
       setStatus("subscribed")
     } catch (err) {
       console.error("Failed to subscribe to push notifications:", err)
+      // The server doesn't know it, so the browser shouldn't show it as on next time.
+      await subscription?.unsubscribe().catch(() => false)
       setStatus("unsubscribed")
       toastError("Could not enable class reminders. Please try again.")
     } finally {
@@ -107,16 +114,9 @@ export function usePushNotifications() {
   const unsubscribe = useCallback(async () => {
     setPending("unsubscribe")
     try {
-      const registration = await navigator.serviceWorker.getRegistration()
-      const subscription = await registration?.pushManager.getSubscription()
+      const subscription = await browserSubscription()
       if (subscription) {
-        const endpoint = subscription.endpoint
-        const res = await fetch(`/api/push/subscribe?endpoint=${encodeURIComponent(endpoint)}`, {
-          method: "DELETE",
-        })
-        if (!res.ok) {
-          throw new Error("Failed to remove push subscription")
-        }
+        await forgetOnServer(subscription)
         await subscription.unsubscribe()
       }
       setStatus("unsubscribed")

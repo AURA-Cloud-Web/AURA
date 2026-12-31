@@ -249,6 +249,19 @@ def subscribe_to_push(body: PushSubscriptionIn, identity: Identity = Depends(req
     return {"status": "subscribed"}
 
 
+@push_router.get("/subscribe")
+def is_subscribed_to_push(
+    endpoint: str = Query(..., min_length=1, max_length=2048),
+    identity: Identity = Depends(require_identity),
+):
+    """Whether notifications to this browser are the caller's own. Someone else's look like none at all."""
+    rows = db_conn.query(
+        "SELECT 1 FROM push_subscriptions WHERE endpoint = %s AND erp_id = %s AND is_active = TRUE",
+        (endpoint, identity.erp_id),
+    )
+    return {"subscribed": bool(rows)}
+
+
 @push_router.delete("/subscribe")
 def unsubscribe_from_push(
     endpoint: str = Query(..., min_length=1, max_length=2048),
