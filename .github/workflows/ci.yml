@@ -351,6 +351,7 @@ jobs:
         # document edit, and block the site, until the new bundle is merged.
         run: >
           python -m pytest tests rag/pipeline/tests/test_gcal_sync_and_writer.py
+          rag/pipeline/tests/test_campus_pulse_chat.py rag/pipeline/tests/test_campus_pulse_page.py
           -q --tb=short -o faulthandler_timeout=90
           --ignore=tests/test_fresh_migrations.py --ignore=tests/test_ingested_corpus.py
 

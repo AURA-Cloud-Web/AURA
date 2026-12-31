@@ -135,6 +135,8 @@ def _validate_plan(state):
         safety=verdict.value.lower() if isinstance(verdict, Verdict) else None,
         excluded=excluded,
         lane=folder.get("intent") if folder.get("intent") in ("personal", "timetable") else None,
+        # Set only by our own rule, nodes.review_plan. Then the student is writing a review.
+        reviewing=bool(folder.get("review_message")),
     )
     state["intent_plan"] = plan
     if plan.terminal_status == "blocked":

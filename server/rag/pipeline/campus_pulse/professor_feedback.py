@@ -2,7 +2,7 @@
 import logging
 import re
 
-from . import retriever
+from . import entities, retriever
 
 logger = logging.getLogger(__name__)
 _REQUEST = re.compile(
@@ -14,7 +14,13 @@ _REQUEST = re.compile(
 
 def matches(state):
     found = _REQUEST.fullmatch(" ".join(state["query"].split()))
-    return bool(found and found[1])
+    if not found or found[1] or " " not in found[2]:
+        return bool(found and found[1])
+    try:
+        # "Feedback on Arpit Rana": only when that is a teacher, since it could also be a course.
+        return len(entities.matches("professor", [found[2]])) == 1
+    except Exception:
+        return False
 
 
 def lookup(state):
