@@ -990,7 +990,7 @@ def sync_timetable(
 
     if pending and not aborted_unlinked and _safe_is_linked(erp_id):
         failed_keys = {str(op.get("slot_key")) for op in failed_ops}
-        failed_keys.update(_slot_key(slot) for slot in failed_slots)
+        failed_keys |= {_slot_key(slot) for slot in failed_slots}
         retire_retries(erp_id, pending, seen_keys - failed_keys, full=scope == "full" and not errors and not failed_keys)
 
     return {
