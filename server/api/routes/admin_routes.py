@@ -35,13 +35,14 @@ import os
 import re
 import uuid
 from fastapi import APIRouter, HTTPException, Depends
+from psycopg2.errors import UniqueViolation
 from pydantic import BaseModel, Field, field_validator
 from typing import Literal, Optional
 
 import db.connection as db_conn
 from api import admin_log, two_factor
 from api.auth import require_identity, Identity
-from access_control import ADMIN_LEVEL_BINDINGS, ADMIN_LEVEL_ROLES, resolve_effective_role
+from access_control import ADMIN_LEVEL_BINDINGS, resolve_admin_role
 
 router = APIRouter(prefix="/admin", tags=["admin"])
 
@@ -77,6 +78,9 @@ _PARAM_PATTERNS: list[tuple[re.Pattern, str]] = [
 ]
 
 
+_SUPERADMIN_BINDINGS = {"superadmin", "admin_full"}
+
+
 def _validate_binding(binding: str) -> None:
     if binding in _EXACT_BINDINGS:
         return
@@ -103,11 +107,18 @@ def _require_admin(identity: Identity = Depends(require_identity)) -> Identity:
     # member whose JWT carries role="faculty" but who has an admin_staff or
     # superadmin binding (the RBAC system's actual source of truth for
     # elevated access) was incorrectly locked out of every admin endpoint.
-    effective_role = resolve_effective_role(identity)
-    if effective_role not in ADMIN_LEVEL_ROLES:
+    if resolve_admin_role(identity) is None:
         raise HTTPException(status_code=403, detail="Admin access required.")
     ask_for_two_factor(identity)
     return identity
+
+
+def _check_may_change(admin: Identity, erp_id: str, bindings) -> None:
+    """Nobody changes their own roles, and only a superadmin gives or takes away that role."""
+    if erp_id == admin.erp_id:
+        raise HTTPException(status_code=403, detail="You cannot change your own roles. Ask another admin.")
+    if _SUPERADMIN_BINDINGS.intersection(bindings) and resolve_admin_role(admin) != "superadmin":
+        raise HTTPException(status_code=403, detail="Only a superadmin can give or take away the superadmin role.")
 
 
 def ask_for_two_factor(identity: Identity) -> None:
@@ -215,31 +226,45 @@ def _ensure_admin_staff_binding(erp_id: str, granted_by: str) -> bool:
     if rows:
         return False
 
-    db_conn.execute(
-        """INSERT INTO role_bindings (erp_id, binding, granted_by, expires_at)
-           VALUES (%s, %s, %s, NULL)""",
-        (erp_id, _ADMIN_STAFF_BINDING, granted_by),
-    )
+    _give_binding(erp_id, _ADMIN_STAFF_BINDING, granted_by, None)
     return True
 
 
-def _revoke_admin_bindings(erp_id: str) -> int:
-    # Every admin-level binding, not just admin_staff: a leftover superadmin
-    # binding would keep the person an admin after "revoke".
+def _give_binding(erp_id: str, binding: str, granted_by: str, expires_at: Optional[str]) -> None:
+    """A person holds a binding once. Giving it again replaces the earlier one and its end date."""
+    try:
+        with db_conn.get_conn() as conn, conn.cursor() as cur:
+            cur.execute(
+                "UPDATE role_bindings SET revoked = TRUE WHERE erp_id = %s AND binding = %s AND revoked = FALSE",
+                (erp_id, binding),
+            )
+            cur.execute(
+                """INSERT INTO role_bindings (erp_id, binding, granted_by, expires_at)
+                   VALUES (%s, %s, %s, %s::timestamptz)""",
+                (erp_id, binding, granted_by, expires_at),
+            )
+    except UniqueViolation as exc:
+        raise HTTPException(status_code=409, detail="Someone else just gave this role. Please reload the page.") from exc
+
+
+def _live_admin_bindings(erp_id: str) -> list[str]:
     rows = db_conn.query(
-        """SELECT id FROM role_bindings
+        """SELECT id, binding FROM role_bindings
            WHERE erp_id = %s AND binding = ANY(%s) AND revoked = FALSE""",
         (erp_id, list(ADMIN_LEVEL_BINDINGS)),
     )
-    if not rows:
-        return 0
+    return [row["binding"] for row in rows]
+
+
+def _revoke_admin_bindings(erp_id: str) -> None:
+    # Every admin-level binding, not just admin_staff: a leftover superadmin
+    # binding would keep the person an admin after "revoke".
 
     db_conn.execute(
         """UPDATE role_bindings SET revoked = TRUE
            WHERE erp_id = %s AND binding = ANY(%s) AND revoked = FALSE""",
         (erp_id, list(ADMIN_LEVEL_BINDINGS)),
     )
-    return len(rows)
 
 
 @router.get("/users/access")
@@ -343,7 +368,7 @@ def revoke_dashboard_access(
 ):
     """Revoke dashboard admin access: role back to student/faculty, admin bindings revoked.
 
-    Keeps the account active so SSO login continues to work.
+    SSO login keeps working if the account is active.
     """
     _validate_dau_email(body.email)
 
@@ -364,20 +389,22 @@ def revoke_dashboard_access(
             detail="You cannot revoke your own admin dashboard access.",
         )
 
-    bindings_revoked = _revoke_admin_bindings(target["erp_id"])
-    if target["role"] != "admin" and not bindings_revoked:
+    held = _live_admin_bindings(target["erp_id"])
+    if target["role"] != "admin" and not held:
         raise HTTPException(
             status_code=400,
             detail=f"User '{body.email}' does not have admin dashboard access.",
         )
+    _check_may_change(admin, target["erp_id"], held)
+    _revoke_admin_bindings(target["erp_id"])
 
-    # Demote to student/faculty and keep the account active. Setting is_active=FALSE
-    # would ban the user from SSO entirely (/internal/resolve-identity requires
-    # is_active=TRUE) — revoke must only remove dashboard admin access.
+    # Demote to student/faculty and leave is_active alone. Setting it to FALSE would ban
+    # the user from SSO entirely (/internal/resolve-identity requires is_active=TRUE), and
+    # setting it to TRUE would let someone back in whose account was switched off.
     restored_role = _infer_base_role(target["erp_id"]) if target["role"] == "admin" else target["role"]
     db_conn.execute(
         """UPDATE user_identity_map
-           SET role = %s, is_active = TRUE
+           SET role = %s
            WHERE email = %s""",
         (restored_role, body.email),
     )
@@ -388,7 +415,7 @@ def revoke_dashboard_access(
         "email": body.email,
         "erp_id": target["erp_id"],
         "restored_role": restored_role,
-        "bindings_revoked": bindings_revoked,
+        "bindings_revoked": len(held),
         "revoked_by": admin.erp_id,
     }
 
@@ -422,6 +449,7 @@ def add_binding(
     """
     binding = body.binding.strip()
     _validate_binding(binding)
+    _check_may_change(admin, erp_id, [binding])
     _check_erp_exists(erp_id)
     expires_at = body.expires_at.strip() if isinstance(body.expires_at, str) and body.expires_at.strip() else None
     if expires_at is not None:
@@ -433,11 +461,7 @@ def add_binding(
         except (ValueError, OverflowError):
             raise HTTPException(status_code=400, detail="expires_at must be a valid ISO-8601 datetime.")
 
-    db_conn.execute(
-        """INSERT INTO role_bindings (erp_id, binding, granted_by, expires_at)
-           VALUES (%s, %s, %s, %s::timestamptz)""",
-        (erp_id, binding, admin.erp_id, expires_at),
-    )
+    _give_binding(erp_id, binding, admin.erp_id, expires_at)
     admin_log.record(admin.erp_id, "gave role", erp_id, f"{binding}, until {expires_at}" if expires_at else binding)
     return {
         "status":     "added",
@@ -464,9 +488,10 @@ def revoke_binding(binding_id: str, admin: Identity = Depends(_require_admin)):
             status_code=404,
             detail="Binding not found or already revoked.",
         )
+    _check_may_change(admin, rows[0]["erp_id"], [rows[0]["binding"]])
     db_conn.execute(
-        "UPDATE role_bindings SET revoked = TRUE WHERE id = %s",
-        (binding_id,),
+        "UPDATE role_bindings SET revoked = TRUE WHERE erp_id = %s AND binding = %s AND revoked = FALSE",
+        (rows[0]["erp_id"], rows[0]["binding"]),
     )
     admin_log.record(admin.erp_id, "took away role", rows[0]["erp_id"], rows[0]["binding"])
     return {
