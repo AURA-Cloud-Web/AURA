@@ -4689,6 +4689,10 @@ class AuraChatGraph:
                 }
             if held is not None and not may_hold:
                 return held
+            if getattr(request_context, "pulse_review_message", None) and selected_context.status.value == "unresolved":
+                # "4/5, my classes with them were fun" answers our question about one teacher.
+                from pipeline.intent_planning.public_search import without_open_references
+                selected_context = without_open_references(selected_context)
             try:
                 from pipeline.compound_detection import analyze_compound_query
                 with track("compound_detection"):

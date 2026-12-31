@@ -251,7 +251,9 @@ def build_handoff(
                 set(q.condition_refs) <= known_conditions and set(q.constraint_refs) <= known_constraints,
                 "unbound_restriction",
             )
-            if CONDITION.search(original.original_text) and q.requires_confirmation:
+            # "4/5, if you like maths" is a review's own wording, not a condition for an action.
+            if (CONDITION.search(original.original_text) and q.requires_confirmation
+                    and q.intent is not Intent.CONTRIBUTE):
                 require(bool(q.condition_refs), "dropped_condition")
             if q.requires_confirmation and q.intent is not Intent.CONTRIBUTE:
                 require(not plan.degraded, "degraded_write")
