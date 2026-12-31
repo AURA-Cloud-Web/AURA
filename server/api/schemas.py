@@ -63,7 +63,9 @@ class CalendarActionInput(BaseModel):
 
     @model_validator(mode="after")
     def _validate_target(self) -> "CalendarActionInput":
-        if self.decision == "reschedule" and self.bookingId:
+        # A card for a booking has no task once the booking exists.
+        # The same rule as calendarActionSchema in aura/app/api/chat/route.ts.
+        if self.bookingId and self.decision in ("confirm", "cancel", "reschedule"):
             return self
         if not self.taskId:
             raise ValueError("taskId is required for calendar actions.")

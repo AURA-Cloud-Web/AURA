@@ -64,8 +64,10 @@ const calendarActionSchema = z
     reason: nullishToUndef(z.string().max(500)),
   })
   .refine(
-    (v) => (Boolean(v.taskId) && v.planRevision !== undefined) || Boolean(v.bookingId),
-    { message: "calendarAction requires taskId + planRevision or bookingId" },
+    // The same rule as CalendarActionInput in server/api/schemas.py.
+    (v) => (Boolean(v.taskId) && v.planRevision !== undefined)
+      || (Boolean(v.bookingId) && ["confirm", "cancel", "reschedule"].includes(v.decision)),
+    { message: "calendarAction requires taskId + planRevision, or bookingId to confirm, cancel or reschedule" },
   )
 
 const requestSchema = z.object({
