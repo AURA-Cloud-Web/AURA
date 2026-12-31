@@ -12,7 +12,7 @@ export default function PrivacyPolicyPage() {
   return (
     <LegalPage
       title="Privacy Policy"
-      updated={{ iso: "2026-12-21", label: "21 December 2026" }}
+      updated={{ iso: "2026-12-31", label: "31 December 2026" }}
       other={{ href: "/terms", label: "Terms of Service" }}
       intro={
         <>

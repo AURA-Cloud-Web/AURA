@@ -228,15 +228,12 @@ def contribute(state, model):
             ratings = _RATING.findall(query)
             if len(ratings) == 1:
                 data["rating"] = int(ratings[0][0])
-        scope = getattr(ctx, "academic_scope", None)
         draft = {
             **data,
             "category": category,
             "action": action,
             "entity": entity["entity_id"],
             "semester": store.semester(category, data.get("metrics", {}).get("dish")),
-            "author_programme": getattr(scope, "programme_id", None) if scope else None,
-            "author_entry_year": getattr(scope, "admission_year", None) if scope else None,
         }
         if category == "hostel" and action != "new_issue":
             draft["issue_id"] = store.open_issue(entity["entity_id"], data["issue_type"])

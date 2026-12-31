@@ -4,6 +4,7 @@ import json
 import logging
 import uuid
 
+from . import MIN_REVIEWS
 from db.connection import get_conn, query
 from pipeline.india_time import now_ist
 from pipeline.model_call_budget import remaining_seconds
@@ -72,14 +73,14 @@ def publish(actor, draft):
         if draft["category"] == "hostel":
             outcome = _issue(cur, actor, draft)
         else:
-            cur.execute("""INSERT INTO campus_reviews(entity_id,semester_tag,author_hash,author_programme,author_entry_year,overall_rating,metrics,body)
-                           VALUES (%s,%s,%s,%s,%s,%s,%s,%s) ON CONFLICT(entity_id,semester_tag,author_hash)
-                           DO UPDATE SET author_programme=COALESCE(excluded.author_programme,campus_reviews.author_programme),
-                                         author_entry_year=COALESCE(excluded.author_entry_year,campus_reviews.author_entry_year),
+            cur.execute("""INSERT INTO campus_reviews(entity_id,semester_tag,author_hash,overall_rating,metrics,body)
+                           VALUES (%s,%s,%s,%s,%s,%s) ON CONFLICT(entity_id,semester_tag,author_hash)
+                           DO UPDATE SET author_programme=NULL,
+                                         author_entry_year=NULL,
                                          overall_rating=excluded.overall_rating,metrics=excluded.metrics,
                                          body=excluded.body,created_at=now()
                            RETURNING status""",
-                        (entity, draft["semester"], actor, draft.get("author_programme"), draft.get("author_entry_year"),
+                        (entity, draft["semester"], actor,
                          draft["rating"], Json(draft["metrics"]), draft["body"]))
             hidden = cur.fetchone()["status"] == "hidden"
             stats_query = """SELECT count(*) AS n,round(avg(overall_rating),1) AS rating FROM campus_reviews
@@ -92,6 +93,8 @@ def publish(actor, draft):
                 period = "This term’s"
             stats = cur.fetchone()
             outcome = f"Published anonymously. {period} average is {stats['rating']}/5 across {stats['n']} review(s)."
+            if draft["category"] == "professor" and stats["n"] < MIN_REVIEWS:
+                outcome = f"Published anonymously. Ratings appear after {MIN_REVIEWS} different reviewers."
             if hidden:
                 # Other students or an admin took this student's earlier text away.
                 outcome = "Saved. Your earlier review here was hidden, so an admin reads this one before others can."

@@ -8,13 +8,12 @@ import uuid
 
 from pipeline.model_call_budget import model_call_budget
 
-from . import entities, moderator, nodes, store
+from . import MIN_REVIEWS, entities, moderator, nodes, store
 
 logger = logging.getLogger(__name__)
 
 THREAD = "campus-pulse-page"
 # An average of one or two opinions says more about those students than about the subject.
-MIN_REVIEWS = 3
 RATED = ("professor", "course", "food")
 DRAFTS_PER_TEN_MINUTES = 10
 
@@ -31,12 +30,12 @@ def _rated(category, limit):
     """The best rated first, then the ones that still need reviews, without a rating."""
     dish = "r.metrics->>'dish'" if category == "food" else "NULL::text"
     rows = entities.query(f"""SELECT e.entity_id,e.code,e.title,{dish} AS dish,count(*)::int AS n,
-            CASE WHEN count(*) >= {MIN_REVIEWS} THEN round(avg(r.overall_rating),1)::float END AS rating
+            CASE WHEN count(DISTINCT r.author_hash) >= {MIN_REVIEWS} THEN round(avg(r.overall_rating),1)::float END AS rating
         FROM campus_reviews r JOIN campus_entities e USING(entity_id)
         WHERE r.status='published' AND e.category=%s{_RECENT_FOOD if category == 'food' else ''}
         GROUP BY e.entity_id,4
-        ORDER BY count(*) >= {MIN_REVIEWS} DESC,
-                 CASE WHEN count(*) >= {MIN_REVIEWS} THEN avg(r.overall_rating) END DESC,
+        ORDER BY count(DISTINCT r.author_hash) >= {MIN_REVIEWS} DESC,
+                 CASE WHEN count(DISTINCT r.author_hash) >= {MIN_REVIEWS} THEN avg(r.overall_rating) END DESC,
                  n DESC, e.title, 4 LIMIT %s""", (category, limit))
     return [_subject(row, category) for row in rows]
 
@@ -89,7 +88,7 @@ def subject(entity_id):
     if category == "hostel":
         raise PulseError(404, "Campus Pulse doesn't have that one.")
     recent = _RECENT_FOOD if category == "food" else ""
-    numbers = entities.query(f"""SELECT count(*)::int AS n,round(avg(overall_rating),1)::float AS rating,
+    numbers = entities.query(f"""SELECT count(DISTINCT author_hash)::int AS authors,count(*)::int AS n,round(avg(overall_rating),1)::float AS rating,
             round(avg((metrics->>'workload')::int),1)::float AS workload,
             round(avg((metrics->>'grading')::int),1)::float AS grading,
             round(avg((metrics->>'exam_difficulty')::int),1)::float AS exams
@@ -98,7 +97,7 @@ def subject(entity_id):
             to_char(created_at AT TIME ZONE 'Asia/Kolkata','YYYY-MM') AS month
         FROM campus_reviews r WHERE entity_id=%s AND status='published'{recent}
         ORDER BY upvotes DESC,created_at DESC LIMIT 20""", (entity_id,))
-    enough = numbers["n"] >= MIN_REVIEWS
+    enough = numbers["authors"] >= MIN_REVIEWS
     details = {key: numbers[key] for key in ("workload", "grading", "exams") if enough and numbers[key] is not None}
     return {**_subject(found, category), "n": numbers["n"], "rating": numbers["rating"] if enough else None,
             "details": details, "reviews": reviews}

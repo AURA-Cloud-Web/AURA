@@ -42,6 +42,25 @@ export function PrivacyPolicyContent() {
             for review.
           </li>
           <li>
+            <strong className="text-foreground">Campus Pulse.</strong> If you contribute, AURA stores
+            your review, ratings or issue report alongside a pseudonymous identifier derived from
+            your sign-in email. Students can read published feedback. Guests can see summaries
+            and ratings. Avoid identifying details in your text. Draft reviews expire after five
+            minutes. Published records can outlive your chat and have no fixed deletion date.
+            Contact the team below to request removal.
+          </li>
+          <li>
+            <strong className="text-foreground">Class reminders.</strong> If you enable push
+            notifications, AURA stores a browser subscription endpoint, device information and
+            delivery keys. Turn reminders off on the device to unsubscribe.
+          </li>
+          <li>
+            <strong className="text-foreground">Automatic error reports.</strong> AURA records
+            filtered error messages, code locations, stack traces and occurrence counts to diagnose
+            faults. Reports are pruned after 30 days without another occurrence or sooner when
+            storage limits apply. Deleting chats does not remove these reports.
+          </li>
+          <li>
             <strong className="text-foreground">Optional User API Keys (BYOK):</strong>{" "}
             If you save your own Gemini or Groq API key in Settings, it is encrypted at
             rest before storage and used solely to fulfill your own chat requests.

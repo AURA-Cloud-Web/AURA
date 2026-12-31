@@ -373,26 +373,17 @@ def test_course_feedback_prefix_and_exact_read(graph, services):
     graph.generator.generate.assert_not_called()
 
 
-def test_answer_cache_refreshes_on_publication(graph, services):
-    from api.routes.chat_routes import _cache_write_options
+def test_publication_refreshes_pulse_summary_only(graph, services):
     from api.schemas import ChatRequest
     from pipeline.memory.cache_scope import shared_cache_scope
-    from pipeline.memory.response_cache import ResponseCache
-
-    _, redis = services
-    cache = ResponseCache()
-    cache._r = redis
     guest = context("guest")
-    question = ChatRequest(question=f"How are reviews for IT314? {uuid.uuid4().hex}")
-    key_scope = shared_cache_scope(question, guest.identity, guest)
-    for category, ttl in (("course", 21600), ("hostel", 300), ("food", 300)):
-        options = _cache_write_options({"scope": key_scope}, {"pulse_category": category})
-        cache.set(question.question, {"answer": "Before publication", "sources": ["Campus Pulse"]}, **options)
-        assert ttl-2 <= redis.ttl(cache._key(question.question, key_scope)) <= ttl
+    question = ChatRequest(question="Library timings")
+    old = shared_cache_scope(question, guest.identity, guest)
+    before = retriever.document("course", "course:IT314", None, False)
     store.publish(author(context().identity), {"id": str(uuid.uuid4()), "entity": "course:IT314",
                   "category": "course", "semester": store.semester(), "rating": 3, "metrics": {}, "body": review["clean_summary"]})
-    fresh = shared_cache_scope(question, guest.identity, guest)
-    assert fresh != key_scope and cache.get(question.question, scope=fresh) is None
+    assert retriever.document("course", "course:IT314", None, False) != before
+    assert shared_cache_scope(question, guest.identity, guest) == old
 
 
 @pytest.mark.parametrize("word", ["bhenchod", "dick", "idiot", "moron", "useless teacher"])
@@ -592,6 +583,12 @@ def test_teaching_review_is_separate_and_confirmed(graph, services, monkeypatch)
     assert "confirm" in turn("4/5, clear examples during lectures")
     assert not rows("SELECT * FROM campus_reviews")
     assert "Published anonymously" in turn("confirm")
+    assert "4.0/5" not in turn("Show me reviews for Professor Arpit Rana")
+    assert "Arpit Rana" not in turn("Top 5 professors by rating")
+    entity = rows("SELECT entity_id FROM campus_reviews")[0]["entity_id"]
+    for who in (1, 2):
+        store.publish(str(who).zfill(64), {"id": str(uuid.uuid4()), "entity": entity, "category": "professor",
+                      "semester": store.semester(), "rating": 4, "metrics": {}, "body": "Clear examples during lectures."})
     assert "4.0/5" in turn("Show me reviews for Professor Arpit Rana")
     assert "4.0/5" in turn("Give me feedback on Arpit Rana")
     assert "Arpit Rana" in turn("Top 5 professors by rating")
