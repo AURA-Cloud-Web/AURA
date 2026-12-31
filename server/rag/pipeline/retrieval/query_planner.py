@@ -6,6 +6,7 @@ import os
 import re
 
 from dotenv import load_dotenv
+from pipeline.exceptions import RAGPipelineError
 from pipeline.inference_router import InferenceRouter
 
 logger = logging.getLogger(__name__)
@@ -552,8 +553,8 @@ class QueryPlanner:
             if raw_plan.get("safety") != "safe":
                 return None
             return normalize_and_validate_plan(raw_plan, requirements=requirements)
-        except (ValueError, TypeError, KeyError, RuntimeError, OSError):
-            return None
+        except (ValueError, TypeError, KeyError, RuntimeError, OSError, RAGPipelineError):
+            return None  # The first plan is valid, so the question is still answered.
 
     def plan(self, query, academic_scope=None, identity=None):
         # Follow-ups arrive already rewritten into standalone questions by
