@@ -18,8 +18,10 @@ from pipeline.ingestion.embeddings.generate_embeddings import _embedding_text, g
 from pipeline.retrieval.artifacts import require_bundle
 from pipeline.retrieval.pinecone_client import PineconeIndexAdapter, _get
 
-# Passages that are embedded or read back at a time.
+# Embed five batches of 96 passages per step.
 STEP = 480
+# Pinecone sends fetch IDs in the URL. 96 UUIDs keep the query under 4 KiB.
+FETCH_STEP = 96
 
 
 def by_id(path):
@@ -54,13 +56,13 @@ def earlier_rows(paths):
     return known, texts
 
 
-def in_steps(rows):
-    return (rows[start:start + STEP] for start in range(0, len(rows), STEP))
+def in_steps(rows, size):
+    return (rows[start:start + size] for start in range(0, len(rows), size))
 
 
 def relabel(index, adapter, rows):
     """Give passages whose text is the same their new labels. Their vectors are read back, not made again."""
-    for step in in_steps(rows):
+    for step in in_steps(rows, FETCH_STEP):
         ids = [row["chunk_id"] for row in step]
         stored = _get(index.fetch(ids=ids, namespace=""), "vectors")
         adapter.upsert_chunks(ids, [_get(stored[key], "values") for key in ids], step)
@@ -68,7 +70,7 @@ def relabel(index, adapter, rows):
 
 def embed(adapter, rows, texts):
     """Each step is stored before the next one is embedded, so a stop loses one step at most."""
-    for step, step_texts in zip(in_steps(rows), in_steps(texts)):
+    for step, step_texts in zip(in_steps(rows, STEP), in_steps(texts, STEP)):
         vectors, model = generate_pinecone_embeddings(step_texts)
         if (model != "pinecone/" + EMBEDDING_MODEL or vectors.shape != (len(step), EMBEDDING_DIMENSION)
                 or not np.isfinite(vectors).all() or not vectors.any(axis=1).all()):

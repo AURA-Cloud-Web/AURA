@@ -72,6 +72,20 @@ def test_same_text_with_new_labels_is_not_embedded_again(publication):
     assert sent["id"] == "same" and sent["values"] == [0.5] * 768 and sent["metadata"]["authorization"] == ["student"]
 
 
+def test_relabel_bounds_fetch_urls_and_preserves_all_ids(publication):
+    from urllib.parse import urlencode
+    from uuid import UUID
+
+    _, index, _, _ = publication
+    ids = [str(UUID(int=i)) for i in range(481)]
+    adapter = Mock()
+    job.relabel(index, adapter, [row(key, "same") for key in ids])
+    batches = [call.kwargs["ids"] for call in index.fetch.call_args_list]
+    assert all(len(urlencode({"ids": batch}, doseq=True)) < 4096 for batch in batches)
+    assert [key for batch in batches for key in batch] == ids
+    assert [key for call in adapter.upsert_chunks.call_args_list for key in call.args[0]] == ids
+
+
 def test_a_stop_keeps_the_steps_before_it(publication, monkeypatch):
     previous, index, ids, embed = publication
     monkeypatch.setattr(job, "STEP", 1)
@@ -211,6 +225,7 @@ def test_only_merged_metadata_can_trigger_remote_writes():
     assert jobs["publish"]["if"] == "needs.prepare.outputs.bundle != ''"
     assert jobs["publish"]["uses"] == "./.github/workflows/publish-incremental.yml"
     publish = yaml.load((workflows / "publish-incremental.yml").read_text(), Loader=yaml.BaseLoader)
+    assert "workflow_dispatch" in publish["on"]
     assert publish["on"]["push"] == {"branches": ["main"], "paths": [
         "server/rag/pipeline/vector_store/metadata.json"]}
     assert publish["on"]["workflow_call"]["inputs"]["bundle"]["required"] == "true"
@@ -219,6 +234,7 @@ def test_only_merged_metadata_can_trigger_remote_writes():
     assert "git merge-base --is-ancestor HEAD origin/main" in str(steps)
     validate = next(step for step in steps if "BEFORE" in step.get("env", {}))
     assert validate["env"]["BEFORE"] == "${{ inputs.bundle && 'HEAD^' || github.event.before }}"
+    assert "git log -1 --first-parent" in validate["run"]
     assert "published_versions.py" in validate["run"]
     assert publish["permissions"] == {"contents": "read", "actions": "read"}
     assert jobs["publish"]["permissions"] == publish["permissions"]
