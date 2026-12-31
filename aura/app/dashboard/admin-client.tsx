@@ -34,9 +34,9 @@ import { WorkspaceShell } from "@/components/ui/workspace-shell"
 const loading = () => <CardsSkeleton label="Loading…" cardClassName="h-40" />
 const QueryTraceDashboard = dynamic(() => import("@/components/features/dashboard/QueryTraceDashboard").then(m => m.QueryTraceDashboard), { loading })
 const BugReportsDashboard = dynamic(() => import("@/components/features/dashboard/BugReportsDashboard").then(m => m.BugReportsDashboard), { loading })
+const PulseReportsPanel = dynamic(() => import("@/components/features/dashboard/PulseReportsPanel").then(m => m.PulseReportsPanel), { loading })
 const PlatformKeysManager = dynamic(() => import("@/components/features/dashboard/PlatformKeysManager").then(m => m.PlatformKeysManager), { loading })
 const UserActivityStats = dynamic(() => import("@/components/features/dashboard/UserActivityStats").then(m => m.UserActivityStats), { loading })
-const PulseReportsPanel = dynamic(() => import("@/components/features/dashboard/PulseReportsPanel").then(m => m.PulseReportsPanel), { loading })
 const AdminAccessManager = dynamic(() => import("@/components/features/dashboard/AdminAccessManager").then(m => m.AdminAccessManager), { loading })
 const AdminChangeLog = dynamic(() => import("@/components/features/dashboard/AdminChangeLog").then(m => m.AdminChangeLog), { loading })
 const SystemLatencyPanel = dynamic(() => import("@/components/features/dashboard/SystemLatencyPanel").then(m => m.SystemLatencyPanel), { loading })
