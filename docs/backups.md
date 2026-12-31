@@ -47,4 +47,7 @@ Then point `AUTH_DB_URL` on Render at the new database.
 - The secrets on Render and Vercel. Without the key that encrypts users' own model keys, those rows
   restore but cannot be read, and people have to add their keys again.
 - Redis, which holds only quotas and cached answers.
-- Pinecone, which is rebuilt from `data/`.
+- Pinecone, which is rebuilt from the committed bundle. Create an empty `aura` index with 768 dimensions
+  and the cosine metric, then run `python scripts/incremental_bundle.py --rebuild` with
+  `PINECONE_API_KEY` and `PINECONE_INDEX_HOST` set. The whole bundle needs about 4 million embedding
+  tokens. If the month's limit is reached, run the same command again the next month: it goes on where it stopped.
