@@ -1750,7 +1750,8 @@ class TestCalendarPhase3PreferencesOptimizer:
         goal_store.update_goal(
             g.goal_id,
             "STU2024",
-            {"target_minutes": 60, "deadline_at": "2026-09-28T23:59:00+05:30"},
+            # The dates are fixed, so only an expiry of its own keeps the goal alive today.
+            {"target_minutes": 60, "deadline_at": "2026-09-28T23:59:00+05:30", "expires_at": _future_iso()},
         )
         rep_rec = goal_engine.replan_goal(g.goal_id, _student(), context=ctx, now_ist=_cale_phas_pref_opti_FIXED_NOW, bypass_cooldown=True)
         assert rep_rec.replanned is True

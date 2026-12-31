@@ -294,7 +294,10 @@ def _classify_goal_event_refs(
         live_ev = events_by_id.get(ev_id) if ev_id else None
         is_cancelled = live_ev is not None and str(live_ev.get("status") or "").lower() == "cancelled"
 
-        if is_cancelled or (context.calendar_complete and ev_id and live_ev is None):
+        # The calendar is usually read from now on, so a finished session is not in it. A session
+        # counts as deleted only when the part of the calendar that was read includes its time.
+        was_read = st is None or en is None or (en > range_start and st < range_end)
+        if is_cancelled or (context.calendar_complete and ev_id and live_ev is None and was_read):
             missing_refs.append({**ref, "reason": "deleted_or_cancelled"})
             continue
 
@@ -364,12 +367,16 @@ def evaluate_goal_progress(
         (exp_dt is not None and exp_dt <= now_local)
         or (dl_dt is not None and dl_dt <= now_local and goal.completed_minutes < goal.target_minutes)
     ):
-        goal = goal_store.transition_goal_status(
-            goal.goal_id,
-            erp_id,
-            GoalStatus.EXPIRED,
-            reason="Goal deadline or expiration time passed.",
-        )
+        # Sessions that ended since the last look may have completed the goal.
+        goal = goal_store.credit_finished_sessions(goal.goal_id, erp_id, now=now_utc)
+        if goal.status not in (GoalStatus.EXPIRED, GoalStatus.COMPLETED):
+            goal = goal_store.transition_goal_status(
+                goal.goal_id,
+                erp_id,
+                GoalStatus.EXPIRED,
+                reason="Goal deadline or expiration time passed.",
+            )
+    if goal.status == GoalStatus.EXPIRED:
         summary = goal.to_progress_summary()
         return goal, summary, {
             "feasible": False,
