@@ -327,6 +327,8 @@ class Retriever:
             try:
                 dense_results = dense()
             except TimeoutError:
+                from pipeline.query_diagnostics import record_degraded
+                record_degraded("retrieval.dense_deadline")
                 dense_results = []
         return fuse(dense_results, bm25_results)
 
