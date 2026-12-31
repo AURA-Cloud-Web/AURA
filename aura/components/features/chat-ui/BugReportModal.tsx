@@ -78,8 +78,8 @@ function BugReportDialog({ onClose }: { onClose: () => void }) {
     const file = e.target.files?.[0] ?? null
     if (!file) return
 
-    if (file.size > 5 * 1024 * 1024) {
-      show({ image: "Screenshot must be under 5 MB" })
+    if (file.size > 4 * 1024 * 1024) {
+      show({ image: "Screenshot must be under 4 MB" })
       e.target.value = ""
       return
     }
@@ -243,7 +243,7 @@ function BugReportDialog({ onClose }: { onClose: () => void }) {
                   <ImagePlus className="size-5" />
                   <span className="text-xs font-medium">Click to attach a screenshot</span>
                   <span className="text-2xs text-quiet">
-                    PNG, JPG, WEBP, GIF — max 5 MB
+                    PNG, JPG, WEBP, GIF — max 4 MB
                   </span>
                 </button>
               )}

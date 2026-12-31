@@ -708,4 +708,4 @@ def load_keys(erp_id: str | None) -> UserLLMKeys | None:
         load_failed=load_failed,
         spent_keys=spent_keys,
     )
-    return keys if keys or load_failed else None
+    return keys if keys or load_failed or spent_keys else None

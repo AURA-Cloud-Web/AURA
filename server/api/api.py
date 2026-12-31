@@ -50,7 +50,7 @@ from api.routes.calendar_failure_routes import router as calendar_failure_router
 from api.routes.error_routes import router as error_router
 from api.routes.bug_report_routes import router as bug_report_router
 
-from api.deps import warm_aura
+from api.deps import speech_slot, warm_aura
 from pipeline import feature_switches
 from api.middleware.public_api import cors_origins, create_public_api, is_production
 
@@ -189,7 +189,6 @@ async def _stop_timetable_scheduler():
     stop_background_services()
 
 # ── Whisper concurrency lock ──────────────────────────────────────────────
-speech_queue_lock = asyncio.Semaphore(1)
 # Cap concurrent RAG/LLM asks (same policy as api.deps.chat_queue_lock).
 _chat_limit = max(1, int(os.getenv("CHAT_CONCURRENCY", "4")))
 chat_queue_lock = asyncio.Semaphore(_chat_limit)
@@ -260,7 +259,7 @@ async def speech(
                     raise HTTPException(status_code=413, detail="Audio file too large")
                 tmp.write(chunk)
 
-        async with speech_queue_lock:
+        async with speech_slot(identity):
             # Defer Whisper import/load until first /speech call so /health can boot.
             from pipeline.speech import transcribe_audio
 

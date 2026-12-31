@@ -8,7 +8,7 @@ from fastapi.concurrency import run_in_threadpool
 
 from api.upload_checks import is_audio
 from api.auth import Identity, require_identity
-from api.deps import speech_queue_lock
+from api.deps import speech_slot
 from api.schemas import ALLOWED_AUDIO, MAX_AUDIO_BYTES
 from pipeline.feature_switches import require
 from pipeline.speech import UNIVERSITY_PROMPT
@@ -48,7 +48,7 @@ async def speech(
                     raise HTTPException(status_code=413, detail="Audio file too large")
                 tmp.write(chunk)
 
-        async with speech_queue_lock:
+        async with speech_slot(identity):
             question = await run_in_threadpool(
                 transcribe_audio, temp_path, initial_prompt=UNIVERSITY_PROMPT
             )
