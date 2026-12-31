@@ -141,6 +141,18 @@ class AuthorizationScope:
     allow_campus_pulse_write: bool = True
     target_user_id: Optional[str] = None
     verified_by_server: bool = True
+    # Only the internal graph adapter supplies evidence after per-document
+    # authorization. External adapters must provide explicit folder grants.
+    prefiltered_corpus: bool = False
+
+    def accepts_evidence(self, evidence) -> bool:
+        if not evidence.authorized_at_runtime:
+            return False
+        if evidence.source_type != "kb_document" and not evidence.provenance.folder:
+            return True
+        return self.prefiltered_corpus or bool(
+            evidence.provenance.folder and evidence.provenance.folder in self.authorized_folders
+        )
 
 
 @dataclass

@@ -110,7 +110,7 @@ def _execution_input(state, operations):
         allow_personal_data=bool(scope.owner),
         allow_calendar_write=bool(scope.owner),
         allow_campus_pulse_write=bool(scope.owner and scope.pulse_enabled),
-        verified_by_server=True,
+        verified_by_server=True, prefiltered_corpus=True,
     )
     ids = frozenset(op.operation_id for op in operations)
     approval = TrustedPlanApproval(
@@ -219,6 +219,31 @@ def verify_graph_dispatch(
         for op in operations
     ):
         return False
+    # Compare the whole operation against the current server handoff. A matching
+    # operation ID alone does not bind arguments, intent or a confirmation.
+    current = eligible(state, tuple(op.route for op in operations))
+    if len({op.operation_id for op in operations}) != len(operations) or any(op not in current for op in operations):
+        return False
+    for op in operations:
+        if op.operation_type is OperationType.PROPOSAL and (
+            op.status is not Status.CONFIRMATION or not op.requires_confirmation or not handoff.scope.owner
+        ):
+            return False
+        if op.route == "pulse_contribute" and not handoff.scope.pulse_enabled:
+            return False
+        if op.operation_type is OperationType.TASK_DECISION:
+            from datetime import datetime, timezone
+            from pipeline.timetable.task_store import _parse_dt
+            binding = op.confirmation
+            expiry = _parse_dt(binding.expires_at) if binding else None
+            if not expiry or expiry <= datetime.now(timezone.utc):
+                return False
+    # Proposals can only start a confirmation flow. Their domain service
+    # owns the actual mutation and revalidates the persisted revision.
+    if gate is None and not gate_scope and not state.get("dispatch_gate_scope") and not any(
+        op.operation_type is OperationType.TASK_DECISION for op in operations
+    ):
+        return True
     # The graph's handoff checks have already resolved any ready dependencies.
     # The delegated executor rechecks ownership, revisions, and its idempotency store.
     request = _execution_input(state, operations)
