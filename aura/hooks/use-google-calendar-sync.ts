@@ -139,7 +139,7 @@ export function useGoogleCalendarSync({
     try {
       const res = await fetch("/api/calendar/status", { cache: "no-store" })
       if (!res.ok) {
-        if (!operationRef.current) setStatus("not_connected")
+        if (!operationRef.current) setStatus("unavailable")
         return
       }
       const data = await res.json()
@@ -168,7 +168,7 @@ export function useGoogleCalendarSync({
           : Boolean(data.linked)
       setStatus(canUse ? "connected" : "not_connected")
     } catch {
-      if (!operationRef.current) setStatus("not_connected")
+      if (!operationRef.current) setStatus("unavailable")
     }
   }, [enabled, requireTimetableSyncScope])
 

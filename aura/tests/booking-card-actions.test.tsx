@@ -37,3 +37,9 @@ describe("booking card", () => {
     expect(onAction).toHaveBeenCalledWith("b1", "decline")
   })
 })
+
+it("distinguishes unavailable booking history from empty history", async () => {
+  render(<BookingCardItem booking={booking({})} busy={false} onAction={vi.fn()} onLoadAudit={async () => { throw new Error("offline") }} />)
+  fireEvent.click(screen.getByRole("button", { name: "History" }))
+  expect((await screen.findByRole("alert")).textContent).toContain("Could not load history")
+})

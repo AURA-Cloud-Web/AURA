@@ -31,7 +31,7 @@ export interface CreateGoalInput {
   target_minutes: number
   target_sessions?: number
   preferred_session_minutes?: number
-  deadline_at?: string
+  deadline_at?: string | null
   priority?: number
   automation_level?: AutomationLevel
 }

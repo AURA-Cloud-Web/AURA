@@ -12,6 +12,10 @@ interface TimetableSyncCardProps {
 export function TimetableSyncCard({ eventCount, active = true }: TimetableSyncCardProps) {
   const status = useCalendarSyncStatus(active)
 
+  if (!active) {
+    return <p className="mt-3 text-sm">Earlier sync request{eventCount ? ` for ${eventCount} events` : ""}. Check Google Calendar for the result.</p>
+  }
+
   if (status.state === "completed") {
     return (
       <div className="mt-3 rounded-2xl border border-border bg-card p-4 animate-in fade-in slide-in-from-bottom-1 duration-300">
@@ -20,11 +24,7 @@ export function TimetableSyncCard({ eventCount, active = true }: TimetableSyncCa
           <div>
             <p className="text-sm font-semibold text-foreground">Timetable synced</p>
             <p className="mt-0.5 text-sm text-aura-slate">
-              {active
-                ? `${status.created} added, ${status.updated} updated, ${status.removed} removed.`
-                : eventCount
-                  ? `${eventCount} recurring class events were queued for Google Calendar.`
-                  : "Your recurring class events were synced to Google Calendar."}
+              {status.created} added, {status.updated} updated, {status.removed} removed.
             </p>
             {active && status.hasWarnings ? (
               <p className="mt-1 text-xs font-medium text-amber-700">

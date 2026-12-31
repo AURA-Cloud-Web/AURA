@@ -102,19 +102,30 @@ export function BookingProposalForm({
     }
   }
 
+  const slotRequest = useRef(0)
+  const invalidateSlots = () => {
+    slotRequest.current++
+    setLoadingSlots(false)
+    setAvailability(null)
+    setSelectedSlot(null)
+  }
+
   const handleLoadSlots = async (faculty = selectedFaculty) => {
     if (!faculty || !show({ date: !date ? "Pick a date." : undefined })) return
+    invalidateSlots()
+    const request = slotRequest.current
     setLoadingSlots(true)
     setFormError(null)
     setSelectedSlot(null)
     try {
       const res = await onFetchAvailability(faculty.erp_id, { date, duration_minutes: duration })
-      setAvailability(res)
+      if (request === slotRequest.current) setAvailability(res)
     } catch (err) {
+      if (request !== slotRequest.current) return
       setFormError(err instanceof Error ? err.message : "Could not load the free times. Try again.")
       setAvailability(null)
     } finally {
-      setLoadingSlots(false)
+      if (request === slotRequest.current) setLoadingSlots(false)
     }
   }
 
@@ -197,7 +208,7 @@ export function BookingProposalForm({
                     type="button"
                     onClick={() => {
                       setSelectedFaculty(fac)
-                      setAvailability(null)
+                      invalidateSlots()
                       clear("faculty")
                       goTo(1)
                       void handleLoadSlots(fac)
@@ -222,13 +233,13 @@ export function BookingProposalForm({
             <div>
               <label>
                 <span className={labelClass}>Date</span>
-                <input {...field("date")} type="date" value={date} onChange={(e) => setDate(e.target.value)} className={inputClass} />
+                <input {...field("date")} type="date" value={date} onChange={(e) => { invalidateSlots(); setDate(e.target.value) }} className={inputClass} />
               </label>
               <FieldError {...fieldError("date")} />
             </div>
             <label>
               <span className={labelClass}>How long</span>
-              <select value={duration} onChange={(e) => setDuration(Number(e.target.value))} className={inputClass}>
+              <select value={duration} onChange={(e) => { invalidateSlots(); setDuration(Number(e.target.value)) }} className={inputClass}>
                 {[15, 20, 30, 45, 60].map((minutes) => <option key={minutes} value={minutes}>{minutes} minutes</option>)}
               </select>
             </label>
