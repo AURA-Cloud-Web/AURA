@@ -72,26 +72,31 @@ export function SystemLatencyPanel() {
   const [latencyHours, setLatencyHours] = useState(24)
 
   useEffect(() => {
+    const controller = new AbortController()
+    const { signal } = controller
+    setLatencyStats(null)
     async function fetchLatency() {
       setLatencyLoading(true)
       setLatencyError(null)
       try {
-        const res = await fetch(`/api/admin/latency?hours=${latencyHours}`)
+        const res = await fetch(`/api/admin/latency?hours=${latencyHours}`, { signal })
         if (!res.ok) {
           const errData = await res.json()
           throw new Error(errData.error || "Failed to fetch latency stats")
         }
         const data = await res.json()
-        setLatencyStats(data)
+        if (!signal.aborted) setLatencyStats(data)
       } catch (err) {
+        if (signal.aborted) return
         const msg = getErrorMessage(err, "Failed to load latency data.")
         setLatencyError(msg)
         toastError(msg)
       } finally {
-        setLatencyLoading(false)
+        if (!signal.aborted) setLatencyLoading(false)
       }
     }
     fetchLatency()
+    return () => controller.abort()
   }, [latencyHours])
 
   return (

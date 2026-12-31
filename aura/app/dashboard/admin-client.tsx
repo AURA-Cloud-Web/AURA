@@ -80,7 +80,8 @@ export default function AdminBindingsClient({ secondary = false, access }: Admin
     setLoading(true)
     setError(null)
     setSuccess(null)
-    setErpId(searchQuery.trim())
+    setErpId("")
+    setBindings([])
 
     try {
       const res = await fetch(`/api/admin/users/${encodeURIComponent(searchQuery.trim())}/bindings`)
@@ -88,6 +89,7 @@ export default function AdminBindingsClient({ secondary = false, access }: Admin
       if (!res.ok) {
         throw new Error(data.error || "Failed to fetch bindings")
       }
+      setErpId(searchQuery.trim())
       setBindings(data.bindings || [])
     } catch (err) {
       const msg = getErrorMessage(err, "That did not work. Try again.")

@@ -93,7 +93,9 @@ function LoginCard() {
   const errorParam = searchParams.get("error")
 
   let errorMsg: string | null = null
-  if (errorParam === "NotRegistered") {
+  if (errorParam === "IdentityConflict") {
+    errorMsg = "Your university ID is already linked to another email. Contact an administrator to verify your account."
+  } else if (errorParam === "NotRegistered") {
     errorMsg = "Your DAU account is not registered in AURA. Contact the administrator."
   } else if (errorParam === "ProgrammeUnmapped") {
     errorMsg =

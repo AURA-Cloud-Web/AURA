@@ -346,7 +346,10 @@ def _resolve_identity(email: str, allow_provision: bool = True, refresh: bool = 
                  faculty_initials),
             )
         except Exception as db_err:
-            logger.warning("Failed to cache dynamic user in DB: %s", db_err)
+            if getattr(db_err, "pgcode", None) == "23505":
+                logger.warning("Registration conflict on an existing identity")
+                raise HTTPException(status_code=409, detail="Student identifier already registered. Contact an administrator.") from db_err
+            logger.warning("Failed to register identity (%s)", type(db_err).__name__)
             raise HTTPException(status_code=503, detail="Identity registration is temporarily unavailable.") from db_err
 
         # Re-read the authoritative row, including an account created or

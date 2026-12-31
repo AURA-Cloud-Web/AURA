@@ -469,6 +469,7 @@ export const authOptions: NextAuthOptions = {
             signal: AbortSignal.timeout(IDENTITY_SIGNIN_TIMEOUT_MS),
           })
 
+          if (res.status === 409) return "/login?error=IdentityConflict"
           if (res.status === 404) {
             return "/login?error=NotRegistered"
           }

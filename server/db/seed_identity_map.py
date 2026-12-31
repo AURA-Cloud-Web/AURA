@@ -14,8 +14,8 @@ CSV format (header row required):
   timetable cohort. Leave them blank for faculty/admin rows.
 
 Example:
-  202301234, parth.a@daiict.ac.in, student, ICT, Parth Agrawal, 3, 5, A
-  FAC001, prof.sharma@daiict.ac.in, faculty, ICT, Dr. Sharma, , ,
+  202301234, parth.a@dau.ac.in, student, ICT, Parth Agrawal, 3, 5, A
+  FAC001, prof.sharma@dau.ac.in, faculty, ICT, Dr. Sharma, , ,
 
 Run at the start of each semester to pick up new students/faculty and
 deactivate departed ones. The --deactivate-missing flag marks users
@@ -42,7 +42,7 @@ from api.academic_scope_persist import (
 )
 
 VALID_ROLES    = {"student", "faculty", "admin"}
-ALLOWED_DOMAINS = {"dau.ac.in", "daiict.ac.in"}
+ALLOWED_DOMAINS = {"dau.ac.in"}
 
 from typing import Optional
 

@@ -4,6 +4,7 @@
 
 import os
 import sys
+import time
 import argparse
 import psycopg2
 from psycopg2 import sql
@@ -16,7 +17,20 @@ MIGRATION_LOCK = 791342106
 
 
 def _conn(db_url: str):
-    return psycopg2.connect(db_url)
+    if __package__:
+        from .connection import connection_options
+    else:  # invoked as python db/migrate.py in the server container
+        from connection import connection_options
+
+    # Retry only connection setup. A failed SQL migration must stop deployment.
+    for delay in (1, 2, 4, None):
+        try:
+            return psycopg2.connect(db_url, **connection_options(db_url))
+        except psycopg2.OperationalError:
+            if delay is None:
+                raise
+            print(f"Database unavailable. Retrying in {delay}s.", file=sys.stderr)
+            time.sleep(delay)
 
 
 def _ensure_tracking_table(cur) -> None:

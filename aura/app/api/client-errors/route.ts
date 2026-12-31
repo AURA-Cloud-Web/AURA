@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server"
 import { z } from "zod"
 
+import { guestSource } from "@/lib/auth/guest-identity"
 import { sendErrorReport } from "@/lib/api/error-reports"
 
 const MAX_BYTES = 8 * 1024
@@ -15,6 +16,7 @@ const schema = z.object({
 
 let minute = 0
 let count = 0
+const clients = new Map<string, number>()
 
 /**
  * Errors from the browser. Open to guests and people signing in, whose pages can fail
@@ -25,8 +27,16 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 })
   }
   const now = Math.floor(Date.now() / 60_000)
-  if (now !== minute) [minute, count] = [now, 0]
-  if (++count > MAX_A_MINUTE) return NextResponse.json({ error: "Too many reports" }, { status: 429 })
+  if (now !== minute) {
+    minute = now
+    count = 0
+    clients.clear()
+  }
+  const client = guestSource(req.headers) ?? "unknown"
+  const used = clients.get(client) ?? 0
+  if (used >= 10 || count >= MAX_A_MINUTE) return NextResponse.json({ error: "Too many reports" }, { status: 429 })
+  clients.set(client, used + 1)
+  count++
 
   const text = await req.text()
   if (text.length > MAX_BYTES) return NextResponse.json({ error: "Too large" }, { status: 413 })

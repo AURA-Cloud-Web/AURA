@@ -57,6 +57,29 @@ def _timeout_kwargs() -> dict:
     }
 
 
+def connection_options(url: str) -> dict:
+    """Transport settings shared by pooled connections and the migration runner."""
+    kwargs = _timeout_kwargs()
+    parsed = urlparse(url)
+    host = (parsed.hostname or "").lower()
+    if not host and "host=" in url.lower():
+        for part in url.split():
+            if part.lower().startswith("host="):
+                host = part.split("=", 1)[1].strip("'\"").lower()
+                break
+    explicit_sslmode = os.environ.get("AUTH_DB_SSLMODE", "").strip().lower()
+    if "sslmode=" not in url.lower():
+        if explicit_sslmode:
+            kwargs["sslmode"] = explicit_sslmode
+        elif (
+            host not in ("", "localhost", "127.0.0.1", "::1")
+            and "." in host
+            and not host.endswith((".local", ".internal"))
+        ):
+            kwargs["sslmode"] = "require"
+    return kwargs
+
+
 class _BoundedConnection(psycopg2.extensions.connection):
     """A connection whose statements the server cancels after AUTH_DB_STATEMENT_TIMEOUT_S.
 
@@ -187,25 +210,8 @@ def _init_pool() -> psycopg2.pool.ThreadedConnectionPool:
     kwargs = {
         "cursor_factory": psycopg2.extras.RealDictCursor,
         "connection_factory": _BoundedConnection,
-        **_timeout_kwargs(),
+        **connection_options(url),
     }
-    parsed = urlparse(url)
-    host = (parsed.hostname or "").lower()
-    if not host and "host=" in url.lower():
-        for part in url.split():
-            if part.lower().startswith("host="):
-                host = part.split("=", 1)[1].strip("'\"").lower()
-                break
-    explicit_sslmode = os.environ.get("AUTH_DB_SSLMODE", "").strip().lower()
-    if "sslmode=" not in url.lower():
-        if explicit_sslmode:
-            kwargs["sslmode"] = explicit_sslmode
-        elif (
-            host not in ("", "localhost", "127.0.0.1", "::1")
-            and "." in host
-            and not host.endswith((".local", ".internal"))
-        ):
-            kwargs["sslmode"] = "require"
     return psycopg2.pool.ThreadedConnectionPool(
         minconn=AUTH_DB_POOL_MIN, maxconn=AUTH_DB_POOL_MAX, dsn=url, **kwargs,
     )
