@@ -168,7 +168,7 @@ def test_question_embeddings_do_not_wait_for_the_sdk_defaults(monkeypatch):
     monkeypatch.setattr(pinecone_client, "_inference_client", None)
     monkeypatch.setattr(pinecone_client, "_client", lambda **options: built.append(options) or object())
     pinecone_client._embedding_client("query")
-    assert built[0]["timeout"] == 10 and built[0]["retry_config"].max_retries == 1
+    assert built[0]["timeout"] == 4 and built[0]["retry_config"].max_retries == 1
 
 
 # ── Google Calendar ─────────────────────────────────────────────────────────

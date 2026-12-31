@@ -54,9 +54,9 @@ graph TB
 |---|---|---|
 | Rate limit | 240 requests a minute per client address in production; a burst gets `429` with a retry time | [public_api.py](../server/api/middleware/public_api.py) |
 | Identity | The internal JWT is verified, and admin rights are checked against live, unrevoked role bindings, never trusted from a claim alone | [auth.py](../server/api/auth.py) |
-| Quota | One daily counter per person: 3 questions without their own key, 20 with one. The person's allowance and the platform's 180-a-day cap are reserved together, and refunded if the request fails | [rate_limiter.py](../server/rag/pipeline/rate_limiter.py) |
+| Quota | One daily counter per person: 3 questions without their own key, 20 with one. The person's allowance and the platform's 180-a-day cap are reserved together. A question without an answer is given back to the person, up to their daily limit. The shared cap keeps every question that reached a provider. Campus Pulse posts have their own limit of 20 a day | [rate_limiter.py](../server/rag/pipeline/rate_limiter.py) |
 | Repeat | A create request sent again with the same `Idempotency-Key` gets the first answer instead of a second record, for a day | [idempotency.py](../server/api/middleware/idempotency.py) |
-| Budget | Each request gets a time and model-call budget. If the browser disconnects, every later stage stops and the quota is refunded | [model_call_budget.py](../server/rag/pipeline/model_call_budget.py) |
+| Budget | Each request gets a time and model-call budget. If the browser disconnects, every later stage stops and the question is given back in the same way | [model_call_budget.py](../server/rag/pipeline/model_call_budget.py) |
 
 ## The chat graph
 
@@ -271,5 +271,5 @@ a while instead of being tried by every request.
   last hour. A route whose p95 passes its budget (3 s, or 30 s for chat) logs a warning.
 - Set `OTEL_EXPORTER_OTLP_ENDPOINT` to send each request and its chat stages to an OpenTelemetry
   collector. Without it nothing is exported.
-- `GET /health` serves Render's health check. OpenAPI, Swagger and ReDoc are switched off in
+- `GET /health/ready` serves Render's health check. `GET /health` only says that the process runs. OpenAPI, Swagger and ReDoc are switched off in
   production.

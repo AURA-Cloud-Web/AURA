@@ -39,6 +39,7 @@ _COURSE_HELP = ("Which course was this for? Include the course code, rating and 
 
 
 _RATING = re.compile(r"\b[1-5]\s*/\s*5\b")
+NO_NAMES = "Please leave out the names of other people."
 _DETAILS = "What rating and short comment would you give it? For example, “4/5, good value for money.”"
 
 
@@ -221,6 +222,8 @@ def contribute(state, model):
         except Exception:
             return private(state, "I couldn’t process the feedback. Nothing was published. Please try again later.")
         data = moderator.validate(raw, category, query)
+        if entities.names_someone_else(data["body"], entity):
+            return private(state, NO_NAMES)
         if category in {"course", "food", "professor"}:
             ratings = _RATING.findall(query)
             if len(ratings) == 1:

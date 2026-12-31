@@ -1,7 +1,7 @@
 # AURA backend for a 512 MB host (Render free instance) — no in-process models.
 #
 # Differences from server/Dockerfile:
-#   - requirements-lite.txt: no torch / transformers / whisper, so the service
+#   - requirements-lite.lock.txt: no torch / transformers / whisper, so the service
 #     must run with EMBEDDING_PROVIDER=pinecone, a hosted reranker and
 #     SPEECH_PROVIDER=groq (defaults below);
 #   - a single uvicorn process: every worker would hold its own copy of the
@@ -20,8 +20,8 @@ FROM python:3.11-slim
 
 WORKDIR /app/server
 
-COPY server/requirements-lite.txt ./requirements-lite.txt
-RUN pip install --no-cache-dir -r requirements-lite.txt
+COPY server/requirements-lite.lock.txt ./requirements-lite.lock.txt
+RUN pip install --no-cache-dir --require-hashes -r requirements-lite.lock.txt
 
 COPY server/ /app/server/
 COPY data/ /app/data/
@@ -49,7 +49,7 @@ ENV PYTHONUNBUFFERED=1 \
     AURA_RAG_BORDERLINE_EVIDENCE=true \
     AURA_RAG_RESCUE_RANKED_EVIDENCE=true \
     AURA_RAG_PROGRAMME_NAMES=true \
-    AURA_UNIFIED_PLANNER=false \
+    AURA_UNIFIED_PLANNER=true \
     AURA_SHARE_RETRIEVAL_METADATA=true \
     AURA_COMPACT_BM25=true
 

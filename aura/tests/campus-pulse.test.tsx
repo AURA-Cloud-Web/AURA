@@ -12,6 +12,7 @@ const proxied = vi.hoisted(() => vi.fn())
 vi.mock("@/lib/api/calendar-proxy", async (original) => ({ ...(await original<object>()), proxyCalendarRequest: proxied }))
 
 import { DELETE, GET, POST } from "@/app/api/pulse/[[...path]]/route"
+import { PulseReportsPanel } from "@/components/features/dashboard/PulseReportsPanel"
 import { CampusPulse } from "@/components/features/pulse/CampusPulse"
 import { PulseWriter } from "@/components/features/pulse/PulseWriter"
 import { jsonResponse, mockSessionValue, stubDomEnvironment } from "./helpers/test-utils"
@@ -67,6 +68,31 @@ describe("campus pulse page", () => {
     expect(screen.getByRole("list", { name: "Highest rated" })).toHaveTextContent("Masala dosaNight canteen")
     fireEvent.click(screen.getByText("Courses"))
     expect(screen.getByText("No course reviews yet")).toBeInTheDocument()
+  })
+
+  it("reports an entry with a reason", async () => {
+    backend({
+      "POST /api/pulse/reports": () => jsonResponse({ message: "Thanks." }),
+      "GET /api/pulse": () => jsonResponse(board),
+    })
+    render(<CampusPulse />)
+    fireEvent.click(await screen.findByRole("button", { name: "Report" }))
+    fireEvent.click(screen.getByRole("button", { name: "It is rude or hateful" }))
+    expect(await screen.findByText("Thanks. An admin will look at it.")).toBeInTheDocument()
+    expect(calls.find((call) => call.method === "POST")?.body).toEqual({ kind: "issue", id: 7, reason: "rude" })
+  })
+
+  it("lets an admin hide what students reported", async () => {
+    const entry = { kind: "review", id: 4, subject: "Test Course", body: "Not nice at all.", hidden: false, checked: false, reports: 1, reasons: ["rude"] }
+    backend({
+      "POST /api/admin/pulse/review/4/hide": () => jsonResponse({ entries: [{ ...entry, hidden: true, checked: true }] }),
+      "GET /api/admin/pulse": () => jsonResponse({ entries: [entry] }),
+    })
+    render(<PulseReportsPanel />)
+    expect(await screen.findByText("1 report: rude or hateful")).toBeInTheDocument()
+    fireEvent.click(screen.getByRole("button", { name: "Hide" }))
+    expect(await screen.findByText("Hidden")).toBeInTheDocument()
+    expect(screen.queryByRole("button", { name: "Keep hidden" })).not.toBeInTheDocument()
   })
 
   it("adds one voice to a hostel problem", async () => {

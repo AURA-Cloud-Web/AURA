@@ -236,8 +236,8 @@ def test_faculty_with_admin_staff_binding_can_access_bug_report_admin(monkeypatc
     equivalent /admin/* endpoints in admin_routes.py already handled them
     correctly."""
     monkeypatch.setattr(
-        bug_report_routes, "resolve_effective_role",
-        lambda identity: "admin_staff" if identity.erp_id == "FAC_ELEVATED" else identity.role,
+        bug_report_routes, "resolve_admin_role",
+        lambda identity: "admin_staff" if identity.erp_id == "FAC_ELEVATED" else None,
     )
     res = client.get(
         "/bug-report/admin/list",
@@ -247,12 +247,12 @@ def test_faculty_with_admin_staff_binding_can_access_bug_report_admin(monkeypatc
 
 
 def test_plain_faculty_without_a_binding_is_still_blocked(monkeypatch):
-    """Regression guard for the fix above: switching to resolve_effective_role
+    """Regression guard for the fix above: checking the role bindings
     must not accidentally widen access for faculty who have no elevated
     binding at all."""
     monkeypatch.setattr(
-        bug_report_routes, "resolve_effective_role",
-        lambda identity: "faculty_general",
+        bug_report_routes, "resolve_admin_role",
+        lambda identity: None,
     )
     res = client.get("/bug-report/admin/list", headers=auth_headers(role="faculty"))
     assert res.status_code == 403

@@ -22,6 +22,17 @@ def matches(category, terms):
     has_code = category == "course" and any(re.fullmatch(r"[a-z]{2,4}\d{3,4}[a-z]?", a) for a in aliases)
     return exact if has_code else rows
 
+
+def names_someone_else(text, entity):
+    """Whether a text has the full name of a teacher or student other than the one it is about."""
+    words = normalize(text).split()
+    pairs = {" ".join(words[i:i + n]) for n in (2, 3, 4) for i in range(len(words) - n + 1)}
+    pairs = sorted(pairs - {normalize(entity["title"]), *entity["aliases"]})
+    return bool(pairs and query("""SELECT 1 FROM campus_entities WHERE category='professor' AND entity_id<>%s AND aliases && %s
+                                   UNION ALL SELECT 1 FROM user_identity_map WHERE lower(full_name) = ANY(%s) LIMIT 1""",
+                                (entity["entity_id"], pairs, pairs)))
+
+
 def food_choices():
     return [row["title"] for row in query(
         "SELECT title FROM campus_entities WHERE category='food' ORDER BY title")]

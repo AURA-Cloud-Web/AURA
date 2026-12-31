@@ -3,14 +3,20 @@
 from __future__ import annotations
 
 import datetime
+import logging
 import re
 from enum import Enum, IntEnum
 from typing import Any, Literal, Optional
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator, model_validator
+
+logger = logging.getLogger("aura.timetable.goal_schemas")
 
 DayOfWeek = Literal["mon", "tue", "wed", "thu", "fri", "sat", "sun"]
 MorningEveningBias = Literal["morning", "afternoon", "evening", "balanced"]
+
+# One goal covers at most about one semester with its exams.
+MAX_GOAL_DAYS = 200
 
 _HHMM_RE = re.compile(r"^([01]\d|2[0-3]):[0-5]\d$")
 _DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
@@ -50,6 +56,31 @@ def _validate_iso_datetime(value: Optional[str], field_name: str) -> Optional[st
     if dt.tzinfo is None:
         dt = dt.replace(tzinfo=datetime.timezone.utc)
     return dt.isoformat()
+
+
+def _validate_deadline(value: Optional[str], field_name: str) -> Optional[str]:
+    cleaned = _validate_iso_datetime(value, field_name)
+    if cleaned is not None:
+        latest = datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(days=MAX_GOAL_DAYS)
+        if datetime.datetime.fromisoformat(cleaned) > latest:
+            raise ValueError(f"The deadline can be at most {MAX_GOAL_DAYS} days away.")
+    return cleaned
+
+
+def accepted_by(model: type[BaseModel], base: dict[str, Any], values: dict[str, Any]) -> tuple[BaseModel, dict[str, Any]]:
+    """Validate `base` with `values` on top. Leave out each value that the model refuses."""
+    values = dict(values)
+    while True:
+        try:
+            return model.model_validate({**base, **values}), values
+        except ValidationError as exc:
+            refused = {error["loc"][0] for error in exc.errors() if error["loc"]} & values.keys()
+            # A rule about several values together names none of them.
+            refused = refused or set(values)
+            if not refused:
+                raise
+            logger.warning("Ignored calendar settings with unusable values: %s", ", ".join(sorted(map(str, refused))))
+            values = {name: value for name, value in values.items() if name not in refused}
 
 
 def _normalize_days(days: list[Any]) -> list[DayOfWeek]:
@@ -226,6 +257,55 @@ class AutomationPolicy(BaseModel):
     updated_at: Optional[str] = None
 
 
+class GoalConstraints(BaseModel):
+    """What a student may set for the sessions of one goal."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    session_minutes: Optional[int] = Field(default=None, ge=15, le=360)
+    preferred_session_minutes: Optional[int] = Field(default=None, ge=15, le=360)
+    step_minutes: Optional[int] = Field(default=None, ge=5, le=120)
+    buffer_minutes: Optional[int] = Field(default=None, ge=0, le=180)
+    work_start: Optional[str] = None
+    work_end: Optional[str] = None
+    avoid_weekends: Optional[bool] = None
+    preferred_days: Optional[list[DayOfWeek]] = Field(default=None, max_length=7)
+    preferred_windows: Optional[list[TimeWindow]] = Field(default=None, max_length=14)
+    blocked_windows: Optional[list[BlockedWindow]] = Field(default=None, max_length=28)
+    morning_evening_bias: Optional[MorningEveningBias] = None
+    min_break_minutes: Optional[int] = Field(default=None, ge=0, le=180)
+    max_daily_study_minutes: Optional[int] = Field(default=None, ge=15, le=720)
+    max_sessions_per_day: Optional[int] = Field(default=None, ge=1, le=12)
+    avoid_late_night: Optional[bool] = None
+    late_night_cutoff_hour: Optional[int] = Field(default=None, ge=0, le=23)
+    lecture_buffer_minutes: Optional[int] = Field(default=None, ge=0, le=120)
+
+    @field_validator("work_start", "work_end")
+    @classmethod
+    def _check_work_time(cls, v: Optional[str], info: Any) -> Optional[str]:
+        return None if v is None else _validate_hhmm(v, info.field_name)
+
+    @model_validator(mode="after")
+    def _check_work_hours(self) -> GoalConstraints:
+        if (self.work_start or "07:00") >= (self.work_end or "22:00"):
+            raise ValueError("work_start must be before work_end.")
+        return self
+
+
+def _validate_constraints(value: Any) -> Any:
+    if not isinstance(value, dict):
+        return value
+    return GoalConstraints.model_validate(value).model_dump(mode="json", exclude_none=True)
+
+
+def stored_constraints(value: Any) -> dict[str, Any]:
+    """Read the settings of a saved goal. A value that is no longer allowed is left out."""
+    if not isinstance(value, dict):
+        return {}
+    settings, _ = accepted_by(GoalConstraints, {}, value)
+    return settings.model_dump(mode="json", exclude_none=True)
+
+
 class CreateGoalRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -263,10 +343,15 @@ class CreateGoalRequest(BaseModel):
     def _check_start_date(cls, v: Optional[str]) -> Optional[str]:
         return _validate_iso_date(v, "start_date")
 
+    @field_validator("constraints", mode="before")
+    @classmethod
+    def _check_constraints(cls, v: Any) -> Any:
+        return _validate_constraints(v)
+
     @field_validator("deadline_at")
     @classmethod
     def _check_deadline_at(cls, v: Optional[str]) -> Optional[str]:
-        return _validate_iso_datetime(v, "deadline_at")
+        return _validate_deadline(v, "deadline_at")
 
     @field_validator("expires_at")
     @classmethod
@@ -322,8 +407,17 @@ class UpdateGoalRequest(BaseModel):
     def _check_start_date(cls, v: Optional[str]) -> Optional[str]:
         return _validate_iso_date(v, "start_date")
 
+    @field_validator("constraints", mode="before")
+    @classmethod
+    def _check_constraints(cls, v: Any) -> Any:
+        return _validate_constraints(v)
+
+    @field_validator("deadline_at")
+    @classmethod
+    def _check_deadline_at(cls, v: Optional[str]) -> Optional[str]:
+        return _validate_deadline(v, "deadline_at")
+
     @field_validator(
-        "deadline_at",
         "last_evaluated_at",
         "next_evaluation_at",
         "last_replan_at",

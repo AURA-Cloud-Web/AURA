@@ -49,9 +49,10 @@ services:
         value: "86bb45be4d284928"
       - key: AURA_UNICODE_CITATIONS
         value: "true"
-      # Enable only after retrieval quality and the approved baseline pass.
+      # One planner call reads the whole question. "false" is the older route, which needs more calls
+      # and answers fewer questions. It only counts while Campus Pulse is off.
       - key: AURA_UNIFIED_PLANNER
-        value: "false"
+        value: "true"
       - key: AURA_CANDIDATE_TOP_K
         value: "30"
       - key: AURA_MULTI_PER_QUESTION_TOP_K

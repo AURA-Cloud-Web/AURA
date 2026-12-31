@@ -81,6 +81,9 @@ jobs:
   publish:
     needs: prepare
     if: needs.prepare.outputs.bundle != ''
+    permissions:
+      actions: read
+      contents: read
     uses: ./.github/workflows/publish-incremental.yml
     with:
       bundle: ${{ needs.prepare.outputs.bundle }}

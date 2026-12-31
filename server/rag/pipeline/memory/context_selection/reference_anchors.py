@@ -36,7 +36,7 @@ def _mask_programme_spans(text: str) -> str:
     for start, end in spans:
         chars[start:end] = " " * (end - start)
     return "".join(chars)
-_LIST_ITEM = re.compile(r"(?:^|\n|:\s*)\s*(?:[-*•]|\d+[.)])\s+", re.MULTILINE)
+_LIST_ITEM = re.compile(r"(?:^|:)[^\S\n]*(?:[-*•]|\d+[.)])\s", re.MULTILINE)
 _ORDINAL_INDEX = {"first": 1, "second": 2, "third": 3, "fourth": 4}
 
 

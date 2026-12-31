@@ -36,7 +36,7 @@ from pathlib import Path
 _script_dir = Path(__file__).resolve().parent
 _server_dir = _script_dir.parent  # server/
 _rag_dir = _server_dir / "rag"
-sys.path.insert(0, str(_rag_dir))
+sys.path[:0] = [str(_server_dir), str(_rag_dir)]
 
 from pipeline.timetable.xlsx_parser import (
     TimetableRecord,
@@ -50,87 +50,47 @@ from pipeline.timetable.xlsx_parser import (
 logger = logging.getLogger("aura.import_timetable")
 
 
-def _import_to_db(records: list[TimetableRecord], semester_label: str, db_url: str, *, only_if_empty=False) -> int:
+def _import_to_db(
+    records: list[TimetableRecord], semester_label: str, db_url: str, *, only_if_empty=False, force=False,
+) -> int:
     """
-    Insert parsed timetable records into the timetable_master table.
+    Bring a term's rows in timetable_master up to date with the parsed records and
+    return how many changed. A populated lecture schedule is left alone in startup mode.
 
-    Workflow:
-    1. Replace the semester, or skip a populated lecture schedule in startup mode.
-    2. Batch-insert the new records.
-    3. Return the count of inserted rows.
+    Only the kinds of session in the file are touched, so labs from another file stay.
     """
+    import psycopg2
+    from psycopg2 import sql
+    from psycopg2.extras import RealDictCursor
+
+    from db.timetable_rows import replace_rows
+
+    rows = [{
+        "year": r.year, "sem": r.semester, "sec": r.section or "", "day_of_week": r.day_of_week,
+        "start_time": r.start_time, "end_time": r.end_time, "course_code": r.course_code,
+        "course_name": r.course_name, "session_type": r.session_type, "room": r.room,
+        "faculty_name": r.faculty_initials, "credits": r.credits, "course_type": r.course_type,
+        "batch_raw": r.batch_raw, "branch": r.branch, "program": r.program, "semester_label": semester_label,
+    } for r in records]
+    if not rows:
+        logger.warning("The file has no classes. Nothing was changed.")
+        return 0
+    conn = psycopg2.connect(db_url, cursor_factory=RealDictCursor)
     try:
-        import psycopg2
-        from psycopg2.extras import execute_batch
-    except ImportError:
-        logger.error("psycopg2 not installed. Run: pip install psycopg2-binary")
-        sys.exit(1)
-
-    conn = psycopg2.connect(db_url)
-    cur = conn.cursor()
-
-    try:
-        if only_if_empty:
-            # Serialize overlapping container starts. Never delete rows referenced
-            # by student overrides or elective selections during deployment.
-            cur.execute("LOCK TABLE timetable_master IN SHARE ROW EXCLUSIVE MODE")
-            cur.execute("SELECT 1 FROM timetable_master WHERE semester_label = %s AND session_type = 'lecture' LIMIT 1",
-                        (semester_label,))
-            if cur.fetchone():
-                return 0
-        else:
-            cur.execute("DELETE FROM timetable_master WHERE semester_label = %s", (semester_label,))
-            logger.info("Cleared %d rows for semester '%s'.", cur.rowcount, semester_label)
-
-        # Batch insert
-        insert_sql = """
-            INSERT INTO timetable_master (
-                year, sem, sec, day_of_week, start_time, end_time,
-                course_code, course_name, session_type, room, faculty_name,
-                credits, course_type, batch_raw, branch, program, semester_label
-            ) VALUES (
-                %(year)s, %(semester)s, %(section)s, %(day_of_week)s,
-                %(start_time)s, %(end_time)s,
-                %(course_code)s, %(course_name)s, %(session_type)s,
-                %(room)s, %(faculty_initials)s,
-                %(credits)s, %(course_type)s, %(batch_raw)s,
-                %(branch)s, %(program)s, %(semester_label)s
-            )
-        """
-        batch = []
-        for r in records:
-            params = {
-                "year": r.year,
-                "semester": r.semester,
-                "section": r.section or "",
-                "day_of_week": r.day_of_week,
-                "start_time": r.start_time,
-                "end_time": r.end_time,
-                "course_code": r.course_code,
-                "course_name": r.course_name,
-                "session_type": r.session_type,
-                "room": r.room,
-                "faculty_initials": r.faculty_initials,
-                "credits": r.credits,
-                "course_type": r.course_type,
-                "batch_raw": r.batch_raw,
-                "branch": r.branch,
-                "program": r.program,
-                "semester_label": semester_label,
-            }
-            batch.append(params)
-        execute_batch(cur, insert_sql, batch)
-        count = len(batch)
-
-        conn.commit()
-        logger.info("Inserted %d records for semester '%s'.", count, semester_label)
-        return count
-
-    except Exception:
-        conn.rollback()
-        raise
+        with conn, conn.cursor() as cur:
+            if only_if_empty:
+                # Serialize overlapping container starts.
+                cur.execute("LOCK TABLE timetable_master IN SHARE ROW EXCLUSIVE MODE")
+                cur.execute("SELECT 1 FROM timetable_master WHERE semester_label = %s AND session_type = 'lecture' LIMIT 1",
+                            (semester_label,))
+                if cur.fetchone():
+                    return 0
+            written, gone = replace_rows(
+                cur, sql.SQL("semester_label = %s AND session_type = ANY(%s) AND NOT workbook_managed"),
+                (semester_label, sorted({row["session_type"] for row in rows})), rows, force=force)
+            logger.info("Wrote %d rows and removed %d for semester '%s'.", written, gone, semester_label)
+            return written
     finally:
-        cur.close()
         conn.close()
 
 
@@ -154,6 +114,9 @@ def main():
     db_group = parser.add_argument_group("Database import")
     db_group.add_argument("--semester", metavar="LABEL", help="Semester label (e.g. 'Winter 2026'). Required for DB import.")
     db_group.add_argument("--db-url", default=os.environ.get("AUTH_DB_URL", ""), help="PostgreSQL connection URL. Defaults to AUTH_DB_URL env var.")
+
+    db_group.add_argument("--force", action="store_true",
+                          help="Also delete classes that students chose or changed, with those choices.")
 
     # Filter options
     filter_group = parser.add_argument_group("Filter (view without DB)")
@@ -224,7 +187,10 @@ def main():
         if not args.db_url:
             logger.error("No database URL. Set AUTH_DB_URL env var or use --db-url.")
             sys.exit(1)
-        count = _import_to_db(records, args.semester, args.db_url)
+        try:
+            count = _import_to_db(records, args.semester, args.db_url, force=args.force)
+        except ValueError as exc:
+            parser.exit(2, f"{exc}\n")
         logger.info("Database import complete: %d rows.", count)
     elif not (args.json_out or args.csv_out or args.summary or args.dry_run or args.student or args.faculty):
         # Default: dry run with summary

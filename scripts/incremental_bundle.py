@@ -2,6 +2,7 @@
 
 import argparse
 from collections import Counter
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -17,6 +18,9 @@ from pipeline.ingestion.embeddings.generate_embeddings import _embedding_text, g
 from pipeline.retrieval.artifacts import require_bundle
 from pipeline.retrieval.pinecone_client import PineconeIndexAdapter, _get
 
+# Passages that are embedded or read back at a time.
+STEP = 480
+
 
 def by_id(path):
     rows = json.loads(path.read_text(encoding="utf-8"))
@@ -26,15 +30,50 @@ def by_id(path):
     return result
 
 
-def delta(previous, current):
-    changed = [row for key, row in current.items() if previous.get(key) != row]
-    stale = sorted(previous.keys() - current.keys())
+def embedding_texts(changed, stale, relabelled=0, within_budget=True):
     texts = [_embedding_text(row) for row in changed]
     tokens = sum((len(text) + 3) // 4 for text in texts)
-    print(f"Upsert {len(changed)}, retire {len(stale)}, estimated embedding tokens {tokens}")
-    if tokens >= TOKEN_BUDGET:
+    print(f"Embed {len(changed)}, relabel {relabelled}, retire {len(stale)}, estimated embedding tokens {tokens}")
+    if within_budget and tokens >= TOKEN_BUDGET:
         raise ValueError("Incremental embedding estimate exceeds the ingestion budget")
-    return changed, stale, texts
+    return texts
+
+
+def _fingerprint(row):
+    return hashlib.sha256(json.dumps(row, sort_keys=True).encode()).digest()
+
+
+def earlier_rows(paths):
+    """Two maps over the passages of the earlier versions: the fingerprint of the row, and the
+    text its vector was made from. None where the versions disagree."""
+    known, texts = {}, {}
+    for path in paths:
+        for key, row in by_id(path).items():
+            for seen, value in ((known, _fingerprint(row)), (texts, _embedding_text(row))):
+                seen[key] = value if seen.get(key, value) == value else None
+    return known, texts
+
+
+def in_steps(rows):
+    return (rows[start:start + STEP] for start in range(0, len(rows), STEP))
+
+
+def relabel(index, adapter, rows):
+    """Give passages whose text is the same their new labels. Their vectors are read back, not made again."""
+    for step in in_steps(rows):
+        ids = [row["chunk_id"] for row in step]
+        stored = _get(index.fetch(ids=ids, namespace=""), "vectors")
+        adapter.upsert_chunks(ids, [_get(stored[key], "values") for key in ids], step)
+
+
+def embed(adapter, rows, texts):
+    """Each step is stored before the next one is embedded, so a stop loses one step at most."""
+    for step, step_texts in zip(in_steps(rows), in_steps(texts)):
+        vectors, model = generate_pinecone_embeddings(step_texts)
+        if (model != "pinecone/" + EMBEDDING_MODEL or vectors.shape != (len(step), EMBEDDING_DIMENSION)
+                or not np.isfinite(vectors).all() or not vectors.any(axis=1).all()):
+            raise ValueError("Unexpected embedding response")
+        adapter.upsert_chunks([row["chunk_id"] for row in step], vectors.tolist(), step)
 
 
 def prepare():
@@ -45,7 +84,7 @@ def prepare():
     previous = by_id(sync.METADATA_FILE)
     sync.main(prepare_only=True)
     current = by_id(sync.METADATA_FILE)
-    delta(previous, current)
+    embedding_texts([row for key, row in current.items() if previous.get(key) != row], previous.keys() - current.keys())
     coverage = Counter(row["relative_path"].removeprefix("data/") for row in current.values())
     if set(coverage) != {record[1] for record in records}:
         raise ValueError("Generated metadata does not cover the canonical sources")
@@ -69,12 +108,17 @@ def remote_ids(index):
             for item in _get(page, "vectors")}
 
 
-def publish(previous_path):
+def publish(previous_paths, rebuild=False):
+    """Bring Pinecone to the merged bundle from any of the earlier versions, also after a failed upload.
+
+    With rebuild, from an empty index, or from what an earlier run of the rebuild stored. That can
+    take more than a month's free tokens. When they run out, run it again the next month.
+    """
     require_bundle()
     current = by_id(sync.METADATA_FILE)
-    previous = by_id(previous_path)
-    changed, stale, texts = delta(previous, current)
-    if not changed and not stale:
+    known, known_texts = earlier_rows(previous_paths)
+    fingerprints = {key: _fingerprint(row) for key, row in current.items()}
+    if known == fingerprints and not rebuild:
         return
     from pinecone import Pinecone
 
@@ -87,19 +131,25 @@ def publish(previous_path):
             or _get(description, "metric") != "cosine"):
         raise ValueError("Expected the configured aura index with 768-dimensional cosine vectors")
     index = pc.index(host=host)
-    # Permit partial retries, but never delete unknown records or treat an
-    # unrelated index as an incrementally updatable copy of this bundle.
     existing = remote_ids(index)
-    retained = current.keys() - {row["chunk_id"] for row in changed}
-    if not existing or not retained <= existing or existing - previous.keys() - current.keys():
+    expected = {key for key in current if key in known}
+    # Any mixture of the earlier versions and this one is a stopped upload, and can be finished.
+    # Never delete unknown records or treat an unrelated index as a copy of this bundle.
+    unknown = existing - known.keys() - current.keys()
+    if unknown or not rebuild and (not existing or 2 * len(expected & existing) < len(expected)):
         raise ValueError("Remote IDs differ from the expected baseline. Reconcile before syncing.")
+    # A passage that only this bundle has can be there from an earlier attempt of the same bundle.
+    changed = [row for key, row in current.items()
+               if key not in existing or known.get(key, fingerprints[key]) != fingerprints[key]]
+    relabelled = [row for row in changed if row["chunk_id"] in existing
+                  and known_texts.get(row["chunk_id"]) == _embedding_text(row)]
+    same = {row["chunk_id"] for row in relabelled}
+    changed = [row for row in changed if row["chunk_id"] not in same]
+    stale = sorted(existing - current.keys())
+    texts = embedding_texts(changed, stale, len(relabelled), within_budget=not rebuild)
     adapter = PineconeIndexAdapter(index)
-    if changed:
-        vectors, model = generate_pinecone_embeddings(texts)
-        if (model != "pinecone/" + EMBEDDING_MODEL or vectors.shape != (len(changed), EMBEDDING_DIMENSION)
-                or not np.isfinite(vectors).all() or not vectors.any(axis=1).all()):
-            raise ValueError("Unexpected embedding response")
-        adapter.upsert_chunks([row["chunk_id"] for row in changed], vectors.tolist(), changed)
+    relabel(index, adapter, relabelled)
+    embed(adapter, changed, texts)
     if stale:
         adapter.delete_ids(stale)
     for _ in range(12):
@@ -112,11 +162,14 @@ def publish(previous_path):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--publish-from", type=Path, help="Previous metadata.json from the main push")
+    parser.add_argument("--publish-from", type=Path, nargs="+", metavar="METADATA",
+                        help="Earlier metadata.json files that Pinecone may hold, oldest first")
+    parser.add_argument("--rebuild", action="store_true",
+                        help="Fill an empty index with the committed bundle, or go on with a rebuild that stopped")
     args = parser.parse_args()
     os.environ.update(EMBEDDING_PROVIDER="pinecone", PINECONE_EMBED_MODEL=EMBEDDING_MODEL,
                       PINECONE_EMBED_DIMENSION=str(EMBEDDING_DIMENSION), AURA_HIERARCHICAL_CHUNK_IDS="true")
-    if args.publish_from:
-        publish(args.publish_from)
+    if args.publish_from or args.rebuild:
+        publish(args.publish_from or [], rebuild=args.rebuild)
     else:
         prepare()

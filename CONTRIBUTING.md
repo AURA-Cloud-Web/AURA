@@ -59,7 +59,8 @@ explains how a question flows through the code.
   environment flag, off by default, and are switched on in [render.yaml](render.yaml) or
   [server/Dockerfile.render](server/Dockerfile.render) once they have been measured.
 - **Memory.** Production has 512 MB and a single process. Don't add an in-process model or a
-  dependency that pulls in torch; `server/requirements-lite.txt` is what Render installs.
+  dependency that pulls in torch; `server/requirements-lite.txt` lists what Render needs,
+  and `server/requirements-lite.lock.txt` the exact versions that it installs. Its first lines say how to update it.
 - **Corpus changes.** Editing `data/` changes the corpus version. Rebuild the retrieval bundle,
   re-ingest the vectors so they match it, and update `AURA_CORPUS_VERSION` in `render.yaml`, so
   the response cache stops serving answers from the old corpus.

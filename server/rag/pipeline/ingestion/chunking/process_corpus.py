@@ -447,6 +447,11 @@ def _split_directory_table_rows(content, headers_context):
     return entities if entities else [content]
 
 
+def _as_list(value):
+    value = _normalize_metadata_value(value if isinstance(value, list) else [value] if value else [])
+    return [value] if isinstance(value, str) else value or []
+
+
 def _split_faqs(content):
     """
     Enhanced FAQ Detection: Splits Q&A pairs (supporting Q:, Question:, ### Question, **Q:**, **Question:**).
@@ -455,7 +460,9 @@ def _split_faqs(content):
     matches = re.findall(pattern, content, re.DOTALL | re.IGNORECASE)
     if len(matches) > 1:
         INGESTION_METRICS["faq_splits"] += len(matches)
-        return [f"Question: {m.strip()}" for m in matches if m.strip()]
+        first = re.search(pattern, content, re.DOTALL | re.IGNORECASE)
+        intro = [content[:first.start()].strip()] if first else []
+        return [text for text in intro if text] + [f"Question: {m.strip()}" for m in matches if m.strip()]
     return [content]
 
 
@@ -482,7 +489,9 @@ def _split_bold_entity_blocks(content):
     pattern = r"(?:^|\n)(?:\d+\.\s*)?\*\*(.*?)\*\*[ \t]*[\:\-]?[ \t]*"
     matches = list(re.finditer(pattern, content))
     if len(matches) > 1:
-        blocks = []
+        # What stands before the first label belongs to the section too.
+        intro = content[:matches[0].start()].strip()
+        blocks = [intro] if intro else []
         for idx in range(len(matches)):
             start_pos = matches[idx].start()
             end_pos = matches[idx + 1].start() if idx + 1 < len(matches) else len(content)
@@ -555,6 +564,11 @@ def _adaptive_split_entity(entity_text, max_tokens=256, prefix=""):
 
 _CANONICAL_FACULTY_NAMES = None
 
+def _is_profile_page(path, faculty_dir):
+    """One person's page: in a folder of its own kind, and not that folder's list."""
+    return path.parent != faculty_dir and not path.stem.endswith("_list") and path.stem != "adjunct_faculty"
+
+
 def get_canonical_faculty_names():
     global _CANONICAL_FACULTY_NAMES
     if _CANONICAL_FACULTY_NAMES is not None:
@@ -567,9 +581,7 @@ def get_canonical_faculty_names():
     names = set()
     if f_dir.exists():
         for f in f_dir.rglob("*.md"):
-            if f.name in ["faculty_list.md", "staff_list.md", "teaching_fellows_list.md", "boards_of_studies_configurations.md"]:
-                continue
-            if "policy" in f.name or "handbook" in f.name or "contract" in f.name or "tenure" in f.name:
+            if not _is_profile_page(f, f_dir):
                 continue
             try:
                 with open(f, "r", encoding="utf-8") as file:
@@ -900,19 +912,9 @@ def process_markdown_file(file_path):
                     section_faculty = [faculty_name]
                     INGESTION_METRICS["faculty_chunks"] += 1
                 else:
-                    extracted_fac = extract_faculty_from_text(entity_text)
-                    merged_fac = []
-                    if fm_faculty_name:
-                        if isinstance(fm_faculty_name, list):
-                            merged_fac.extend(fm_faculty_name)
-                        else:
-                            merged_fac.append(fm_faculty_name)
-                    merged_fac.extend(extracted_fac)
-                    section_faculty = _normalize_metadata_value(merged_fac)
-                    if isinstance(section_faculty, str):
-                        section_faculty = [section_faculty]
-                    elif section_faculty is None:
-                        section_faculty = []
+                    # The people of the whole page. Those named in the text are added below,
+                    # to the passages that name them.
+                    section_faculty = _as_list(fm_faculty_name)
 
                 # Course Code Resolution (Document-Type Aware)
                 if is_single_course_doc and fm_course_code:
@@ -972,6 +974,14 @@ def process_markdown_file(file_path):
                     INGESTION_METRICS["committee_chunks"] += len(split_chunks)
 
                 for chunk_text in split_chunks:
+                    chunk_faculty = section_faculty
+                    if not (category == "faculty" and faculty_name):
+                        named = extract_faculty_from_text(chunk_text)
+                        chunk_faculty = _as_list([*section_faculty, *named])
+                        missing = [name for name in chunk_faculty if name.casefold() not in chunk_text.casefold()]
+                        if missing:
+                            # An advisor written with a short name is found by the full one too.
+                            chunk_text = f"Faculty Name: {', '.join(missing)}\n\n{chunk_text}"
                     start_line, end_line = find_line_range_in_file(
                         chunk_text,
                         file_lines,
@@ -1021,8 +1031,8 @@ def process_markdown_file(file_path):
                         chunk_record["academic_year"] = academic_year
                     chunk_record.update(academic_applicability)
 
-                    if section_faculty:
-                        chunk_record["faculty_name"] = section_faculty if len(section_faculty) > 1 else section_faculty[0]
+                    if chunk_faculty:
+                        chunk_record["faculty_name"] = chunk_faculty if len(chunk_faculty) > 1 else chunk_faculty[0]
                     if alumni_name:
                         chunk_record["alumni_name"] = alumni_name
                     if section_course_codes:

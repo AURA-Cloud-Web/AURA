@@ -18,8 +18,8 @@ updates:
       site:
         update-types: [minor, patch]
 
-  # Most of these have no upper bound, so each deploy already installs the newest version.
-  # Dependabot moves the ones that do.
+  # Render installs exactly what server/requirements-lite.lock.txt says, so new versions, security
+  # fixes included, arrive only through these pull requests.
   - package-ecosystem: pip
     directories: [/server, /services/embedding-reranker]
     schedule:

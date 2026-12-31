@@ -297,6 +297,7 @@ def _execute_phase4_action(
                 s_dt = datetime.datetime.combine(base_day, datetime.time(0, 0), tzinfo=tz)
                 e_dt = datetime.datetime.combine(base_day + datetime.timedelta(days=1), datetime.time(0, 0), tzinfo=tz)
             all_parts = list({p.erp_id: p for p in [*resolved_req, *resolved_opt]}.values())
+            directory_service.require_free_time_access(identity, all_parts)
             avails = [
                 availability_service.get_participant_availability(p, s_dt, e_dt, include_google_calendar=True)
                 for p in all_parts
@@ -361,6 +362,7 @@ def _execute_phase4_action(
                     or appt.host_erp_id == ident_dict.get("erp_id")
                     or b_type == "group_meeting"
                 )
+                and not booking_service.waiting_for(appt)
             ):
                 appt = booking_service.confirm_booking(
                     identity,

@@ -32,6 +32,7 @@ from api.auth import require_identity, Identity
 from api.middleware.security_headers import SecurityHeadersMiddleware
 from api.routes.identity_routes import router as identity_router
 from api.routes.feature_routes import router as feature_router
+from api.routes.pulse_admin_routes import router as pulse_admin_router
 from api.routes.pulse_routes import router as pulse_router
 from api.routes.admin_log_routes import router as admin_log_router
 from api.routes.llm_key_routes import router as llm_key_router
@@ -130,6 +131,7 @@ app.include_router(calendar_failure_router)
 app.include_router(calendar_router)
 app.include_router(feature_router)
 app.include_router(pulse_router)
+app.include_router(pulse_admin_router)
 app.include_router(admin_log_router)
 app.include_router(timetable_router)
 app.include_router(push_router)
@@ -227,7 +229,7 @@ class ChatRequest(BaseModel):
     def resolved_profile(self) -> Optional[UserProfile]:
         return self.studentProfile or self.userProfile
 
-ALLOWED_AUDIO   = {".wav", ".mp3", ".m4a", ".webm", ".ogg", ".flac"}
+ALLOWED_AUDIO   = {".wav", ".mp3", ".m4a", ".mp4", ".webm", ".ogg", ".flac"}
 MAX_AUDIO_BYTES = 25 * 1024 * 1024
 
 # ── /speech ───────────────────────────────────────────────────────────────

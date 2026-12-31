@@ -1,4 +1,10 @@
-"""Replay situational searches offline. Expected sources and passages are only used for scoring."""
+"""Replay known situational searches offline. Expected sources and passages are only used for scoring.
+
+This is a regression check: the rules in policy_situations.py were written with these same questions,
+so a full score says that nothing broke, not how AURA does on a new wording. To measure that, let someone
+who has not read the rules write questions in the same columns, and run them with
+--questions their.csv, best with --live, which uses the real search and models.
+"""
 import argparse
 import csv
 import os
@@ -29,8 +35,8 @@ def check_live(rows):
     return bool(failures)
 
 
-def run(live=False):
-    with (ROOT / "server/rag/eval/situation_questions.csv").open(encoding="utf-8") as source:
+def run(live=False, questions=ROOT / "server/rag/eval/situation_questions.csv"):
+    with open(questions, encoding="utf-8") as source:
         rows = list(csv.DictReader(source))
     if live:
         return check_live(rows)
@@ -64,16 +70,18 @@ def run(live=False):
             if missing:
                 print(case["question"], missing, flush=True)
                 failures += 1
-    print(f"{len(rows) - failures}/{len(rows)} situations covered")
+    print(f"{len(rows) - failures}/{len(rows)} known situations still covered")
     return bool(failures)
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--live", action="store_true", help="Use configured model providers and print cited answers")
+    parser.add_argument("--questions", default=ROOT / "server/rag/eval/situation_questions.csv",
+                        help="Another file with the same columns")
     args = parser.parse_args()
     os.environ["AURA_UNIFIED_PLANNER"] = "true"
     if not args.live:
         os.environ.update(RERANKER_MODE="off", AURA_RAG_QUALITY_GUARDS="true",
                           AURA_MULTI_QUERY_ENABLED="false", AURA_MMR_ENABLED="false", AURA_COMPRESSION_ENABLED="false")
-    sys.exit(run(args.live))
+    sys.exit(run(args.live, args.questions))

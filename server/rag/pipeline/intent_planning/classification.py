@@ -172,8 +172,8 @@ def classify_local(q, tags, pending):
         return Intent.PUBLIC
     if D.CALENDAR in tags and WRITE.search(text):
         return Intent.PERSONAL
-    from pipeline.retrieval.academic_guidance import attendance_answer
-    if attendance_answer(text) and attendance_answer(q.original_text):
+    from pipeline.retrieval.academic_guidance import attendance_request
+    if attendance_request(text) and attendance_request(q.original_text):
         return Intent.PUBLIC
     public_academic_dates = bool(re.search(
         r"\b(?:classes?|semester|term)\b.{0,30}\b(?:commence|begin|start|end|resum\w*|conclud\w*)\b",

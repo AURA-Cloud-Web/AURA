@@ -26,7 +26,7 @@ Environment:
     PINECONE_DIMENSION      used only when creating the index and only if it can't be read from
                             embeddings.npy; must equal the embedding model's output size
                             (bge-base-en-v1.5 = 768, bge-m3 = 1024). Fixed once the index exists.
-    PINECONE_TIMEOUT_S      per-request timeout in seconds (default 10)
+    PINECONE_TIMEOUT_S      timeout in seconds of one try to embed or search a question (default 4)
     AURA_PINECONE_BREAKER   "true" stops calling Pinecone for 30 s after 3 failures in a row
 """
 from __future__ import annotations
@@ -255,6 +255,7 @@ class PineconeIndexAdapter:
             remaining = remaining_seconds()
         except Exception as exc:
             logger.warning("Pinecone query failed: %s", exc)
+            record_degraded("retrieval.dense_unavailable")
             return {"matches": []}
         if remaining is not None:
             kwargs["timeout"] = min(self._timeout, remaining)
@@ -268,6 +269,7 @@ class PineconeIndexAdapter:
             logger.warning("Pinecone query failed: %s", exc)
             if guarded and kwargs["timeout"] >= min(self._timeout, _MIN_FAIR_TIMEOUT_S) and _is_outage(exc):
                 search_breaker.failure()
+            record_degraded("retrieval.dense_unavailable")
             return {"matches": []}
         if guarded:
             search_breaker.success()
@@ -324,7 +326,9 @@ def _env(name: str, default: str = "") -> str:
 
 
 def _timeout_s() -> float:
-    return float(_env("PINECONE_TIMEOUT_S", "10") or 10)
+    # The SDK makes up to four tries and takes no retry setting for an index, so a
+    # question's wait for all of them is limited in performance/admission.py.
+    return float(_env("PINECONE_TIMEOUT_S", "4") or 4)
 
 
 def _client(**options):

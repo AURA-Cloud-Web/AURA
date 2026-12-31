@@ -64,7 +64,25 @@ def bindings_grant_admin(bindings) -> bool:
     session keeps role="student" for everything academic, and only the admin
     routes are called with an admin token.
     """
-    return _elevate("admin", bindings or ()) in ADMIN_LEVEL_ROLES
+    return _admin_role(bindings or ()) is not None
+
+
+def resolve_admin_role(identity, db_module=None) -> str | None:
+    """"superadmin", "admin_staff" or None, for the admin checks.
+
+    Someone can hold an office as well, such as registrar. The office decides which
+    documents they read (resolve_effective_role) and leaves their admin access alone.
+    """
+    if identity.role in ("student", "guest"):
+        return None
+    if db_module is None:
+        import db.connection as db_module  # noqa: PLC0415
+    return _admin_role(_fetch_bindings(identity.erp_id, db_module))
+
+
+def _admin_role(bindings) -> str | None:
+    live = {_LEGACY_MAP.get(b, b) for b in bindings}
+    return next((role for role in ("superadmin", "admin_staff") if role in live), None)
 
 
 def _elevate(role: str, bindings) -> str:

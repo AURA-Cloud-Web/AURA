@@ -4,6 +4,8 @@ import { useCallback, useState } from "react"
 
 export interface TimetableChangeInput {
   kind: "replace" | "add" | "remove"
+  /** The class that is changed. Its day, time and code may be what changes. */
+  replaces?: string
   day?: string
   start_time?: string
   end_time?: string

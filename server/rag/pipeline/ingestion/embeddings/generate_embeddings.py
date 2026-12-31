@@ -124,7 +124,8 @@ def generate_pinecone_embeddings(texts):
             except Exception as exc:
                 # Mostly 429s from the per-minute token limit, which clear
                 # within a minute.
-                if attempt == MAX_RETRIES:
+                if attempt == MAX_RETRIES or re.search(r"\bmonth", str(exc), re.IGNORECASE):
+                    # The monthly limit doesn't clear by waiting a minute.
                     raise
                 wait = min(RETRY_BASE_SECONDS * (2 ** (attempt - 1)), 60)
                 print(f"  Pinecone embed failed ({exc}); retry {attempt}/{MAX_RETRIES} in {wait}s...")

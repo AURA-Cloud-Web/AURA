@@ -1,4 +1,5 @@
 """Searching and moving bug reports, on a real database."""
+import threading
 from pathlib import Path
 
 import pytest
@@ -95,6 +96,22 @@ def test_move_several_at_once(client, ids):
     client.post(MOVE, json={"ids": [timetable], "status": "open"}, headers=headers())
     back = next(r for r in client.get(LIST, headers=headers()).json()["reports"] if r["id"] == timetable)
     assert (back["status"], back["resolved_by"], back["resolved_at"]) == ("open", None, None)
+
+
+def test_a_report_waits_for_the_database_in_a_thread_of_its_own(client, monkeypatch):
+    seen = {}
+    monkeypatch.setattr(bug_report_routes, "get_conn", lambda: seen.update(report=threading.get_ident()) or get_conn())
+
+    @client.app.get("/loop")
+    async def loop():
+        seen["loop"] = threading.get_ident()
+
+    connection.execute("INSERT INTO user_identity_map VALUES ('202401009')")
+    with client:
+        client.get("/loop")
+        sent = client.post("/bug-report", data={"query_text": "The page is empty"}, headers=headers("202401009", "student"))
+    assert sent.status_code == 200, sent.text
+    assert seen["report"] != seen["loop"]
 
 
 def test_only_admins_and_only_sensible_requests(client, ids):

@@ -56,7 +56,9 @@ from pipeline.guardrails.query_guardrail import (
     Verdict,
     last_reply_was_empty,
 )
-from pipeline.guardrails.wellness_guardrail import WellnessGuardrail
+from pipeline.guardrails.wellness_guardrail import (
+    WellnessGuardrail, crisis_reply, wellness_result, with_support_line,
+)
 from pipeline.latency_tracker import track_segment
 from pipeline.execution_routing.response_pipeline import (
     contains_response_credential, finalize_chat_result, seal_graph_response,
@@ -762,6 +764,23 @@ class AuraState(TypedDict, total=False):
     calendar_off_topic_deferred: bool
 
 
+def _with_helplines(chat):
+    """The contacts come before every other step, and a failed reply still names them where they may matter."""
+    @wraps(chat)
+    def answered(self, query, *args, **kwargs):
+        if crisis := crisis_reply(query):
+            contacts = getattr(self, "wellness", None)
+            return {**crisis, "answer": contacts.get_response()} if contacts else crisis
+        result = chat(self, query, *args, **kwargs)
+        if isinstance(result, dict) and result.get("status") == "failed":
+            answer = with_support_line(query, result.get("answer"))
+            if answer != result.get("answer"):
+                result = {**result, "answer": answer, "is_personal_data": True}
+        return result
+
+    return answered
+
+
 def _emergency_fallback():
     """Escalate if official guidance cannot be verified. Do not invent campus contacts."""
     return {
@@ -1222,11 +1241,8 @@ class AuraChatGraph:
         from pipeline.model_call_budget import allow_tool_workflow
         from pipeline.model_call_budget import calls_used
         plan_calls_before = calls_used()
-        from pipeline.guardrails.wellness_guardrail import WellnessGuardrail
         if WellnessGuardrail._fallback_check(state["query"]):
-            state["result"] = {"answer": self.wellness.get_response(), "sources": [],
-                               "is_guardrail": True, "status": "flagged",
-                               "failure_stage": "wellness_guardrail", "failure_reason": "WELLNESS_CRISIS"}
+            state["result"] = wellness_result(self.wellness.get_response())
             return state
         from privacy_filter import is_pronoun_phone_followup
         deferred_privacy = bool(state.get("history")) and is_pronoun_phone_followup(state["query"])
@@ -1468,17 +1484,18 @@ class AuraChatGraph:
                 state.update(calculation_only=True, folder_plan={"intent": "public_rag"},
                              safety_verdict=Verdict.SAFE, query_type="PUBLIC")
                 return state
-            from pipeline.retrieval.academic_guidance import attendance_answer, elective_topics
+            from pipeline.retrieval.academic_guidance import (
+                ATTENDANCE_RULE_SEARCH, attendance_policy, attendance_request, elective_topics)
             from pipeline.retrieval.meal_combinations import meal_request
             from pipeline.retrieval.menu_prices import menu_price_request
             from pipeline.retrieval.semester_evidence import requested_terms
             from pipeline.retrieval.registration_evidence import registration_request
             searches = reasoning_searches(state["query"], parts)
             if not q_hist and not state.get("summary") and (
-                elective_topics(q_text) or attendance_answer(q_text) or meal_request(q_text) or menu_price_request(q_text)
+                elective_topics(q_text) or attendance_request(q_text) or meal_request(q_text) or menu_price_request(q_text)
                 or requested_terms(q_text) or registration_request(q_text)
             ):
-                searches = [q_text]
+                searches = [q_text, *([ATTENDANCE_RULE_SEARCH] if attendance_policy(q_text) else [])]
             _guardrail_verdict = []
 
             def _guardrail_is_safe() -> bool:
@@ -1647,22 +1664,17 @@ class AuraChatGraph:
             state["folder_plan"] = {"intent": "timetable"}
             state["safety_verdict"] = Verdict.SAFE
             return state
+        if safety == "wellness":
+            state["result"] = wellness_result(self.wellness.get_response())
+            return state
         if safety != "safe":
-            stage = "wellness_guardrail" if safety == "wellness" else "safety_guardrail"
-            reason = (
-                "WELLNESS_CRISIS" if safety == "wellness"
-                else "OFF_TOPIC" if safety == "off_topic"
-                else "UNSAFE_QUERY"
-            )
-            answer = (self.wellness.get_response() if safety == "wellness" else OFF_TOPIC_RESPONSE if safety == "off_topic"
-                      else SAFETY_DENIAL_RESPONSE)
             state["result"] = {
-                "answer": answer,
+                "answer": OFF_TOPIC_RESPONSE if safety == "off_topic" else SAFETY_DENIAL_RESPONSE,
                 "sources": [],
                 "is_guardrail": True,
                 "status": "flagged",
-                "failure_stage": stage,
-                "failure_reason": reason,
+                "failure_stage": "safety_guardrail",
+                "failure_reason": "OFF_TOPIC" if safety == "off_topic" else "UNSAFE_QUERY",
             }
             return state
         sub_queries = plan.get("sub_queries") or []
@@ -2064,15 +2076,7 @@ class AuraChatGraph:
         ):
             return state
         if self.wellness.check(state["query"], history=history):
-            state["result"] = {
-                "answer": self.wellness.get_response(),
-                "sources": [],
-                "is_personal_data": False,
-                "is_guardrail": True,
-                "status": "flagged",
-                "failure_stage": "wellness_guardrail",
-                "failure_reason": "WELLNESS_CRISIS",
-            }
+            state["result"] = wellness_result(self.wellness.get_response())
             state["is_guardrail"] = True
         return state
 
@@ -3791,16 +3795,39 @@ class AuraChatGraph:
         state["result"] = out
         return state
 
+    def _press_booking_button(self, query, identity, request_context, calendar_action, thread_id, on_status) -> dict | None:
+        """Confirm, move or cancel the booking a button names. The words sent with it are not a request to read."""
+        role = str(getattr(request_context, "effective_role", None) or getattr(identity, "role", None) or "")
+        if role not in ("student", "faculty") or not getattr(identity, "erp_id", None):
+            return None
+        try:
+            result = self.timetable_agent.run(
+                query=str(query or ""),
+                identity=_build_tool_identity_payload(identity, role=role),
+                request_context=request_context,
+                thread_id=thread_id,
+                calendar_action=calendar_action,
+                status_callback=on_status,
+            )
+        except Exception as exc:
+            log_soft_failure("AURA-GRAPH-004", "booking_button", exc=exc, degraded_to="booking_error")
+            return {"answer": "I couldn't change that booking just now. Please try again.", "sources": [],
+                    "is_personal_data": True, "status": "failed"}
+        return {
+            "answer": (result.get("answer") or "").strip(), "sources": [], "is_personal_data": True,
+            **{key: result[key] for key in ("action_required", "timetable_changed") if result.get(key)},
+        }
+
     def _n_classify(self, state: AuraState) -> AuraState:
         from pipeline.intent_planning.graph import enforce_protected
         from pipeline.prechecks.calendar_precheck import is_public_calendar_document
         questions = [q for q in (state.get("questions") or []) if q]
         history = state.get("history")
 
-        from pipeline.retrieval.academic_guidance import attendance_answer
+        from pipeline.retrieval.academic_guidance import attendance_request
         plan = state.get("intent_plan")
         approved_math = (plan and not plan.excluded_questions and len(plan.questions) == 1
-                         and plan.questions[0].route == "public_rag" and attendance_answer(state["query"]))
+                         and plan.questions[0].route == "public_rag" and attendance_request(state["query"]))
         if approved_math or (plan and state.get("folder_plan", {}).get("intent") == "public_rag"
                              and is_public_calendar_document(state["query"])):
             state["classification"] = {"type": "PUBLIC", "target": None, "record_fields": [], "intent": "RAG"}
@@ -4456,6 +4483,7 @@ class AuraChatGraph:
 
     @profile_graph
     @finalize_chat_result
+    @_with_helplines
     def chat(
         self,
         query,
@@ -4471,7 +4499,9 @@ class AuraChatGraph:
         calendar_action=None,
     ):
         from pipeline.guardrails.animal_bites import reports_animal_bite
+        from pipeline.text_gaps import tidy_question
 
+        query = tidy_question(query)
         if not calendar_action:
             # Every later check, plan and search reads the corrected words.
             query = AuraChatGraph._correct_spelling(self, query)
@@ -4562,8 +4592,12 @@ class AuraChatGraph:
                 }
             pending_task = None
             pending_task_store_failed = False
+            # A button of a booking names the booking itself. There is no plan to wait for.
+            booking_button = isinstance(calendar_action, dict) and bool(
+                calendar_action.get("bookingId") and not calendar_action.get("taskId")
+            )
             pending_action_turn = bool(
-                thread_id and getattr(identity, "erp_id", None)
+                thread_id and getattr(identity, "erp_id", None) and not booking_button
                 and (_has_pending_phase2_task_for_turn(str(query or ""), identity, str(thread_id))
                      or (isinstance(calendar_action, dict) and calendar_action.get("decision")
                          in {"confirm", "approve", "modify", "alternatives", "cancel", "reject", "reschedule"}))
@@ -4633,6 +4667,11 @@ class AuraChatGraph:
                     "failure_stage": "strict_guardrail",
                     "failure_reason": "PRIVACY_POLICY_BLOCK",
                 }
+            if booking_button:
+                pressed = AuraChatGraph._press_booking_button(
+                    self, query, identity, request_context, calendar_action, thread_id, on_status)
+                if pressed is not None:
+                    return pressed
             if (pending_task and isinstance(calendar_action, dict)
                     and getattr(pending_task, "erp_id", None) == getattr(identity, "erp_id", None)
                     and getattr(pending_task, "thread_id", None) == thread_id
@@ -4683,6 +4722,10 @@ class AuraChatGraph:
                 }
             if held is not None and not may_hold:
                 return held
+            if getattr(request_context, "pulse_review_message", None) and selected_context.status.value == "unresolved":
+                # "4/5, my classes with them were fun" answers our question about one teacher.
+                from pipeline.intent_planning.public_search import without_open_references
+                selected_context = without_open_references(selected_context)
             try:
                 from pipeline.compound_detection import analyze_compound_query
                 with track("compound_detection"):

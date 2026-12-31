@@ -184,7 +184,7 @@ def download(url: str, timeout: int = 30) -> Optional[bytes]:
     if requests is None:
         raise RuntimeError("requests not installed — pip install requests")
     try:
-        r = requests.get(url, headers=HEADERS, timeout=timeout, verify=False)
+        r = requests.get(url, headers=HEADERS, timeout=timeout)
         r.raise_for_status()
         return r.content
     except Exception as e:
@@ -236,6 +236,10 @@ def _is_garbled(text: str) -> bool:
     """Heuristic: too many control chars or consonant runs → garbled."""
     ctrl = len(re.findall(r'[\x00-\x08\x0b\x0c\x0e-\x1f]', text))
     return ctrl > 10
+
+
+class ExtractionFailedError(RuntimeError):
+    """Nothing usable came out. The source file stays as it is."""
 
 
 class PdfOcrUnavailableError(RuntimeError):
@@ -360,9 +364,12 @@ def extract_html(data: bytes, url: str) -> str:
 
 
 # ---------------------------------------------------------------------------
+
+
+def extract_excel(data: bytes) -> str:
     """Convert Excel to markdown tables."""
     if openpyxl is None:
-        return "(openpyxl not installed — pip install openpyxl)"
+        raise ExtractionFailedError("openpyxl not installed — pip install openpyxl")
     try:
         wb = openpyxl.load_workbook(io.BytesIO(data), read_only=True, data_only=True)
         parts = []
@@ -394,13 +401,13 @@ def extract_html(data: bytes, url: str) -> str:
             parts.append(f"## Sheet: {sheet.title}\n\n" + "\n".join(md_rows))
         return "\n\n".join(parts)
     except Exception as e:
-        return f"(Excel extraction failed: {e})"
+        raise ExtractionFailedError(f"Excel extraction failed: {e}") from e
 
 
 def extract_docx(data: bytes) -> str:
     """Convert DOCX to markdown."""
     if DocxDocument is None:
-        return "(python-docx not installed — pip install python-docx)"
+        raise ExtractionFailedError("python-docx not installed — pip install python-docx")
     try:
         doc = DocxDocument(io.BytesIO(data))
         parts = []
@@ -426,7 +433,7 @@ def extract_docx(data: bytes) -> str:
             parts.append("\n".join(rows))
         return "\n\n".join(parts)
     except Exception as e:
-        return f"(DOCX extraction failed: {e})"
+        raise ExtractionFailedError(f"DOCX extraction failed: {e}") from e
 
 
 # ---------------------------------------------------------------------------
@@ -459,7 +466,35 @@ CLEAN MARKDOWN OUTPUT:
 """
 
 
+# What one request can hold. Longer pages go in several.
+LLM_WINDOW = 12_000
+# Cleaning removes menus and page numbers. An answer much shorter than this has lost text.
+SHORTEST_CLEANED = 0.6
+
+
+def _windows(text: str) -> list:
+    """The text in pieces of at most LLM_WINDOW characters, cut at line ends where there are any."""
+    pieces = []
+    while len(text) > LLM_WINDOW:
+        cut = text.rfind("\n", LLM_WINDOW // 2, LLM_WINDOW) + 1 or LLM_WINDOW
+        pieces.append(text[:cut])
+        text = text[cut:]
+    return [*pieces, text] if text else pieces
+
+
 def llm_cleanup(raw_text: str, title: str, url: str) -> str:
+    """Clean the whole text, piece by piece. A piece that comes back too short stays as it was."""
+    cleaned = []
+    for piece in _windows(raw_text):
+        answer = _clean_piece(piece, title, url)
+        if len(answer.strip()) < SHORTEST_CLEANED * len(piece.strip()):
+            print("  [!] The cleaned text is much shorter -- keeping the extracted text of this part")
+            answer = piece
+        cleaned.append(answer.strip())
+    return "\n\n".join(cleaned)
+
+
+def _clean_piece(raw_text: str, title: str, url: str) -> str:
     """Use Gemini to clean up extracted text and add proper structure."""
     if not HAS_GEMINI or not GEMINI_API_KEY:
         print("  [!] Gemini not configured -- skipping LLM cleanup (set GEMINI_API_KEY)")
@@ -468,7 +503,7 @@ def llm_cleanup(raw_text: str, title: str, url: str) -> str:
     prompt = LLM_PROMPT_TEMPLATE.format(
         title=title,
         url=url,
-        raw_text=raw_text[:12000],
+        raw_text=raw_text,
     )
     try:
         if _gemini_client is not None:
@@ -540,7 +575,7 @@ def reextract_file(md_path: Path, dry_run: bool = False, use_llm: bool = True):
     content_type = ""
     if requests:
         try:
-            head = requests.head(url, headers=HEADERS, timeout=10, verify=False, allow_redirects=True)
+            head = requests.head(url, headers=HEADERS, timeout=10, allow_redirects=True)
             content_type = head.headers.get("Content-Type", "").lower()
         except Exception:
             pass
@@ -569,7 +604,7 @@ def reextract_file(md_path: Path, dry_run: bool = False, use_llm: bool = True):
         else:
             # HTML page — use BeautifulSoup for clean extraction
             raw = extract_html(data, url)
-    except (PdfOcrUnavailableError, PdfOcrFailedError) as e:
+    except (PdfOcrUnavailableError, PdfOcrFailedError, ExtractionFailedError) as e:
         print(f"  ↳ {e} — aborting (not writing placeholder text to the corpus)")
         return False
 

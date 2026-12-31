@@ -56,6 +56,12 @@ stateDiagram-v2
     EXPIRED --> [*]
 ```
 
+### Requests and changes that are never finished
+
+- A request nobody answers holds its time for 48 hours. It is closed when the next booking is made, and by the goal monitor's periodic pass.
+- During a move, the participant rows hold the new time and the appointment row the old one, and both count as taken.
+- A booking that stays in `CONFIRMING` for 10 minutes is settled by `recover_stuck_bookings`, in the periodic pass or when someone acts on it. A move is finished if Google Calendar shows the new time and undone otherwise.
+
 ### Participant RSVP States (`ParticipantRSVP`)
 
 Alongside the appointment-level `BookingStatus`, each row in `gcal_appointment_participants` tracks:

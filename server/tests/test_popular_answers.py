@@ -34,7 +34,7 @@ def ask(cache, question, times=1):
     """What the chat route does: look the question up, and answer it on a miss."""
     for _ in range(times):
         if cache.get(question) is None:
-            cache.set(question, {"answer": f"About {question}.", "sources": ["doc.md"]})
+            cache.set(question, {"answer": f"About {question}.", "sources": [{"path": "policies/doc.md"}]})
 
 
 def held(cache, *questions):

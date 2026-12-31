@@ -6,17 +6,30 @@ from threading import Lock
 
 _current = contextvars.ContextVar("aura_query_diagnostics", default=None)
 
+WORKED = {"completed", "truncated", "stream_opened"}
+
 
 class QueryDiagnostics:
     def __init__(self) -> None:
         self._lock = Lock()
         self._attempts = []
+        self._open_calls = 0
         self._answer_provider = None
         self._degraded = []
         self._last_limit = None
 
+    def dispatched(self) -> None:
+        with self._lock:
+            self._open_calls += 1
+
+    def model_was_used(self) -> bool:
+        """True once a provider has done work for this question, or is doing it now."""
+        with self._lock:
+            return self._open_calls > 0 or any(item["outcome"] in WORKED for item in self._attempts)
+
     def attempt(self, provider: str, model: str, tier: str, outcome: str) -> None:
         with self._lock:
+            self._open_calls = max(0, self._open_calls - 1)
             if len(self._attempts) < 64:
                 self._attempts.append({"provider": provider[:32], "model": model[:128],
                                        "tier": tier, "outcome": outcome})
@@ -78,6 +91,12 @@ def record_degraded(reason: str) -> None:
             collector.degrade(reason)
         except Exception:
             pass
+
+
+def record_dispatch() -> None:
+    collector = _current.get()
+    if collector is not None:
+        collector.dispatched()
 
 
 def record_attempt(provider: str, model: str, tier: str, outcome: str) -> None:

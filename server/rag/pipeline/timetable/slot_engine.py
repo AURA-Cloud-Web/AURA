@@ -9,9 +9,11 @@ midnight-crossing events, preferred time windows, and buffer time.
 from __future__ import annotations
 
 import datetime
+from functools import lru_cache
 from typing import Any, Optional
 from zoneinfo import ZoneInfo
 
+from . import academic_calendar
 from .goal_schemas import (
     BlockedWindow,
     DayOfWeek,
@@ -19,6 +21,7 @@ from .goal_schemas import (
     MorningEveningBias,
     SchedulingPreferences,
     TimeWindow,
+    accepted_by,
 )
 from .planning_schemas import (
     ConflictItem,
@@ -27,6 +30,11 @@ from .planning_schemas import (
     SlotDiscoveryResult,
     SlotSearchRequest,
 )
+
+# The longest range that one search may cover.
+MAX_SEARCH_DAYS = 370
+# Free time beside a session counts up to this many minutes.
+_MAX_USEFUL_GAP_MINUTES = 60
 
 _DOW_TO_ABBR: tuple[DayOfWeek, ...] = ("mon", "tue", "wed", "thu", "fri", "sat", "sun")
 
@@ -45,6 +53,7 @@ def _parse_hhmm(hhmm: str, label: str) -> datetime.time:
         raise ValueError(f"Invalid {label} time {hhmm!r}") from exc
 
 
+@lru_cache(maxsize=4096)
 def _parse_iso_datetime(value: str, tz: ZoneInfo) -> datetime.datetime | None:
     if not value or not isinstance(value, str):
         return None
@@ -181,7 +190,7 @@ def resolve_slot_search_request(
             if k in SlotSearchRequest.model_fields and v is not None
         }
         if clean_overrides:
-            eff = eff.model_copy(update=clean_overrides)
+            eff, _ = accepted_by(SlotSearchRequest, eff.model_dump(), clean_overrides)
     return eff
 
 
@@ -212,7 +221,7 @@ def build_busy_intervals(
     end_date = end_dt.date()
     while cur_date <= end_date:
         if cur_date.isoformat() not in holidays:
-            dow = cur_date.weekday()
+            dow = academic_calendar.class_weekday(cur_date, context.erp_id)
             for slot in context.timetable_slots:
                 if slot.get("day_of_week") != dow:
                     continue
@@ -313,6 +322,16 @@ def build_busy_intervals(
     return busy, warnings
 
 
+def _buffer_minutes_for(item: ConflictItem, base_buf: int, lec_buf: int, study_buf: int) -> int:
+    if item.source == "timetable":
+        return lec_buf
+    if item.source == "preference_restriction":
+        return 0
+    if "study_session" in (item.detail or "") or "goal_session" in (item.detail or "") or item.source == "planned_sibling":
+        return study_buf
+    return base_buf
+
+
 def detect_conflicts(
     window_start: datetime.datetime,
     window_end: datetime.datetime,
@@ -342,15 +361,7 @@ def detect_conflicts(
         b_end = _parse_iso_datetime(item.end_iso, tz)
         if b_start is None or b_end is None:
             continue
-        if item.source == "timetable":
-            item_buf = lec_buf
-        elif item.source == "preference_restriction":
-            item_buf = 0
-        elif "study_session" in (item.detail or "") or "goal_session" in (item.detail or "") or item.source == "planned_sibling":
-            item_buf = study_buf
-        else:
-            item_buf = base_buf
-        buf = datetime.timedelta(minutes=item_buf)
+        buf = datetime.timedelta(minutes=_buffer_minutes_for(item, base_buf, lec_buf, study_buf))
         if _intervals_overlap(w_start - buf, w_end + buf, b_start, b_end):
             hits.append(item)
     return hits
@@ -444,9 +455,8 @@ def _score_candidate_detailed(
     breakdown["earlier_day"] = round(earlier_bonus, 2)
     score += earlier_bonus
 
-    # Bonus for breathing room around adjacent events (up to 60 min).
-    gap_before = 60.0
-    gap_after = 60.0
+    # Bonus for breathing room around adjacent events.
+    gap_before = gap_after = float(_MAX_USEFUL_GAP_MINUTES)
     for b_start, b_end in busy_parsed:
         if b_end <= cand_start:
             gap_before = min(gap_before, (cand_start - b_end).total_seconds() / 60.0)
@@ -483,6 +493,11 @@ def find_free_slots(
     range_end = _parse_iso_datetime(eff_request.range_end_iso, tz)
     if range_start is None or range_end is None or range_start >= range_end:
         raise ValueError("SlotSearchRequest requires valid range_start_iso < range_end_iso.")
+    if range_end - range_start > datetime.timedelta(days=MAX_SEARCH_DAYS):
+        raise ValueError(f"A search can cover at most {MAX_SEARCH_DAYS} days.")
+    # model_copy() skips the limits of the model, and the search below never ends without a step.
+    if eff_request.step_minutes < 5 or eff_request.duration_minutes < 5:
+        raise ValueError("step_minutes and duration_minutes must be at least 5.")
 
     if eff_request.min_duration_minutes is not None and eff_request.duration_minutes < eff_request.min_duration_minutes:
         raise ValueError("duration_minutes cannot be smaller than min_duration_minutes.")
@@ -539,12 +554,18 @@ def find_free_slots(
     )
     warnings.extend(expand_warnings)
 
-    busy_parsed: list[tuple[datetime.datetime, datetime.datetime]] = []
+    # Each busy time once, with the pause that it needs on both sides.
+    base_buf = max(0, eff_request.buffer_minutes)
+    lec_buf = max(base_buf, eff_request.lecture_buffer_minutes)
+    study_buf = max(base_buf, eff_request.min_break_minutes)
+    busy_parsed: list[tuple[datetime.datetime, datetime.datetime, datetime.timedelta]] = []
     for b in busy:
         bs = _parse_iso_datetime(b.start_iso, tz)
         be = _parse_iso_datetime(b.end_iso, tz)
         if bs is not None and be is not None:
-            busy_parsed.append((bs, be))
+            pause = datetime.timedelta(minutes=_buffer_minutes_for(b, base_buf, lec_buf, study_buf))
+            busy_parsed.append((bs, be, pause))
+    reach = datetime.timedelta(minutes=max(_MAX_USEFUL_GAP_MINUTES, lec_buf, study_buf))
 
     existing_load = (
         eff_request.existing_study_load_by_date
@@ -595,6 +616,9 @@ def find_free_slots(
         day_start = max(range_start, datetime.datetime.combine(cur_date, eff_work_start, tzinfo=tz))
         day_end = min(range_end, datetime.datetime.combine(cur_date, eff_work_end, tzinfo=tz))
 
+        # Only the busy times near this day can matter to its sessions.
+        nearby = [b for b in busy_parsed if b[0] < day_end + reach and b[1] > day_start - reach]
+        nearby_spans = [(bs, be) for bs, be, _ in nearby]
         cursor = day_start
         while cursor + duration_td <= day_end:
             cand_end = cursor + duration_td
@@ -602,16 +626,7 @@ def find_free_slots(
                 if cand_end.date() > cur_date or cand_end.time() > late_cutoff_t:
                     cursor += step_td
                     continue
-            conflicts = detect_conflicts(
-                cursor,
-                cand_end,
-                busy,
-                tz_name=context.timezone,
-                buffer_minutes=eff_request.buffer_minutes,
-                lecture_buffer_minutes=eff_request.lecture_buffer_minutes,
-                min_break_minutes=eff_request.min_break_minutes,
-            )
-            if not conflicts:
+            if not any(_intervals_overlap(cursor - pause, cand_end + pause, bs, be) for bs, be, pause in nearby):
                 score, pref_match, reason, breakdown, matched, unmet = _score_candidate_detailed(
                     cursor,
                     cand_end,
@@ -620,7 +635,7 @@ def find_free_slots(
                     preferred_days=eff_request.preferred_days,
                     morning_evening_bias=eff_request.morning_evening_bias,
                     preferred_session_minutes=pref_session_mins,
-                    busy_parsed=busy_parsed,
+                    busy_parsed=nearby_spans,
                 )
                 if eff_request.lecture_buffer_minutes > 0:
                     matched.append("lecture_buffer")

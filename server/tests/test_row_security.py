@@ -14,7 +14,7 @@ ANN, BEN = "ann@example.test", "ben@example.test"
 @pytest.fixture(autouse=True)
 def two_people(postgres_db):
     for subject in (ANN, BEN):
-        assert chat_history.save(subject, [{"id": "t", "title": subject, "messages": []}], 1)
+        chat_history.save(subject, [{"id": "t", "title": subject, "messages": []}], 1)
 
 
 def subjects():

@@ -184,6 +184,14 @@ def _cache_at(monkeypatch, day):
     ("exam timetable", "It is on the notice board.", False),
     ("Who is the dean?", "Prof. Rao is currently the dean.", False),
     ("kal class hai?", "Yes.", False),
+    ("How many days until convocation?", "12.", False),
+    ("Is the library open?", "Yes, from 9 am to 11 pm.", False),
+    ("convocation", "There are 12 days until the convocation.", False),
+    ("gym", "It is open on Sunday.", False),
+    ("wifi in the hostel", "The upgrade is in progress.", False),
+    ("canteen", "Service is suspended.", False),
+    ("open day", "It will be held in the auditorium.", False),
+    ("Who is the dean of students?", "Prof. Rao.", True),
 ])
 def test_an_answer_outlives_the_day_only_if_nothing_in_it_depends_on_the_day(monkeypatch, question, answer, kept):
     from pipeline.tests.helpers_nodes.fakes import FakeAnswerRedis
@@ -191,12 +199,31 @@ def test_an_answer_outlives_the_day_only_if_nothing_in_it_depends_on_the_day(mon
     _cache_at(monkeypatch, 26)
     cache = ResponseCache()
     cache._r = FakeAnswerRedis()
-    cache.set(question, {"answer": answer, "sources": ["doc.md"]})
+    cache.set(question, {"answer": answer, "sources": [{"path": "policies/hostel.md"}]})
     assert cache.get(question)["answer"] == answer
     # Six in the evening, so an answer for today only has six hours left.
     assert list(cache._r.ttls.values()) == [7 * 86400 if kept else 6 * 3600]
     _cache_at(monkeypatch, 27)
     assert (cache.get(question) is not None) == kept
+
+
+@pytest.mark.parametrize("paths,kept", [
+    (["policies/hostel.md"], True),
+    (["data/academics/programs_of_study/btech.md", "faculty/rao.md"], True),
+    (["policies/hostel.md", "news_articles/visit.md"], False),
+    (["academics/academic_calendar/winter.md"], False),
+    (["student_services/events.md"], False),
+    (["notices/fees.md"], False), (["admissions/ug_admissions/btech.md"], False), ([None], False), (["doc.md"], False),
+])
+def test_only_answers_from_lasting_documents_outlive_the_day(monkeypatch, paths, kept):
+    from pipeline.tests.helpers_nodes.fakes import FakeAnswerRedis
+
+    _cache_at(monkeypatch, 26)
+    cache = ResponseCache()
+    cache._r = FakeAnswerRedis()
+    cache.set("hostel rules", {"answer": "Visitors leave by 10 pm.", "sources": [{"path": path} for path in paths]})
+    _cache_at(monkeypatch, 27)
+    assert (cache.get("hostel rules") is not None) == kept
 
 
 def test_an_answer_from_a_degraded_search_is_replaced_the_next_day(monkeypatch):
@@ -205,7 +232,7 @@ def test_an_answer_from_a_degraded_search_is_replaced_the_next_day(monkeypatch):
     _cache_at(monkeypatch, 26)
     cache = ResponseCache()
     cache._r = FakeAnswerRedis()
-    cache.set("hostel rules", {"answer": "Visitors leave by 10 pm.", "sources": ["doc.md"]}, today_only=True)
+    cache.set("hostel rules", {"answer": "Visitors leave by 10 pm.", "sources": [{"path": "policies/hostel.md"}]}, today_only=True)
     assert cache.get("hostel rules")
     _cache_at(monkeypatch, 27)
     assert cache.get("hostel rules") is None

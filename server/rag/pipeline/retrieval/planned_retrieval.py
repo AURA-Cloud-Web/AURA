@@ -36,6 +36,8 @@ _lambda_failures = 0
 _LAMBDA_CALL_SECONDS = 4.5
 _LAMBDA_MIN_QUEUE_SECONDS = 0.25
 _LAMBDA_FAILURE_LIMIT = 2
+# With less time than this a healthy reranker can run out of time too.
+_FAIR_RERANK_SECONDS = 3.0
 _lambda_pool = ContextThreadPoolExecutor(max_workers=2, thread_name_prefix="lambda-rerank")
 _lambda_slots = threading.BoundedSemaphore(2)
 _voyage_session_lock = threading.Lock()
@@ -281,9 +283,14 @@ def _rerank_http_timeout(default_seconds: float = 6.0):
         return default_seconds
     if rem is None:
         return default_seconds
-    if rem <= 8.0:
+    if rem - 8.0 < _FAIR_RERANK_SECONDS:
         return None
     return min(default_seconds, rem - 8.0)
+
+
+def _ran_out_of_time(exc, timeout):
+    """True when this question had too little time left, which says nothing about the provider."""
+    return isinstance(exc, ModelBudgetExceeded) or (isinstance(exc, TimeoutError) and timeout < _FAIR_RERANK_SECONDS)
 
 
 def _get_voyage_session():
@@ -410,10 +417,10 @@ def rank_candidates(query, candidates):
                 )
             except _RerankBusy:
                 record_degraded('retrieval.lambda_busy')
-            except Exception:
+            except Exception as exc:
                 record_degraded('retrieval.lambda_failed')
                 with _rerank_lock:
-                    _lambda_failures += 1
+                    _lambda_failures += not _ran_out_of_time(exc, timeout)
                     if _lambda_failures >= _LAMBDA_FAILURE_LIMIT:
                         _lambda_retry_at = time.monotonic() + 60
                         _lambda_failures = 0
@@ -445,7 +452,7 @@ def rank_candidates(query, candidates):
     except _RerankBusy:
         record_degraded('retrieval.reranker_busy')
         return _soft_fallback(query, candidates), 'reranker_busy'
-    except Exception:
+    except Exception as exc:
         if mode == 'voyage' and os.getenv('PINECONE_API_KEY'):
             try:
                 timeout = _rerank_http_timeout()
@@ -456,6 +463,8 @@ def rank_candidates(query, candidates):
             except Exception:
                 pass
         record_degraded('retrieval.reranker_unavailable')
+        if _ran_out_of_time(exc, timeout):
+            return _soft_fallback(query, candidates), 'reranker_unavailable'
         with _rerank_lock:
             _rerank_retry_at = time.monotonic() + 60
         logger.warning('Hosted reranking (%s) unavailable; cooldown active, guarded_fallback=%s', mode, quality_guards_enabled())
@@ -798,6 +807,7 @@ def _planned_dense(pipeline, query, metadata_filter, folder_filter, include_fold
 
     dense, folder_dense = [], []
     if pipeline.retriever.index is None:
+        record_degraded('retrieval.dense_unavailable')
         return dense, folder_dense
     with track("planned_dense_retrieval"):
         try:
@@ -832,6 +842,8 @@ def retrieve_planned(pipeline, plan, user_role='public', academic_scope=None, *,
     from institution_resolver import get_institution_resolver
 
     questions = plan['sub_queries']
+    academic_scope = programme_match.with_named_programmes(
+        academic_scope, " ".join([plan.get("original_query") or "", *(q.get("query") or "" for q in questions)]))
     procedure = plan.get("guidance") == "procedure"
     original_query = plan.get("original_query") or ""
     roles = get_allowed_roles(user_role)

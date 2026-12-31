@@ -8,6 +8,7 @@ programme reliably.
 """
 import os
 import re
+from dataclasses import fields
 
 _BT = r"\bb\.?\s?tech\b\.?"
 _MT = r"\bm\.?\s?tech\b\.?"
@@ -136,3 +137,26 @@ def without_other_programmes(query, candidates):
     if not any(page & named for page in about):
         return candidates
     return [c for c, page in zip(candidates, about) if not page or page & allowed]
+
+
+# Names above that the index keeps under another id, or as a branch of a programme.
+_INDEXED_AS = {
+    "btech-ict-cs": ("btech-ict", "ict-cs"), "btech-ict-ras": ("btech-ict", "ict-ras"),
+    "bsms-ds": ("bs-ms-dsai", None), "bsms-it": ("bs-ms-it", None),
+    "mtech-csml": ("mtech-cs-ml", None), "msc-aa": ("msc-agri-analytics", None),
+}
+
+
+def with_named_programmes(scope, text):
+    """The student's scope, opened for the public pages of the other programmes in the question."""
+    if scope is None:
+        return None
+    own = (scope.programme_id, getattr(scope, "branch_id", None))
+    named = tuple(sorted(
+        {_INDEXED_AS.get(key, (key, None)) for key in programmes_in(text)} - {own, (scope.programme_id, None)},
+        key=str))
+    if not named:
+        return scope
+    from api.request_context import WiderScope
+    return WiderScope(**{field.name: getattr(scope, field.name) for field in fields(scope)
+                         if field.name != "named_programmes"}, named_programmes=named)

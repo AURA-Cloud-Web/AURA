@@ -8,7 +8,7 @@ import pytest
 from fastapi import FastAPI, HTTPException
 from fastapi.testclient import TestClient
 
-from access_control import resolve_effective_role
+from access_control import resolve_admin_role
 from api import api as production_api
 from api.auth import Identity, require_identity
 from api.routes import admin_routes, chat_routes, identity_routes
@@ -21,7 +21,7 @@ class TestAuthorizationRevocation:
         database = MagicMock()
         database.query.return_value = [{"binding": "admin_staff"}]
         identity = Identity("ADMIN", "admin")
-        monkeypatch.setattr(admin_routes, "resolve_effective_role", lambda who: resolve_effective_role(who, database))
+        monkeypatch.setattr(admin_routes, "resolve_admin_role", lambda who: resolve_admin_role(who, database))
         assert admin_routes._require_admin(identity) is identity
         database.query.return_value = []
         with pytest.raises(HTTPException) as exc:
@@ -29,9 +29,9 @@ class TestAuthorizationRevocation:
         assert exc.value.status_code == 403
         assert "uim.is_active = TRUE" in database.query.call_args.args[0]
 
-    @pytest.mark.parametrize("effective_role,expected", [("public", 403), ("superadmin", 200)])
+    @pytest.mark.parametrize("effective_role,expected", [(None, 403), ("superadmin", 200)])
     def test_health_detail_uses_live_admin_binding(self, monkeypatch, effective_role, expected):
-        monkeypatch.setattr(admin_routes, "resolve_effective_role", lambda who: effective_role)
+        monkeypatch.setattr(admin_routes, "resolve_admin_role", lambda who: effective_role)
         app = FastAPI()
         app.get("/health/detail")(production_api.health_detail)
         app.dependency_overrides[require_identity] = lambda: Identity("ADMIN", "admin")

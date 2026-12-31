@@ -9,6 +9,7 @@ import { signInternalJwt } from "@/lib/auth/internal-jwt"
 import {
   readOrMintGuestCookies,
   guestErpId,
+  guestSource,
   guestCookieOptions,
   GUEST_ID_COOKIE,
   GUEST_SECRET_COOKIE,
@@ -63,8 +64,10 @@ const calendarActionSchema = z
     reason: nullishToUndef(z.string().max(500)),
   })
   .refine(
-    (v) => (Boolean(v.taskId) && v.planRevision !== undefined) || Boolean(v.bookingId),
-    { message: "calendarAction requires taskId + planRevision or bookingId" },
+    // The same rule as CalendarActionInput in server/api/schemas.py.
+    (v) => (Boolean(v.taskId) && v.planRevision !== undefined)
+      || (Boolean(v.bookingId) && ["confirm", "cancel", "reschedule"].includes(v.decision)),
+    { message: "calendarAction requires taskId + planRevision, or bookingId to confirm, cancel or reschedule" },
   )
 
 const requestSchema = z.object({
@@ -213,6 +216,7 @@ async function handleChatPost(req: Request): Promise<Response> {
       currentSec: identity.currentSec,
       currentLabGroup: identity.currentLabGroup,
       facultyInitials: identity.facultyInitials,
+      guestSource: identity.role === "guest" ? guestSource(req.headers) : undefined,
     })
   } catch (err) {
     console.error("[chat] failed to mint internal JWT:", err)

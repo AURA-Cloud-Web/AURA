@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from "@testing-library/react"
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { signOut, useSession } from "next-auth/react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
@@ -55,7 +55,7 @@ describe("command palette", () => {
     expect(onClose).toHaveBeenCalled()
   })
 
-  it("asks AURA what it can't find, lists recent chats, and signs out", () => {
+  it("asks AURA what it can't find, lists recent chats, and signs out", async () => {
     localStorage.setItem("aura-threads-v3:account%3A202401001", JSON.stringify([{ id: "t 1", title: "Hostel fees", updatedAt: 1, messages: [] }]))
     render(<CommandPalette onClose={vi.fn()} />)
     fireEvent.click(screen.getByRole("option", { name: "Hostel fees" }))
@@ -67,7 +67,7 @@ describe("command palette", () => {
     expect(nav.push).toHaveBeenLastCalledWith("/?prompt=who%20runs%20the%20library")
     fireEvent.change(box, { target: { value: "log out" } })
     fireEvent.click(screen.getByRole("option", { name: "Sign out" }))
-    expect(signOut).toHaveBeenCalled()
+    await waitFor(() => expect(signOut).toHaveBeenCalled())
   })
 
   it("opens and closes on Ctrl+K, but not before signing in", async () => {

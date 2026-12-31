@@ -19,4 +19,5 @@ def author(identity):
 
 
 def unified_planning():
-    return enabled() or os.getenv("AURA_UNIFIED_PLANNER", "false").lower() == "true"
+    """Whether one planner call reads the question. Campus Pulse needs it, whatever the setting says."""
+    return enabled() or os.getenv("AURA_UNIFIED_PLANNER", "true").strip().lower() == "true"

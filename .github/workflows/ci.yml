@@ -101,7 +101,7 @@ jobs:
             site=true backend=true database=true
           else
             site=$(has '^(aura/|vercel\.json$)')
-            database=$(has '^server/(db/|requirements-lite\.txt$|tests/test_fresh_migrations\.py$)')
+            database=$(has '^server/(db/|requirements-lite(\.lock)?\.txt$|tests/test_fresh_migrations\.py$)')
             # Everything but the site and plain documents: these tests also read data, scripts and reports.
             backend=$(grep -qvE '^(aura/|docs/|vercel\.json$|LICENSE$|NOTICE$|[^/]+\.md$)' <<< "$files" && echo true || echo false)
           fi
@@ -181,9 +181,9 @@ jobs:
         with:
           python-version: "3.11"
           cache: pip
-          cache-dependency-path: server/requirements-lite.txt
+          cache-dependency-path: server/requirements-lite.lock.txt
       - name: Install lightweight dependencies
-        run: pip install -r server/requirements-lite.txt pytest
+        run: pip install -r server/requirements-lite.lock.txt && pip install pytest
       - name: Migrate an empty database twice and check privileges
         run: python -m pytest server/tests/test_fresh_migrations.py -q --tb=short
         env:
@@ -267,17 +267,14 @@ jobs:
           python -m bandit -q -r ../api ../db pipeline -x /tests/ -lll -ii
 
       - name: Unit tests
-        # Lightweight unit suite — skip modules that need full RAG stack
-        # (Pinecone / torch / missing workflow tool packages).
+        # None of these needs a live service, a key or a model on disk.
         run: >
           timeout --signal=INT --kill-after=15s 300s pytest pipeline/tests
+          pipeline/memory/context_selection/tests
           ../tests/test_institution_resolver_and_privacy.py
           -n auto --dist loadfile
           -o faulthandler_timeout=90
           --tb=short
-          --ignore=pipeline/tests/test_dls_pipeline.py
-          --ignore=pipeline/tests/test_ingestion_metadata.py
-          --ignore=pipeline/tests/test_write_tool_removal.py
         env:
           INTERNAL_JWT_SECRET: test-internal-secret-for-auth-middleware
           INTERNAL_RESOLVE_SECRET: test-resolve-secret
@@ -294,7 +291,7 @@ jobs:
           wait $legacy
           wait $render
 
-      - name: Check procedure evidence for campus situations
+      - name: Known campus situations still find their evidence
         working-directory: ${{ github.workspace }}
         run: python scripts/check_situation_retrieval.py
 
@@ -340,17 +337,24 @@ jobs:
         with:
           python-version: "3.11"
           cache: pip
-          cache-dependency-path: server/requirements-lite.txt
+          cache-dependency-path: server/requirements-lite.lock.txt
       - name: Install the packages Render installs
-        run: pip install -r requirements-lite.txt pytest
+        run: pip install -r requirements-lite.lock.txt && pip install pytest
       - name: Migrate an empty database
         # First, because the tests below use the tables that it creates.
         run: python -m pytest tests/test_fresh_migrations.py -q --tb=short
+      - name: Saved facts in a real database
+        # The rest of this file runs with the unit tests, where there is no database.
+        run: python -m pytest rag/pipeline/tests/test_chat_admission_and_quotas.py -k in_postgres -q --tb=short
       - name: API, database and calendar tests
+        env:
+          # A test that skips because it finds no database or Redis makes this step fail.
+          AURA_TEST_SERVICES_EXPECTED: "true"
         # The bundle workflows run test_ingested_corpus.py. Here it would fail after every
         # document edit, and block the site, until the new bundle is merged.
         run: >
           python -m pytest tests rag/pipeline/tests/test_gcal_sync_and_writer.py
+          rag/pipeline/tests/test_campus_pulse_chat.py rag/pipeline/tests/test_campus_pulse_page.py
           -q --tb=short -o faulthandler_timeout=90
           --ignore=tests/test_fresh_migrations.py --ignore=tests/test_ingested_corpus.py
 
@@ -421,7 +425,7 @@ jobs:
         with:
           python-version: "3.11"
       - name: Install existing lightweight dependencies
-        run: pip install -r server/requirements-lite.txt pytest
+        run: pip install -r server/requirements-lite.lock.txt && pip install pytest
       - name: Verify wire and scope limits offline without provider secrets
         run: python -m pytest -q server/tests/test_phase5_live_probe.py server/tests/test_phase5_hosted_probe.py
       - name: Run only the remaining hosted public check
@@ -440,3 +444,22 @@ jobs:
           name: phase5-hosted-result
           path: reports/phase5/live-validation/*.json
           retention-days: 7
+
+  # One name for "everything that had to run has passed". The jobs above are left out when their
+  # files didn't change, and a required check that never runs would hold a pull request for ever.
+  # A rule for main can ask for this one instead.
+  result:
+    if: ${{ always() && github.event_name != 'workflow_dispatch' }}
+    needs: [changes, fresh-database, frontend, backend, integration, browser]
+    name: CI result
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Nothing failed or was cancelled
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+          CHANGES: ${{ needs.changes.result }}
+        run: |
+          echo "$RESULTS"
+          test "$CHANGES" = success
+          ! grep -qE 'failure|cancelled' <<< "$RESULTS"

@@ -104,6 +104,7 @@ export function TimetableEditModal({
     try {
       const { change_id } = await applyChange({
         kind: mode === "add" ? "add" : "replace",
+        replaces: mode === "edit" ? slot?.master_id ?? undefined : undefined,
         day,
         start_time: startTime,
         end_time: endTime || undefined,

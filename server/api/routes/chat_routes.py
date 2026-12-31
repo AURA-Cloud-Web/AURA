@@ -27,22 +27,27 @@ from api.deps import (
 from api.schemas import ChatRequest
 from pipeline import feature_switches
 from pipeline.exceptions import ContextLengthExceeded, RAGPipelineError
+from pipeline.generation.answer_generator import name_given_by_user
 from pipeline.memory.conversation_memory import get_conversation_memory, _truncate_tokens
 from pipeline.memory.user_memory import get_user_memory_store
 from pipeline.memory.history_hygiene import is_failed_reply, is_unverified_reply, session_tool_history
 from pipeline.memory.response_cache import get_response_cache
 from pipeline.caching.public_response import PublicCacheUnavailable, PublicResponseTurn
-from pipeline.campus_pulse import nodes as pulse
+from pipeline.campus_pulse import author as pulse_author, nodes as pulse
 from pipeline.campus_pulse.retriever import ttl as pulse_cache_ttl
 from pipeline.memory.cache_scope import shared_cache_scope
 from pipeline.query_diagnostics import QueryDiagnostics, collect_diagnostics
 from pipeline.llm_context import UserLLMKeys, bind_user_keys, own_key_count, reset_user_keys
+from pipeline.guardrails.wellness_guardrail import crisis_reply, with_support_line
 from pipeline.model_call_budget import (
     BUSY_MESSAGE, CHAT_DEADLINE_SECONDS, budget_snapshot, chat_call_limit, check_client_connected,
     model_call_budget, remaining_seconds,
 )
 from pipeline.performance.profiling import current_trace, profile_http, track
-from pipeline.rate_limiter import QuotaExceeded, daily_limit, own_key_ceiling, peek_remaining, question_reservation, _day_start
+from pipeline.rate_limiter import (
+    CONTRIBUTION_LIMIT_DETAIL, CONTRIBUTION_PREFIX, GUEST_SOURCE_PREFIX, QuotaExceeded, daily_limit, own_key_ceiling,
+    peek_remaining, question_reservation, _day_start,
+)
 from pipeline.user_llm_keys import load_keys
 from pipeline.limit_errors import ProviderLimitInfo, classify_provider_error
 from pipeline.token_budget import is_context_length_error
@@ -176,10 +181,25 @@ async def _quota_io(lock, operation, *args):
     return await asyncio.shield(task)
 
 
-def _finish_quota(reservation, successful, free_contribution=False):
-    if free_contribution:
-        reservation.waive_identity()
-    return reservation.finish(successful)
+def _finish_quota(reservation, successful, contributor=None, diagnostics=None):
+    if contributor:
+        reservation.contribute(contributor)
+    return reservation.finish(successful, _model_used(diagnostics))
+
+
+def _model_used(diagnostics) -> bool:
+    return diagnostics is not None and diagnostics.model_was_used()
+
+
+def _refund_quota(reservation, diagnostics):
+    reservation.refund(_model_used(diagnostics))
+
+
+def _contributor(result, identity, quota_key):
+    """Who wrote a Campus Pulse post in this turn, which is not one of their questions."""
+    if identity.role == "student" and isinstance(result, dict) and result.get("pulse_contribution"):
+        return pulse_author(identity) or quota_key
+    return None
 
 
 async def _start_worker(fn, reservation, quota_lock, identity, user_keys, deadline, *args,
@@ -313,11 +333,14 @@ def _cache_write_options(options, result):
 
 
 def _chat_reservation(key, identity, user_keys, ctx):
-    reservation = question_reservation(key, identity.role, own_key_count(user_keys))
+    reservation = question_reservation(key, identity.role, own_key_count(user_keys), identity.guest_source)
     if ctx and (ctx.pulse_draft_id or (ctx.pulse_write_only and identity.role == "student")):
-        reservation.waive_identity()
         if ctx.pulse_draft_id:
+            # Publishing or discarding a draft calls no model.
+            reservation.waive_identity()
             reservation.buckets.clear()
+        else:
+            reservation.contribute(pulse_author(identity) or key)
     return reservation
 
 
@@ -327,9 +350,14 @@ def _reserve_question(reservation, identity, has_own_key):
     except QuotaExceeded as exc:
         now = time.time()
         seconds_to_reset = max(1, int(_day_start(now) + 86400 - now))
+        if exc.bucket.startswith(CONTRIBUTION_PREFIX):
+            raise HTTPException(429, CONTRIBUTION_LIMIT_DETAIL.format(limit=exc.limit),
+                                headers={"Retry-After": str(seconds_to_reset), "X-Quota-Scope": "identity"}) from exc
         detail = f"Question limit reached ({exc.limit}/day)."
         if exc.platform:
             detail = f"AURA has reached its shared daily limit ({exc.limit}/day)."
+        if exc.bucket.startswith(GUEST_SOURCE_PREFIX):
+            detail = "Guests on your network have used their questions for today."
         if not has_own_key:
             detail += (
                 " Sign in and add your own Gemini or Groq API key in Settings to ask more."
@@ -609,6 +637,9 @@ def _inject_user_memory() -> bool:
 
 
 def _capture_success(store, identity: dict, request, memory, result) -> None:
+    # While nothing reads this memory, nothing is kept for it.
+    if not _inject_user_memory():
+        return
     if not _successful_answer(result, identity.get("role")) or result.get("is_personal_data"):
         return
     answer = str(result.get("answer") or "")
@@ -617,6 +648,27 @@ def _capture_success(store, identity: dict, request, memory, result) -> None:
     capture = _conversation_capture(memory.summary, memory.history, request.question)
     if capture:
         store.merge(identity, capture, thread_id=request.threadId)
+
+
+def _crisis_answer(body: ChatRequest, identity: Identity, started: float) -> dict | None:
+    """The helplines, before limits, queues, saved keys or a database can refuse the message."""
+    result = crisis_reply(body.question)
+    if result:
+        record_query_trace_async(
+            query_text="", user_role=identity.role, status=result["status"],
+            failure_stage=result["failure_stage"], failure_reason=result["failure_reason"],
+            latency_total_ms=int((time.time() - started) * 1000), is_personal_data=True,
+        )
+    return result
+
+
+async def _start_answer(question, *args, **kwargs):
+    """Start the worker. A refusal, such as a used-up limit, still names the helplines where they may matter."""
+    try:
+        return await _start_worker(*args, **kwargs)
+    except HTTPException as exc:
+        exc.detail = with_support_line(question, exc.detail, error=True)
+        raise
 
 
 @router.post("/chat")
@@ -628,6 +680,8 @@ async def chat(
 ):
     deadline = time.monotonic() + CHAT_DEADLINE_SECONDS
     t0 = time.time()
+    if crisis := _crisis_answer(body, identity, t0):
+        return crisis
     with track("request_context_and_cache_eligibility"):
         resolved, cache_scope = await _prepare_request(body, identity, req, deadline)
     history, display_profile, request_context, quota_key, quota_limit, user_keys = resolved
@@ -660,8 +714,8 @@ async def chat(
     quota_lock = asyncio.Lock()
     cancelled = Event()
     try:
-        worker, _ = await _start_worker(
-            _ask_with_memory, reservation, quota_lock, identity, user_keys, deadline,
+        worker, _ = await _start_answer(
+            body.question, _ask_with_memory, reservation, quota_lock, identity, user_keys, deadline,
             body, identity, history, display_profile, request_context, user_keys,
             diagnostics=diagnostics, cancelled=cancelled,
         )
@@ -675,10 +729,10 @@ async def chat(
                 raise asyncio.TimeoutError
             await asyncio.wait((worker,), timeout=wait_time)
         result = await asyncio.wait_for(asyncio.shield(worker), max(0, deadline - time.monotonic()))
-        free_contribution = identity.role == "student" and bool(result.get("pulse_contribution"))
+        contributor = _contributor(result, identity, quota_key)
         successful = _successful_answer(result, identity.role)
         disconnected = successful and req is not None and await req.is_disconnected()
-        remaining = await _quota_io(quota_lock, _finish_quota, reservation, successful, free_contribution)
+        remaining = await _quota_io(quota_lock, _finish_quota, reservation, successful, contributor, diagnostics)
     except asyncio.TimeoutError:
         record_query_trace_async(
             query_text=body.question, user_role=identity.role, erp_id=identity.erp_id,
@@ -686,7 +740,9 @@ async def chat(
             latency_total_ms=int((time.time() - t0) * 1000), diagnostics=diagnostics.snapshot(),
             is_personal_data=_unclassified_is_private(identity),
         )
-        return JSONResponse({"detail": "AURA reached its time limit. Please try again."}, status_code=504)
+        detail = with_support_line(
+            body.question, "AURA reached its time limit. Please try again.", error=True)
+        return JSONResponse({"detail": detail}, status_code=504)
     except HTTPException:
         raise
     except Exception as exc:
@@ -718,7 +774,7 @@ async def chat(
 
     finally:
         cancelled.set()
-        await _quota_io(quota_lock, reservation.refund)
+        await _quota_io(quota_lock, _refund_quota, reservation, diagnostics)
 
     if isinstance(result, dict):
         if successful and (provider := diagnostics.answer_provider()):
@@ -760,6 +816,8 @@ async def chat(
             notice = _key_notice(user_keys, skip_provider_reason=limit_info)
         else:
             notice, limit_info = _answer_feedback(user_keys, diagnostics, limit_info)
+        if result.get("status") == "failed":
+            result["answer"] = with_support_line(body.question, result.get("answer"))
         if notice and isinstance(result.get("answer"), str):
             result["answer"] += notice
         if limit_info:
@@ -903,6 +961,15 @@ async def chat_stream(
     # proxy route can pipe the body through untouched. Quota and auth errors
     # are raised before streaming starts and reach the client as real HTTP
     # status codes.
+    if crisis := _crisis_answer(body, identity, t0):
+        async def crisis_stream():
+            yield _sse({"type": "text-delta", "delta": crisis["answer"]})
+            yield _sse({"type": "personal-data-flag"})
+            yield "data: [DONE]\n\n"
+
+        return StreamingResponse(crisis_stream(), media_type="text/event-stream", headers={
+            "Cache-Control": "no-cache, no-transform", "X-Accel-Buffering": "no",
+        })
     with track("request_context_and_cache_eligibility"):
         resolved, cache_scope = await _prepare_request(body, identity, req, deadline)
     history, display_profile, request_context, quota_key, quota_limit, user_keys = resolved
@@ -973,7 +1040,8 @@ async def chat_stream(
         publish("delta", text)
 
     def on_profile_update(name: str) -> None:
-        publish("profile_update", name)
+        if name_given_by_user(name, body.question):
+            publish("profile_update", name)
 
     def on_status(status_event: dict) -> None:
         check_client_connected()
@@ -1019,8 +1087,7 @@ async def chat_stream(
             )
             # The answer has already streamed, so a disconnect from here on
             # still uses the question.
-            outcome["free_contribution"] = (identity.role == "student" and
-                                            isinstance(result, dict) and result.get("pulse_contribution"))
+            outcome["contributor"] = _contributor(result, identity, quota_key)
             outcome["successful"] = _successful_answer(result, identity.role)
             check_client_connected()
             _capture_success(user_memory_store, identity_dict, body, mem_result, result)
@@ -1132,7 +1199,8 @@ async def chat_stream(
                         diagnostics=diagnostics.snapshot(),
                     )
 
-                    final_remaining = await _quota_io(quota_lock, reservation.finish, False)
+                    final_remaining = await _quota_io(quota_lock, _finish_quota, reservation, False, None, diagnostics)
+                    user_msg = with_support_line(body.question, user_msg)
                     if not isinstance(exc, TimeoutError):
                         user_msg += _key_notice(user_keys, skip_provider_reason=limit_info)
                     yield _sse({"type": "quota", "remaining": final_remaining, "limit": quota_limit, "ownKey": bool(user_keys)})
@@ -1150,7 +1218,7 @@ async def chat_stream(
                 result = dict(result) if isinstance(result, dict) else {"answer": str(result)}
                 successful = _successful_answer(result, identity.role)
                 final_remaining = await _quota_io(
-                    quota_lock, _finish_quota, reservation, successful, outcome.get("free_contribution", False),
+                    quota_lock, _finish_quota, reservation, successful, outcome.get("contributor"), diagnostics,
                 )
                 answer = result.get("answer", "")
                 limit_info = _resolve_limit_info(None, user_keys, diagnostics)
@@ -1166,6 +1234,8 @@ async def chat_stream(
                     replaced_with_limit = True
                 elif not streamed_any and is_failed_result and (failure := _answer_failure_reason(diagnostics)):
                     answer = failure + " Please retry shortly."
+                if is_failed_result:
+                    answer = with_support_line(body.question, answer)
                 if not streamed_any and answer:
                     yield _sse({"type": "text-delta", "delta": answer})
                 if is_failed_result or is_ctx_answer:
@@ -1264,11 +1334,11 @@ async def chat_stream(
         finally:
             await asyncio.shield(cancel_worker())
 
-    def settle_on_close(successful, free_contribution):
+    def settle_on_close(successful, contributor):
         if successful and reservation.pending:
-            _finish_quota(reservation, True, free_contribution)
+            _finish_quota(reservation, True, contributor)
         else:
-            reservation.refund()
+            _refund_quota(reservation, diagnostics)
 
     cleanup = None
 
@@ -1277,13 +1347,13 @@ async def chat_stream(
         cancelled.set()
         if cleanup is None:
             cleanup = asyncio.create_task(_quota_io(
-                quota_lock, settle_on_close, outcome.get("successful", False), outcome.get("free_contribution", False),
+                quota_lock, settle_on_close, outcome.get("successful", False), outcome.get("contributor"),
             ))
             cleanup.add_done_callback(_observe_task_result)
         return cleanup
 
-    worker, remaining = await _start_worker(
-        _run, reservation, quota_lock, identity, user_keys, deadline, diagnostics=diagnostics, cancelled=cancelled,
+    worker, remaining = await _start_answer(
+        body.question, _run, reservation, quota_lock, identity, user_keys, deadline, diagnostics=diagnostics, cancelled=cancelled,
     )
     headers = {
         "Cache-Control": "no-cache, no-transform",

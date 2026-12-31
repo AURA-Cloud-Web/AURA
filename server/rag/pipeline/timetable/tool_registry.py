@@ -404,7 +404,9 @@ CHECK_MY_SCHEDULE = Tool(
         "start_time and end_time: 24-hour 'HH:MM' (e.g. '14:00'), always given TOGETHER to "
         "get a free/busy verdict for that window; omit BOTH to just list that day's classes. "
         "Convert a spoken time to 24-hour yourself (\"2 to 4\" in a class-timetable context "
-        "means 14:00-16:00, not 02:00-04:00)."
+        "means 14:00-16:00, not 02:00-04:00). "
+        "The answer knows holidays, breaks and exams: when it has no_classes_because, say that reason and "
+        "that no classes run that day. runs_on_the_timetable_of names the weekday whose classes run instead."
     ),
     parameters={
         "type": "object",

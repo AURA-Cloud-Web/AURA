@@ -40,13 +40,25 @@ _ASKED_KEY = "aura:public-cache:asked"
 _RELATIVE = (
     r"to-?day|to-?night|tomorrow|yesterday|now|current(?:ly)?|presently|ongoing|upcoming|coming|next|soon|"
     r"already|yet|remaining|ago|passed|(?:this|last)\s+(?:week|month|year|sem\w*|term|time)|days?\s+left|"
+    r"\d+\s+(?:more\s+)?(?:days?|weeks?|months?|hours?)\s+(?:until|till|to\s+go|away)|countdown|"
+    r"in\s+progress|under\s*way|suspended|postponed|cancell?ed|rescheduled|temporar(?:y|ily)|"
+    r"(?:will|is|are)\s+(?:be\s+)?(?:held|open(?:ed)?|closed|live|over|scheduled)|"
+    r"(?:mon|tues|wednes|thurs|fri|satur|sun)days?|"
     r"aaj|kal|abhi|parso|agl[aei]|pichl[aei]"
 )
 _DATED_ANSWER = re.compile(rf"\b(?:{_RELATIVE})\b", re.I)
 _DATED_QUESTION = re.compile(
     rf"\b(?:{_RELATIVE}|when|kab|last|latest|recent(?:ly)?|newest|still|dates?|deadlines?|due|"
-    r"schedules?|timetables?|calendars?|holidays?|vacations?|expired?)\b", re.I,
+    r"until|till|how\s+many\s+days|open|closed|status|schedules?|timetables?|calendars?|holidays?|vacations?|expired?)\b", re.I,
 )
+
+# Folders whose documents hold for years. Anything else, such as news, events,
+# notices or admissions, is only trusted for the day, whatever its wording.
+_LASTING_FOLDERS = frozenset({
+    "academics", "achievements", "administration", "alumni", "faculty", "governance", "infrastructure",
+    "people", "placements", "policies", "research", "student_services",
+})
+_CHANGING_PATH = re.compile(r"calendar|time_?table|schedule|event|notice|circular|advisor|registration|orientation|admission", re.I)
 
 # Both scripts are atomic, so several servers can share one cache.
 #
@@ -137,6 +149,15 @@ def _is_valid(payload: dict) -> bool:
     )
 
 
+def _from_lasting_documents(sources) -> bool:
+    for source in sources:
+        path = str(source.get("path") or "") if isinstance(source, dict) else str(source)
+        parts = [part for part in path.split("/") if part and part != "data"]
+        if len(parts) < 2 or parts[0] not in _LASTING_FOLDERS or _CHANGING_PATH.search(path):
+            return False
+    return True
+
+
 def _seconds_left_today() -> int:
     now = now_ist()
     midnight = datetime.combine(now.date() + timedelta(days=1), datetime.min.time(), tzinfo=now.tzinfo)
@@ -180,7 +201,7 @@ def _cache_version() -> str:
     packing = os.getenv("AURA_DEDUP_EVIDENCE", "true").lower() == "true"
     node17 = os.getenv("AURA_NODE17_PUBLIC_EXECUTION", "false").lower() == "true"
     return (
-        f"context-free-v10-{route}-{quality}-{corpus}-{prompt}"
+        f"context-free-v11-{route}-{quality}-{corpus}-{prompt}"
         f"-dedup{int(packing)}-node17{int(node17)}-{routing_revision()}"
     )
 
@@ -255,6 +276,7 @@ class ResponseCache:
         try:
             durable = not (
                 today_only or ttl_seconds or _DATED_QUESTION.search(query) or _DATED_ANSWER.search(payload["answer"])
+                or not _from_lasting_documents(payload["sources"])
             )
             if not ttl_seconds:
                 ttl_seconds = _DURABLE_TTL_S if durable else _seconds_left_today()

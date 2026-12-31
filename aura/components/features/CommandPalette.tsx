@@ -2,11 +2,12 @@
 
 import { useId, useMemo, useState, type KeyboardEvent } from "react"
 import { usePathname, useRouter } from "next/navigation"
-import { signOut, useSession } from "next-auth/react"
+import { useSession } from "next-auth/react"
 import { CornerDownLeft, LogOut, MessageSquare, MoveRight, Search, SunMoon } from "lucide-react"
 
 import { Dialog } from "@/components/ui/dialog"
 import { commandsFor, matchCommands, type Command } from "@/lib/commands"
+import { signOutHere } from "@/lib/sign-out"
 import { toggleTheme } from "@/lib/theme"
 import { cn } from "@/lib/utils"
 
@@ -39,7 +40,7 @@ export function CommandPalette({ onClose }: { onClose: () => void }) {
   const run = (command: Command) => {
     onClose()
     if (command.action === "theme") toggleTheme()
-    else if (command.action === "sign-out") void signOut({ callbackUrl: "/login" })
+    else if (command.action === "sign-out") void signOutHere()
     else if (command.href) router.push(command.href)
   }
 

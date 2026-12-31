@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import json
+from contextlib import contextmanager, nullcontext
+from types import SimpleNamespace
 
 import pytest
 from fastapi import FastAPI
@@ -65,7 +67,7 @@ def mock_db(monkeypatch):
             u = store["users"].get(email)
             return [u] if u else []
 
-        if "FROM role_bindings" in sql_norm and "SELECT id FROM" in sql_norm:
+        if "FROM role_bindings" in sql_norm and "SELECT id" in sql_norm:
             erp_id = params[0]
             wanted = params[1] if isinstance(params[1], list) else [params[1]]
             return [
@@ -112,13 +114,14 @@ def mock_db(monkeypatch):
 
         if "UPDATE user_identity_map" in sql_norm and "SET role =" in sql_norm:
             role, email = params
+            assert "is_active" not in sql_norm
             if email in store["users"]:
                 store["users"][email]["role"] = role
-                store["users"][email]["is_active"] = True
             return
 
         if "UPDATE role_bindings SET revoked = TRUE" in sql_norm:
             erp_id, wanted = params
+            wanted = wanted if isinstance(wanted, list) else [wanted]
             for b in store["bindings"]:
                 if b["erp_id"] == erp_id and b["binding"] in wanted and not b["revoked"]:
                     b["revoked"] = True
@@ -128,10 +131,17 @@ def mock_db(monkeypatch):
 
     monkeypatch.setattr(admin_routes.db_conn, "query", query)
     monkeypatch.setattr(admin_routes.db_conn, "execute", execute)
+
+    @contextmanager
+    def get_conn():
+        cursor = SimpleNamespace(execute=execute)
+        yield SimpleNamespace(cursor=lambda: nullcontext(cursor))
+
+    monkeypatch.setattr(admin_routes.db_conn, "get_conn", get_conn)
     monkeypatch.setattr(
         admin_routes,
-        "resolve_effective_role",
-        lambda identity: "admin_staff" if identity.role == "admin" else identity.role,
+        "resolve_admin_role",
+        lambda identity: {"ADMIN001": "admin_staff", "SUPER001": "superadmin"}.get(identity.erp_id),
     )
     return store
 
@@ -159,7 +169,7 @@ def test_granting_an_admin_only_student_gives_the_student_role_back(mock_db):
         "email": email, "erp_id": "202401402", "role": "admin", "dept": "ICT", "is_active": True,
     }
     mock_db["bindings"].append({"id": "b", "erp_id": "202401402", "binding": "admin_staff", "revoked": False})
-    res = client.post("/admin/users/access", headers=auth_headers("202401402"), json={"email": email})
+    res = client.post("/admin/users/access", headers=auth_headers(), json={"email": email})
     assert res.status_code == 200
     assert res.json()["admin_staff_binding_added"] is False
     assert mock_db["users"][email]["role"] == "student"
@@ -245,7 +255,10 @@ def test_revoke_removes_every_admin_level_binding(mock_db):
         {"id": "s", "erp_id": "202401476", "binding": "superadmin", "revoked": False},
         {"id": "c", "erp_id": "202401476", "binding": "class_advisor:ICT:2024", "revoked": False},
     ]
-    res = client.request("DELETE", "/admin/users/access", headers=auth_headers(), json={"email": email})
+    refused = client.request("DELETE", "/admin/users/access", headers=auth_headers(), json={"email": email})
+    assert refused.status_code == 403
+    assert sum(not b["revoked"] for b in mock_db["bindings"]) == 3
+    res = client.request("DELETE", "/admin/users/access", headers=auth_headers("SUPER001"), json={"email": email})
     assert res.status_code == 200
     assert res.json()["bindings_revoked"] == 2
     assert [b["binding"] for b in mock_db["bindings"] if not b["revoked"]] == ["class_advisor:ICT:2024"]

@@ -41,6 +41,10 @@ def eligible(state, routes):
     )
 
 
+# Asked for, allowed, and still not carried out in this turn.
+_NOT_DONE = {Status.DEPENDENCY, Status.CONDITION, Status.CLARIFICATION, Status.ALTERNATIVE}
+
+
 def _restricted(state, reason, answer=None):
     out = clarify(state, reason, answer) if answer else clarify(state, reason)
     out["result"]["failure_stage"] = "execution_handoff"
@@ -148,21 +152,24 @@ def _attach_validated(state):
                 ),
             )
         )
-    # Independent safe reads may continue when a prerequisite still needs to run.
+    left_out = [op.query for op in handoff.operations if op.route is None and op.status in _NOT_DONE]
+    # Independent safe reads may continue when another part is left out.
     if state.get("result") is not None:
         if not (
             state["result"].get("failure_stage") == "intent_planning"
             and (
-                handoff.deferred_operation_ids
+                left_out
                 and all(op.operation_type is OperationType.READ for op in active)
                 or any("argument_clarification_only" in op.reason_codes for op in active)
             )
         ):
             return state
         state["result"] = None
-    if handoff.deferred_operation_ids and any(op.route is None for op in handoff.operations):
+    if left_out:
+        parts = " and ".join(f"“{part.rstrip(' .?!')}”" for part in left_out)
         state.setdefault("prefix_parts", []).append(
-            "The dependent or conditional part still needs more information. No changes were made."
+            f"I haven't done this part yet: {parts}. Please send it as a message of its own, with all the details. "
+            "No changes were made."
         )
     state["questions"] = list(dict.fromkeys(op.query for op in active))
     state["standalone_query"] = " ".join(state["questions"])

@@ -29,6 +29,7 @@ Usage:
 """
 
 import csv
+import os
 import sys
 import argparse
 from pathlib import Path
@@ -94,6 +95,11 @@ def load_csv(path: str) -> list[dict]:
     return rows
 
 
+def _term(user: dict) -> str | None:
+    """The term that the section in the file is for."""
+    return os.environ.get("CURRENT_SEMESTER_LABEL", "").strip() or None if user["current_sem"] else None
+
+
 def upsert(user: dict, dry_run: bool) -> str:
     existing = db_conn.query(
         """SELECT erp_id, email, role, dept, is_active,
@@ -105,10 +111,10 @@ def upsert(user: dict, dry_run: bool) -> str:
         if not dry_run:
             db_conn.execute(
                 """INSERT INTO user_identity_map
-                     (erp_id, email, role, dept, full_name, current_year, current_sem, current_sec)
-                   VALUES (%s,%s,%s,%s,%s,%s,%s,%s)""",
+                     (erp_id, email, role, dept, full_name, current_year, current_sem, current_sec, cohort_term)
+                   VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s)""",
                 (user["erp_id"], user["email"], user["role"], user["dept"],
-                 user["full_name"], user["current_year"], user["current_sem"], user["current_sec"]),
+                 user["full_name"], user["current_year"], user["current_sem"], user["current_sec"], _term(user)),
             )
         return "INSERT"
     ex = existing[0]
@@ -123,10 +129,10 @@ def upsert(user: dict, dry_run: bool) -> str:
             db_conn.execute(
                 """UPDATE user_identity_map
                    SET email=%s, role=%s, dept=%s, is_active=TRUE,
-                       full_name=%s, current_year=%s, current_sem=%s, current_sec=%s
+                       full_name=%s, current_year=%s, current_sem=%s, current_sec=%s, cohort_term=%s
                    WHERE erp_id=%s""",
                 (user["email"], user["role"], user["dept"],
-                 user["full_name"], user["current_year"], user["current_sem"], user["current_sec"],
+                 user["full_name"], user["current_year"], user["current_sem"], user["current_sec"], _term(user),
                  user["erp_id"]),
             )
         return "UPDATE"

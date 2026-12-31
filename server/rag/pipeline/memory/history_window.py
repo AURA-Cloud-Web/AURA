@@ -5,7 +5,7 @@ import os
 import re
 from pipeline.memory.history_hygiene import safe_history
 
-_DATA_PERIOD_LINE_RE = re.compile(r"^\s*Data period:.*$", re.MULTILINE)
+_DATA_PERIOD_LINE_RE = re.compile(r"^[^\S\n]*Data period:.*$", re.MULTILINE)
 
 
 def _positive_env(name: str, default: int) -> int:

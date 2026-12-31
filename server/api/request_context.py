@@ -100,6 +100,27 @@ class AcademicScope:
 
 
 @dataclass(frozen=True)
+class WiderScope(AcademicScope):
+    """The student's own scope, and the public pages of programmes that the question names.
+
+    Which rules apply to a student is not a question of access: a signed-out guest reads
+    the same public pages.
+    """
+    named_programmes: tuple[tuple[str, Optional[str]], ...] = ()
+
+    def document_is_eligible(self, metadata: dict) -> bool:
+        if super().document_is_eligible(metadata):
+            return True
+        roles = metadata.get("authorization") or ()
+        return (
+            "public" in ((roles,) if isinstance(roles, str) else roles)
+            and metadata.get("applicability_scope") in {"programme", "curriculum"}
+            and any(metadata.get("programme_id") == programme and (branch is None or metadata.get("branch_id") == branch)
+                    for programme, branch in self.named_programmes)
+        )
+
+
+@dataclass(frozen=True)
 class RequestContext:
     identity: Identity
     effective_role: str

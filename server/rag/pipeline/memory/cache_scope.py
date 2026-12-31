@@ -1,6 +1,5 @@
 """Server-verified namespaces for context-free public questions."""
 from __future__ import annotations
-from dataclasses import asdict
 import json
 import logging
 import os
@@ -18,6 +17,22 @@ if TYPE_CHECKING:
     from api.auth import Identity
     from api.request_context import RequestContext
     from api.schemas import ChatRequest
+
+
+# What decides which documents a student may see and which rules apply to them. Row numbers
+# and versions stay out: they are different for every student and change at every sign-in.
+_AUDIENCE = (
+    "degree_level", "programme_id", "branch_id", "department_id", "admission_year", "current_semester",
+    "academic_status", "expected_graduation_year", "curriculum_version", "regulation_version",
+    "registered_course_codes", "elective_course_codes", "profile_stale", "enrollment_stale",
+)
+
+
+def _audience(scope) -> dict | None:
+    if scope is None:
+        return None
+    values = {name: getattr(scope, name) for name in _AUDIENCE}
+    return {name: sorted(value) if isinstance(value, tuple) else value for name, value in values.items()}
 
 
 def shared_cache_scope(body: ChatRequest, identity: Identity,
@@ -75,8 +90,5 @@ def shared_cache_scope(body: ChatRequest, identity: Identity,
     scope = request_context.academic_scope
     if identity.role == "student" and scope is None:
         return None
-    academic = asdict(scope) if scope is not None else None
-    if academic is not None:
-        academic.pop("erp_id", None)
     return {**freshness, "roles": sorted(get_allowed_roles(request_context.effective_role)),
-            "department": identity.dept, "academic_scope": academic}
+            "department": identity.dept, "academic_scope": _audience(scope)}

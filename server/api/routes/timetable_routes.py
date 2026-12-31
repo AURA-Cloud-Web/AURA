@@ -81,6 +81,7 @@ class TimetableChangeIn(BaseModel, extra="forbid"):
     room: Optional[str] = Field(None, max_length=64)
     faculty_name: Optional[str] = Field(None, max_length=128)
     note: Optional[str] = Field(None, max_length=500)
+    replaces: Optional[str] = Field(None, max_length=64)
 
 
 @router.post("/me/changes")
@@ -105,6 +106,7 @@ def add_my_timetable_change(body: TimetableChangeIn, identity: Identity = Depend
             room=body.room,
             faculty_name=body.faculty_name,
             note=body.note,
+            replaces=body.replaces,
         )
     except TimetableError as e:
         raise HTTPException(status_code=e.status_code, detail=str(e))
@@ -228,6 +230,10 @@ def subscribe_to_push(body: PushSubscriptionIn, identity: Identity = Depends(req
         raise HTTPException(status_code=403, detail="Only students and faculty can subscribe to calendar notifications.")
 
     endpoint = _validate_push_endpoint(body.endpoint)
+    try:
+        notifier.validate_push_keys(body.keys.p256dh, body.keys.auth)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
 
     existing = db_conn.query(
         "SELECT id FROM push_subscriptions WHERE endpoint = %s", (endpoint,)
@@ -247,6 +253,19 @@ def subscribe_to_push(body: PushSubscriptionIn, identity: Identity = Depends(req
             (str(uuid.uuid4()), identity.erp_id, endpoint, body.keys.p256dh, body.keys.auth, body.user_agent),
         )
     return {"status": "subscribed"}
+
+
+@push_router.get("/subscribe")
+def is_subscribed_to_push(
+    endpoint: str = Query(..., min_length=1, max_length=2048),
+    identity: Identity = Depends(require_identity),
+):
+    """Whether notifications to this browser are the caller's own. Someone else's look like none at all."""
+    rows = db_conn.query(
+        "SELECT 1 FROM push_subscriptions WHERE endpoint = %s AND erp_id = %s AND is_active = TRUE",
+        (endpoint, identity.erp_id),
+    )
+    return {"subscribed": bool(rows)}
 
 
 @push_router.delete("/subscribe")
@@ -289,7 +308,7 @@ def get_cohort_profile(identity: Identity = Depends(require_identity)):
         raise HTTPException(status_code=403, detail="Only students have a cohort profile.")
     
     rows = db_conn.query(
-        "SELECT current_year, current_sem, current_sec, current_lab_group, COALESCE(timetable_dept, dept) AS dept "
+        "SELECT current_year, current_sem, current_sec, current_lab_group, cohort_term, COALESCE(timetable_dept, dept) AS dept "
         "FROM user_identity_map WHERE erp_id = %s AND is_active = TRUE",
         (identity.erp_id,),
     )
@@ -304,7 +323,7 @@ def get_cohort_profile(identity: Identity = Depends(require_identity)):
             "is_configured": False
         }
         
-    row = rows[0]
+    row = service.current_cohort(rows[0])
     year = row.get("current_year")
     sem = row.get("current_sem")
     sec = row.get("current_sec")

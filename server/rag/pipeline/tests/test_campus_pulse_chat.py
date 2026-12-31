@@ -13,7 +13,7 @@ import pytest
 from api.auth import Identity
 from api.request_context import RequestContext
 from pipeline.aura_chat_graph import AuraChatGraph
-from pipeline.campus_pulse import author, entities, moderator, nodes, retriever, store
+from pipeline.campus_pulse import author, entities, moderator, nodes, reports, retriever, store
 from pipeline.inference_router import InferenceRouter
 from pipeline.retrieval.context_builder import ContextBuilder
 from pipeline.retrieval.folder_planner import validate_plan
@@ -162,6 +162,12 @@ def test_exhausted_free_quota_and_platform_cap(graph, monkeypatch):
     assert final.buckets == {} and final.reserve() == final.finish(True) == 0
 
 
+@pytest.fixture(autouse=True)
+def nobody_is_named(monkeypatch):
+    """Without a database there are no names to compare with. `services` brings the real check back."""
+    monkeypatch.setattr(entities, "query", lambda *a: [])
+
+
 @pytest.fixture
 def services(monkeypatch):
     from pathlib import Path
@@ -169,15 +175,20 @@ def services(monkeypatch):
     import psycopg2.extras
     import redis
     from db.seeds import seed_campus_entities as seed
-    pg, url = os.getenv("PULSE_TEST_POSTGRES_URL"), os.getenv("PULSE_TEST_REDIS_URL")
+    # The names that every other database test uses, so CI can't leave these out unnoticed.
+    pg, url = os.getenv("AURA_TEST_POSTGRES_DSN"), os.getenv("AURA_TEST_REDIS_URL")
     if not pg or not url:
-        pytest.skip("Set PULSE_TEST_POSTGRES_URL and PULSE_TEST_REDIS_URL to disposable services")
+        pytest.skip("Set AURA_TEST_POSTGRES_DSN and AURA_TEST_REDIS_URL to disposable services")
     schema = "pulse_test_" + uuid.uuid4().hex
     with psycopg2.connect(pg) as conn, conn.cursor() as cur:
         cur.execute("CREATE SCHEMA " + schema)
         cur.execute("SET search_path TO " + schema)
         cur.execute((Path(seed.__file__).resolve().parents[1] / "migrations/018_campus_pulse.sql").read_text())
         cur.execute((Path(seed.__file__).resolve().parents[1] / "migrations/021_professor_feedback.sql").read_text())
+        cur.execute((Path(seed.__file__).resolve().parents[1] / "migrations/041_review_reports.sql").read_text())
+        cur.execute("CREATE TABLE user_identity_map (full_name text)")
+        cur.execute("INSERT INTO user_identity_map VALUES ('Rahul Mehta'), ('Arpit Rana')")
+        cur.execute("GRANT SELECT ON user_identity_map TO aura_app")
         cur.execute("GRANT USAGE ON SCHEMA " + schema + " TO aura_app")
     @contextmanager
     def connection():
@@ -195,6 +206,7 @@ def services(monkeypatch):
             return list(cur.fetchall())
     cache = redis.Redis.from_url(url, decode_responses=True)
     monkeypatch.setattr(store, "get_conn", connection)
+    monkeypatch.setattr(reports, "get_conn", connection)
     monkeypatch.setattr(seed, "get_conn", connection)
     for module in (store, retriever, entities):
         monkeypatch.setattr(module, "query", rows)
@@ -588,6 +600,24 @@ def test_teaching_review_is_separate_and_confirmed(graph, services, monkeypatch)
     assert len(calls) == 1
     with pytest.raises(ValueError, match="teaching"):
         moderator.validate(review, "professor", "Unrelated feedback")
+
+
+@pytest.mark.parametrize("reply", [
+    "4/5, good lectures", "4/5 my classes with them were fun", "5/5, explains well", "3/5 the lectures run long",
+    "2/5, slides only", "4/5 keeps to the schedule", "4/5, helpful after classes", "5/5 clear and patient",
+    "4/5, if you like maths you will enjoy it", "3/5 don't expect slides", "4/5 would add more labs next semester",
+])
+def test_everyday_words_do_not_stop_a_review(graph, services, monkeypatch, reply):
+    rows, _ = services
+    thread = uuid.uuid4().hex
+    completions(monkeypatch, [{"overall_rating": int(reply[0]), "teaching_only": True, "clean_summary": "Clear examples."}])
+
+    def turn(text):
+        return graph.chat(text, request_context=nodes.request_context(context(), text, thread))["answer"]
+
+    turn("Post a professor review for Arpit Rana")
+    assert "confirm" in turn(reply)
+    assert not rows("SELECT * FROM campus_reviews")
 
 
 def test_rankings_by_cuisine_and_canteen(graph, services):

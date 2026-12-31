@@ -147,3 +147,8 @@ export async function readJsonBody(req: Request): Promise<{ ok: true; data: unkn
 export function isValidIdSegment(value: string): boolean {
   return /^[a-zA-Z0-9_-]{1,128}$/.test(value)
 }
+
+/** Ids of people. A professor's comes from the email address, so it may have dots: FAC_ABHIJIT.M */
+export function isValidErpId(value: string): boolean {
+  return /^[A-Za-z0-9_.-]{1,64}$/.test(value) && value !== "." && !value.includes("..")
+}

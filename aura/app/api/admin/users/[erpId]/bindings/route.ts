@@ -1,22 +1,12 @@
 import { NextResponse } from "next/server"
 import { getServerSession } from "next-auth"
 import { z } from "zod"
+import { isValidErpId } from "@/lib/api/calendar-proxy"
 import { forwardIdempotencyKey } from "@/lib/api/idempotency"
 import { isAdminUser } from "@/lib/auth/admin"
 import { authOptions } from "@/lib/auth/options"
 import { signInternalJwt } from "@/lib/auth/internal-jwt"
 import { BACKEND_TIMEOUT_MS, backendUrl } from "@/lib/api/backend"
-
-const ERP_ID_RE = /^[A-Za-z0-9_.-]{1,64}$/
-
-function isValidErpId(erpId: string): boolean {
-  return (
-    ERP_ID_RE.test(erpId) &&
-    erpId !== "." &&
-    erpId !== ".." &&
-    !erpId.includes("..")
-  )
-}
 
 const bindingSchema = z.object({
   binding: z.string().min(1).max(512),

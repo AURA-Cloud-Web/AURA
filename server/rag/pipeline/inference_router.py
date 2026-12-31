@@ -56,6 +56,20 @@ class ProvidersRateLimited(RAGPipelineError):
     HTTP 429, so the reply should say AURA is busy rather than broken."""
 
 
+# A reported wait of up to this long is waited out. After a longer one another provider answers.
+_SHORT_WAIT_S = 3.0
+
+
+def _short_wait(seconds: float | None) -> float | None:
+    """The time to wait for a limit that ends soon, if this question has it to spare."""
+    from pipeline.model_call_budget import remaining_seconds
+
+    if seconds is None or seconds > _SHORT_WAIT_S:
+        return None
+    left = remaining_seconds()
+    return None if left is not None and seconds > left - 10.0 else seconds + 0.1
+
+
 class _CandidateUnavailable(RAGPipelineError):
     pass
 
@@ -321,7 +335,7 @@ class _Completions:
         )
         from pipeline.performance.admission import provider_slot
         from pipeline.performance.provider_stream import MeteredStream
-        from pipeline.query_diagnostics import record_attempt, record_degraded
+        from pipeline.query_diagnostics import record_attempt, record_degraded, record_dispatch
         from pipeline.token_budget import TokenBudget
 
         charge_direct_call()
@@ -416,6 +430,7 @@ class _Completions:
 
             release = True
             try:
+                record_dispatch()
                 with track("provider_create"):
                     result = self._raw.chat.completions.create(**kwargs)
                 if kwargs.get("stream"):
@@ -1045,11 +1060,14 @@ class InferenceRouter:
         groq_tpm = False
         groq_fallback = preferred == "gemini"
 
-        def try_gemini(*, oversized):
-            if preferred == "groq" and not utility and not oversized:
-                # A small answer fits Groq on its own. A temporary TPM window
-                # may rotate Groq keys, but should not spend a Gemini request.
-                unavailable.update(i for i, c in enumerate(cands) if c.provider.name == "gemini")
+        waited_for_groq = False
+
+        def try_gemini(idx, *, oversized):
+            if (preferred == "groq" and not utility and not oversized
+                    and cls._has_untried_sibling(cands, idx, unavailable | round_tried)):
+                # A small answer fits Groq on its own, so another Groq key goes
+                # first. Gemini requests are for when no Groq key can take it.
+                failing_providers.discard("groq")
                 return False
             # Stay inside the approved candidate pool and the request's call budget.
             # A refused Groq call must not consume the only retry for Gemini.
@@ -1205,7 +1223,7 @@ class InferenceRouter:
                     failing_providers.add("groq")
                     if oversized:
                         unavailable.update(i for i, c in enumerate(cands) if c.provider.name == "groq")
-                    if try_gemini(oversized=oversized):
+                    if try_gemini(idx, oversized=oversized):
                         attempt -= 1
                 elif (
                     isinstance(exc, _KeyUnavailable) and idx not in spared
@@ -1241,7 +1259,21 @@ class InferenceRouter:
                     if status == 413:
                         from pipeline.model_call_budget import refund_call
                         refund_call()
-                    to_gemini = try_gemini(oversized=limit_detail.limit_kind == "tpm_request_too_large")
+                    oversized = limit_detail.limit_kind == "tpm_request_too_large"
+                    if preferred == "groq" and not utility and not oversized and not waited_for_groq:
+                        wait = _short_wait(retry_after_seconds(limit_detail.retry_after))
+                        if wait is not None:
+                            # The window opens in a moment. Waiting saves a Gemini request.
+                            from pipeline.model_call_budget import refund_call, wait_within_budget
+                            waited_for_groq = True
+                            refund_call()
+                            record_degraded("provider.groq.tpm_waited")
+                            wait_within_budget(wait)
+                            round_tried.discard(idx)
+                            failing_providers.discard("groq")
+                            attempt -= 1
+                            continue
+                    to_gemini = try_gemini(idx, oversized=oversized)
                     if to_gemini:
                         attempt -= 1
                 elif not key_refused:

@@ -73,11 +73,15 @@ class Identity:
     current_sem:  Optional[int] = None
     current_sec:  Optional[str] = None
     current_lab_group: Optional[str] = None
+    # When this browser last went through Google, in seconds. Unknown for cookies from before it was kept.
+    signed_in_at: Optional[float] = None
     # Faculty counterpart of the cohort fields above — the short code (e.g.
     # "AM1") that timetable_master.faculty_name is matched against in
     # pipeline/timetable/service.get_faculty_rows(). Display/lookup only,
     # never used for authz. Only populated when role == "faculty".
     faculty_initials: Optional[str] = None
+    # Guests only: a keyed hash of the network they write from (see aura/lib/auth/guest-identity.ts).
+    guest_source: Optional[str] = None
 
     @property
     def user_id(self) -> str:
@@ -160,13 +164,19 @@ def require_identity(
         role=role,
         dept=dept,
         email=email,
+        signed_in_at=claims.get("signedInAt") if type(claims.get("signedInAt")) in (int, float) else None,
         full_name=claims.get("fullName") if isinstance(claims.get("fullName"), str) else None,
         current_year=claims.get("currentYear") if isinstance(claims.get("currentYear"), int) else None,
         current_sem=claims.get("currentSem") if isinstance(claims.get("currentSem"), int) else None,
         current_sec=claims.get("currentSec") if isinstance(claims.get("currentSec"), str) else None,
         current_lab_group=claims.get("currentLabGroup") if isinstance(claims.get("currentLabGroup"), str) else None,
         faculty_initials=claims.get("facultyInitials") if isinstance(claims.get("facultyInitials"), str) else None,
+        guest_source=_guest_source(role, claims.get("guestSource")),
     )
+
+
+def _guest_source(role: str, value) -> Optional[str]:
+    return value if role == "guest" and isinstance(value, str) and 0 < len(value) <= 64 else None
 
 
 get_current_identity = require_identity

@@ -1,12 +1,5 @@
-import { signOut } from "next-auth/react"
+import { signOutHere } from "@/lib/sign-out"
 import { toastError } from "@/lib/toast"
-
-/**
- * Sign out and clear client session state.
- */
-export async function logout(): Promise<void> {
-  await signOut({ callbackUrl: "/login" })
-}
 
 /**
  * Same-origin fetch wrapper for Next.js BFF routes.
@@ -35,7 +28,7 @@ export async function apiFetch(input: RequestInfo | URL, init?: RequestInit): Pr
     if (sessionRole !== "guest") {
       console.error("[auth-client] 401 Unauthorized — session missing or expired")
       toastError("Your session expired. Please sign in again.")
-      await logout()
+      await signOutHere()
     }
   }
 

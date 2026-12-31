@@ -1,4 +1,5 @@
 """Database tests require an explicitly supplied disposable Postgres service."""
+import datetime
 import os
 import sys
 import threading
@@ -16,6 +17,17 @@ for _p in (str(SERVER / "rag"), str(SERVER), str(TESTS_DIR)):
     if _p not in sys.path:
         sys.path.insert(0, _p)
 from db import connection
+
+@pytest.fixture(autouse=True)
+def _ordinary_weeks(request, monkeypatch):
+    """Tests that book "next Wednesday" get the same week whatever today is: no holiday, exam or break in it."""
+    if not request.path.name.startswith(("test_calendar_", "test_timetable_agent")):
+        return
+    from pipeline.timetable import academic_calendar
+
+    long_ago = datetime.date(2000, 1, 1)
+    for name, value in {"HOLIDAYS": frozenset(), "EXAMS": (), "BREAKS": (), "TREATED_AS": {}, "COVERAGE": (long_ago, long_ago)}.items():
+        monkeypatch.setattr(academic_calendar, name, value)
 
 
 @pytest.fixture(autouse=True)
@@ -66,3 +78,18 @@ def isolated_sqlite_vault(tmp_path, monkeypatch):
     from helpers import setup_isolated_sqlite_vault
 
     return setup_isolated_sqlite_vault(tmp_path, monkeypatch)
+
+
+_without_a_service = []
+
+
+def pytest_runtest_logreport(report):
+    if report.skipped and "disposable" in str(report.longrepr):
+        _without_a_service.append(report.nodeid)
+
+
+def pytest_sessionfinish(session):
+    """In CI the database and Redis are there, so a test that skips for want of one is a mistake."""
+    if _without_a_service and os.getenv("AURA_TEST_SERVICES_EXPECTED") == "true":
+        print("\nSkipped without a database or Redis:", *_without_a_service, sep="\n  ")
+        session.exitstatus = pytest.ExitCode.TESTS_FAILED

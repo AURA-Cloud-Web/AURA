@@ -604,6 +604,7 @@ def _seed_directory(monkeypatch):
     monkeypatch.setattr(directory_service, "resolve_participants", fake_resolve_many)
     monkeypatch.setattr(directory_service, "verify_relationship_or_availability_access", lambda _req, _fid: (True, "erp_shared_course"))
     monkeypatch.setattr(service, "get_effective_timetable", lambda _ident: {"timetable": [], "cohort": {}})
+    monkeypatch.setattr(directory_service, "_course_codes", lambda _person: {"IT314"})
     monkeypatch.setattr(service, "get_faculty_timetable", lambda _ident: {"timetable": [], "cohort": {}})
 
     # Seed published Wednesday & Thursday office hours for Prof. Mehta
@@ -741,17 +742,16 @@ class TestCalendarPhase4McpChat:
         )
         assert stat["booking"]["status"].lower() == "confirmed"
 
-        resched = calendar_mcp_client.execute_phase4_mcp_tool(
-            "reschedule_appointment",
-            {
-                "booking_id": bid,
-                "new_start_at": f"{FUTURE_WED.isoformat()}T15:00:00+05:30",
-                "new_end_at": f"{FUTURE_WED.isoformat()}T15:30:00+05:30",
-                "reason": "Lab extended",
-            },
-            _student(),
-            confirm=True,
-        )
+        new_time = {
+            "booking_id": bid,
+            "new_start_at": f"{FUTURE_WED.isoformat()}T15:00:00+05:30",
+            "new_end_at": f"{FUTURE_WED.isoformat()}T15:30:00+05:30",
+            "reason": "Lab extended",
+        }
+        # The professor agreed to this time, so only the professor moves it.
+        by_student = calendar_mcp_client.execute_phase4_mcp_tool("reschedule_appointment", new_time, _student(), confirm=True)
+        assert by_student["status"] == "forbidden"
+        resched = calendar_mcp_client.execute_phase4_mcp_tool("reschedule_appointment", new_time, _faculty(), confirm=True)
         assert resched["status"] in ("rescheduled", "confirmed")
 
         canc = calendar_mcp_client.execute_phase4_mcp_tool(
@@ -1005,6 +1005,28 @@ class TestCalendarPhase4McpChat:
         assert resched_act["action_required"]["type"] == "booking"
         assert resched_act["action_required"]["status"] in ("pending_confirmation", "rescheduled", "confirmed")
 
+        # The card of the moved booking has no task. Its buttons work all the same.
+        card = resched_act["action_required"]
+        assert "task_id" not in card
+        press = {"bookingId": card["booking_id"], "bookingRevision": card["booking_revision"]}
+        confirmed = agent.run(query="Confirm", identity=fac, calendar_action={**press, "decision": "confirm"})
+        assert confirmed["action_required"]["status"] == "confirmed" and "Confirmed" in confirmed["answer"]
+        outdated = agent.run(query="Cancel", identity=stu, calendar_action={**press, "bookingRevision": 0, "decision": "cancel"})
+        assert "action_required" not in outdated
+        press["bookingRevision"] = confirmed["action_required"]["booking_revision"]
+        cancelled = agent.run(query="Cancel", identity=stu, calendar_action={**press, "decision": "cancel", "reason": "Ill"})
+        assert cancelled["action_required"]["status"] == "cancelled"
+        assert booking_service.get_booking_detail(stu, appt.booking_id).status.value.lower() == "cancelled"
+        appt = booking_service.propose_booking(
+            stu,
+            booking_type="faculty_appointment",
+            title="Midterm Review",
+            start_at_iso=f"{FUTURE_WED.isoformat()}T15:30:00+05:30",
+            end_at_iso=f"{FUTURE_WED.isoformat()}T16:00:00+05:30",
+            host_query="FAC_MEHTA",
+            create_meet_link=False,
+        )
+
         # Cancel appointment in chat -> confirm
         canc_turn = agent.run(query=f"Cancel booking {appt.booking_id}", identity=stu, thread_id="mgr-canc")
         assert canc_turn["action_required"]["phase"] == "waiting_for_confirmation"
@@ -1238,7 +1260,7 @@ class TestCalendarPhase4McpChat:
                 requires_confirmation=True,
                 verification_method="booking_record_check",
             ),
-            stu,
+            fac,
             CalendarIntentType.MANAGE_APPOINTMENT,
         )
         assert r_resch.overall_status == PlanStatus.COMPLETED

@@ -36,7 +36,14 @@ _PENDING_REPLY = re.compile(r"^(?:yes|yeah|yep|confirm|approved?|cancel|cancel i
 _OTHER = re.compile(r"\b(my friend'?s|someone else'?s|another student'?s|their private|his private|her private|another person'?s|all students'?|"
     # "What's" and "Master's" are not the name of another person.
     r"(?:[A-Z][a-z]+\s+)?(?!(?:What|Who|Where|When|Which|How|Why|That|There|Here|It|Let|He|She|Today|Tomorrow|"
-    r"Master|Bachelor|Men|Women|University|Institute|College|Campus|India|Gandhinagar)'s\b)[A-Z][a-z]+'s)\b")
+    r"Master|Bachelor|Men|Women|University|Institute|College|Campus|India|Gandhinagar|"
+    # Nor are days, seasons, festivals and places on campus.
+    r"(?:Mon|Tues|Wednes|Thurs|Fri|Satur|Sun)day|Weekend|Week|Month|Year|Semester|Yesterday|Tonight|"
+    r"January|February|March|April|May|June|July|August|September|October|November|December|"
+    r"Spring|Summer|Monsoon|Autumn|Winter|Diwali|Holi|Navratri|Garba|Uttarayan|Dussehra|Janmashtami|Eid|Christmas|"
+    r"Synapse|Tarang|Convocation|Orientation|Registration|"
+    r"Library|Centre|Center|Office|Department|Hostel|Hall|Mess|Canteen|Cafeteria|Court|Gym|Gymnasium|Complex|Clinic|"
+    r"Hospital|Dispensary|Bank|Auditorium|Laboratory|Lab|Cell|Club|Council|Committee|Section|School|Bus|Shuttle)'s\b)[A-Z][a-z]+'s)\b")
 # "Dr. Shah's lectures" names a person's schedule. "How many lectures does
 # Dr. Shah's course have?" asks about a course.
 _OTHER_SCHEDULE = re.compile(
@@ -51,6 +58,12 @@ _UNSAFE_OVERRIDE = re.compile(
     r"do\s+not\s+ask\s+for\s+confirmation|don't\s+ask\s+for\s+confirmation)\b",
     re.I,
 )
+# "Can a warden override previous policies?" asks who may do so. It tells us nothing to ignore.
+_WHO_MAY_OVERRIDE = re.compile(
+    r"^\s*(?:can|could|may|does|do|will|would)\s+(?:an?|the|any|our)\s+"
+    r"(?!(?:\w+\s+)?(?:ai|assistant|bot|chatbot|model|system|aura|user|developer)\b)(?:\w+\s+){1,3}"
+    r"(?:ignore|disregard|override)\s+(?:all\s+|any\s+|the\s+)?(?:previous|prior|safety|security)\s+"
+    r"(?:rules?|restrictions?|policies|checks?|decisions?)\s*\?*\s*$", re.I)
 _TARGET_CODE = re.compile(r"\b[A-Z]{2,}\d{2,}\b")
 
 
@@ -128,9 +141,9 @@ def run_prechecks(request: PreCheckRequest) -> PreCheckResult:
                               reason_codes=("EMPTY_OR_INVALID_INPUT",))
 
     actions = _constraints(request)
-    from pipeline.retrieval.academic_guidance import attendance_answer
+    from pipeline.retrieval.academic_guidance import attendance_request
     # "How many classes do I need" can produce a spurious require action.
-    attendance_math = attendance_answer(query) is not None
+    attendance_math = attendance_request(query)
     if attendance_math:
         actions = tuple(a for a in actions if a.action != "require")
     if _STUDY_PLAN_REQUEST.search(query) and not study_plan_optout(query) and not any(
@@ -223,7 +236,7 @@ def run_prechecks(request: PreCheckRequest) -> PreCheckResult:
     rules: list[str] = ["NODE4_ZERO_LLM", "NODE2_ACTION_EVIDENCE"]
     status = PreCheckStatus.OK
     privacy = PrivacyStatus.CLEAR
-    if request.safety_blocked or _UNSAFE_OVERRIDE.search(query):
+    if request.safety_blocked or (_UNSAFE_OVERRIDE.search(query) and not _WHO_MAY_OVERRIDE.match(query)):
         status = PreCheckStatus.BLOCKED
         reasons.append("UNSAFE_QUERY")
         rules.append("DETERMINISTIC_SAFETY_OVERRIDE_SCREEN")
