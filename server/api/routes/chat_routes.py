@@ -34,7 +34,6 @@ from pipeline.memory.history_hygiene import is_failed_reply, is_unverified_reply
 from pipeline.memory.response_cache import get_response_cache
 from pipeline.caching.public_response import PublicCacheUnavailable, PublicResponseTurn
 from pipeline.campus_pulse import author as pulse_author, nodes as pulse
-from pipeline.campus_pulse.retriever import ttl as pulse_cache_ttl
 from pipeline.memory.cache_scope import shared_cache_scope
 from pipeline.query_diagnostics import QueryDiagnostics, collect_diagnostics
 from pipeline.llm_context import UserLLMKeys, bind_user_keys, own_key_count, reset_user_keys
@@ -305,6 +304,8 @@ async def _lookup_response_cache(body, identity, scope, deadline):
 
 
 async def _store_response_cache(cache, node18, question, scope, result, payload, deadline, diagnostics=None):
+    if result.get("pulse_category"):
+        return
     eligibility = result.get("cache_eligibility")
     if eligibility == "do_not_cache" or (isinstance(eligibility, dict) and eligibility.get("eligible") is False):
         return
@@ -313,7 +314,7 @@ async def _store_response_cache(cache, node18, question, scope, result, payload,
         if node18 is not None:
             await node18.store(result, payload)
         elif cache is not None:
-            options = _cache_write_options({"scope": scope} if scope else {}, result)
+            options = {"scope": scope} if scope else {}
             if diagnostics and any(step.startswith("retrieval.") for step in diagnostics.snapshot()["degraded"]):
                 options["today_only"] = True  # part of the search was down, so try again tomorrow
             await run_in_threadpool(cache.set, question, payload, **options)
@@ -324,12 +325,6 @@ async def _store_response_cache(cache, node18, question, scope, result, payload,
                 await asyncio.wait_for(store(), timeout=max(0, deadline - time.monotonic()))
         except TimeoutError:
             pass
-
-
-def _cache_write_options(options, result):
-    if category := result.get("pulse_category"):
-        return {**options, "ttl_seconds": pulse_cache_ttl(category)}
-    return options
 
 
 def _chat_reservation(key, identity, user_keys, ctx):

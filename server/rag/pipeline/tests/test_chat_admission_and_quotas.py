@@ -1613,22 +1613,16 @@ class TestWave4Regressions:
                 cur.execute("DELETE FROM user_identity_map WHERE erp_id = %s", ("TRACKING-TEST",))
 
 
-    def test_pulse_versions_cache_has_postgres_fallback(self, monkeypatch):
-        from pipeline import redis_client
-
+    def test_ordinary_answers_do_not_depend_on_pulse_publication_versions(self, monkeypatch):
         monkeypatch.setenv("AURA_CAMPUS_PULSE_ENABLED", "true")
-        redis = Mock()
-        redis.get.side_effect = ConnectionError()
-        monkeypatch.setattr(redis_client, "_get_redis", lambda: redis)
-        versions = Mock(return_value={"food": 2})
+        versions = Mock()
         monkeypatch.setattr(retriever, "versions", versions)
-        request, guest = ChatRequest(question="What are the food reviews?"), Identity("GUEST", "guest")
-        assert shared_cache_scope(request, guest) == {"campus_pulse": {"food": 2}}
-        redis.get.side_effect = None
-        redis.get.return_value = '{"food": 2}'
-        assert shared_cache_scope(request, guest) == {"campus_pulse": {"food": 2}}
-        versions.assert_called_once()
-
+        request, guest = ChatRequest(question="Where is the library?"), Identity("GUEST", "guest")
+        assert shared_cache_scope(request, guest) == {"campus_pulse": "summaries-v2"}
+        versions.assert_not_called()
+        cache = Mock()
+        asyncio.run(chat_routes._store_response_cache(cache, None, "reviews", {}, {"pulse_category": "course"}, {}, 0))
+        cache.set.assert_not_called()
 
     def test_bundle_hashes_are_reused_until_a_file_is_replaced(self, tmp_path, monkeypatch):
         monkeypatch.setenv("AURA_RETRIEVAL_ARTIFACT_DIR", str(tmp_path))

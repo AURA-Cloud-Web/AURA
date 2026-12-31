@@ -8,7 +8,7 @@ import re
 from db.connection import query
 from pipeline.redis_client import _get_redis
 
-from . import entities
+from . import MIN_REVIEWS, entities
 
 CATEGORIES = {"course", "professor", "food", "hostel", "tip"}
 
@@ -46,13 +46,14 @@ def _summary(category, entity, search, excerpts):
     if search:
         where += " AND r.search_tsv @@ plainto_tsquery('english',%s)"
         params.append(search)
+    threshold = f"HAVING count(DISTINCT r.author_hash) >= {MIN_REVIEWS}" if category == "professor" else ""
     rows = query(f"""SELECT e.title,e.code,r.metrics->>'dish' AS dish,count(*) AS n,round(avg(overall_rating),1) AS rating,
                      round(avg((metrics->>'workload')::int),1) AS workload,
                      round(avg((metrics->>'grading')::int),1) AS grading,
                      round(avg((metrics->>'exam_difficulty')::int),1) AS exams,
                      round(100*avg((metrics->>'attendance_strict')::boolean::int)) AS strict
                      FROM campus_reviews r JOIN campus_entities e USING(entity_id) WHERE {where}
-                     GROUP BY e.entity_id,r.metrics->>'dish' ORDER BY max(r.created_at) DESC,e.entity_id LIMIT 6""", tuple(params))
+                     GROUP BY e.entity_id,r.metrics->>'dish' {threshold} ORDER BY max(r.created_at) DESC,e.entity_id LIMIT 6""", tuple(params))
     lines = []
     for row in rows:
         metrics = [f"{key} {row[key]}/5" for key in ("workload", "grading", "exams") if row[key] is not None]
@@ -62,7 +63,7 @@ def _summary(category, entity, search, excerpts):
         if row["dish"]:
             name += " — " + row["dish"]
         lines.append(f"{name}: {row['rating']}/5 from {row['n']} review(s). " + ", ".join(metrics))
-    if rows and excerpts:
+    if rows and excerpts and category != "professor":
         sample = query(f"""SELECT left(body,200) AS excerpt FROM campus_reviews r JOIN campus_entities e USING(entity_id)
                            WHERE {where} ORDER BY upvotes DESC,r.created_at DESC LIMIT 2""", tuple(params))
         lines.extend("Anonymous student feedback: " + r["excerpt"] for r in sample)
@@ -74,7 +75,7 @@ def document(category, entity, search, student):
         raise ValueError("Unknown Campus Pulse category")
     version = versions()[category]
     key = json.dumps([category, entity, search, student, version])
-    cache_key = "pulse:summary:" + hashlib.sha256(key.encode()).hexdigest()
+    cache_key = "pulse:summary:v2:" + hashlib.sha256(key.encode()).hexdigest()
     client = _get_redis()
     if client:
         try:

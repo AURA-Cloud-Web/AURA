@@ -2,7 +2,7 @@
 import logging
 import re
 
-from . import entities
+from . import MIN_REVIEWS, entities
 from .dishes import CUISINES, DISHES
 
 logger = logging.getLogger(__name__)
@@ -33,10 +33,12 @@ def _rows(limit, category, student, cuisine, venue):
         if venue:
             conditions.append("e.entity_id=%s")
             params.append(venue["entity_id"])
+    grouping = "e.entity_id, 1" if category == "professor" else "1"
+    threshold = f"HAVING count(DISTINCT r.author_hash) >= {MIN_REVIEWS}" if category == "professor" else ""
     return entities.query(f"""SELECT {label} AS item, count(*) AS n, avg(r.overall_rating) AS rating
         FROM campus_reviews r JOIN campus_entities e USING(entity_id)
         WHERE r.status='published' AND {' AND '.join(conditions)}
-        GROUP BY 1 ORDER BY rating DESC, n DESC, item LIMIT %s""", (*params, limit))
+        GROUP BY {grouping} {threshold} ORDER BY rating DESC, n DESC, item LIMIT %s""", (*params, limit))
 
 
 def _result(message):
