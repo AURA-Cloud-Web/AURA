@@ -535,6 +535,45 @@ def verify_relationship_or_availability_access(
     return False, "You can only view slots for faculty in your enrolled courses, your advisor/guide, or faculty with published office hours."
 
 
+def _course_codes(person: Any) -> set[str]:
+    try:
+        slots = service.get_effective_timetable(person).get("timetable") or []
+    except Exception:
+        logger.debug("No timetable to compare", exc_info=True)
+        return set()
+    return {str(slot.get("course_code") or "").strip().upper() for slot in slots} - {""}
+
+
+def require_free_time_access(requester_identity: Any, people: list[DirectoryParticipant]) -> None:
+    """Refuse to compare the free time of someone the requester has no tie to.
+
+    Professors and admins may compare anyone's. A student may compare that of a professor
+    whose availability they can see, and that of students who take a course with them.
+    """
+    if str(service.field(requester_identity, "role") or "").strip() in ("faculty", "admin"):
+        return
+    requester = str(service.field(requester_identity, "erp_id") or "").strip()
+    own_courses: set[str] | None = None
+    for person in people:
+        if person.erp_id == requester:
+            continue
+        if person.role == "faculty":
+            allowed, reason = verify_relationship_or_availability_access(requester_identity, person.erp_id)
+        else:
+            if own_courses is None:
+                own_courses = _course_codes(requester_identity)
+            theirs = _course_codes(
+                {"erp_id": person.erp_id, "role": "student", "email": person.email, "dept": person.department}
+            )
+            allowed = bool(own_courses & theirs)
+            reason = (
+                "You can only compare free times with students who take a course with you. "
+                "You can still send others a meeting request."
+            )
+        if not allowed:
+            raise DirectoryError(reason, status_code=403)
+
+
 def _build_student_directory() -> list[DirectoryParticipant]:
     out: list[DirectoryParticipant] = []
     cal_flags_map = _all_calendar_flags_map()

@@ -408,6 +408,7 @@ def find_common_meeting_slots(
         req_parts = directory_service.resolve_participants(ident, participant_queries)
         opt_parts = directory_service.resolve_participants(ident, optional_queries or []) if optional_queries else []
         all_parts = list({p.erp_id: p for p in [*req_parts, *opt_parts]}.values())
+        directory_service.require_free_time_access(ident, all_parts)
         avails = [
             availability_service.get_participant_availability(p, s_dt, e_dt, include_google_calendar=include_google_calendar)
             for p in all_parts

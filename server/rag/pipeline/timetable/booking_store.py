@@ -13,10 +13,13 @@ from __future__ import annotations
 
 import datetime
 import json
+import logging
 import sqlite3
 import threading
 import uuid
 from typing import Any, Optional
+
+from pydantic import ValidationError
 
 from ..google_calendar import token_vault
 from .booking_schemas import (
@@ -33,6 +36,8 @@ from .booking_schemas import (
     SharedEventRecord,
     AppointmentRecord,
 )
+
+logger = logging.getLogger("aura.timetable.bookings")
 
 _SQLITE_SCHEMA_LOCK = threading.Lock()
 _INITIALIZED_DBS: set[str] = set()
@@ -1607,40 +1612,49 @@ def update_appointment_details(
 # ── Shared University Events CRUD ────────────────────────────────────────────
 
 
+def _shared_event_fields(row: Any) -> dict[str, Any]:
+    d = dict(row)
+    return {
+        "event_id": str(d["event_id"]),
+        "title": str(d["title"]),
+        "description": d.get("description"),
+        "event_type": d["event_type"],
+        "visibility_scope": d["visibility_scope"],
+        "department": d.get("department"),
+        "target_year": int(d["target_year"]) if d.get("target_year") is not None else None,
+        "target_sem": int(d["target_sem"]) if d.get("target_sem") is not None else None,
+        "target_sec": d.get("target_sec"),
+        "organizer_erp_id": str(d["organizer_erp_id"]),
+        "organizer_name": d.get("organizer_name"),
+        "location": d.get("location"),
+        "meeting_link": d.get("meeting_link"),
+        "start_at": _to_utc_iso(d["start_at"]),
+        "end_at": _to_utc_iso(d["end_at"]),
+        "timezone": str(d.get("timezone") or "Asia/Kolkata"),
+        "max_participants": int(d["max_participants"]) if d.get("max_participants") is not None else None,
+        "status": d["status"],
+        "google_event_id": d.get("google_event_id"),
+        "metadata": _parse_json_col(d.get("metadata"), {}),
+        "created_at": _to_iso_str(d.get("created_at")),
+        "updated_at": _to_iso_str(d.get("updated_at")),
+    }
+
+
 def _row_to_shared_event(
     row: Any,
     *,
     going_count: int = 0,
     interested_count: int = 0,
     my_rsvp: Optional[str] = None,
+    for_repair: bool = False,
 ) -> SharedEventRecord:
-    d = dict(row)
-    return SharedEventRecord(
-        event_id=str(d["event_id"]),
-        title=str(d["title"]),
-        description=d.get("description"),
-        event_type=d["event_type"],
-        visibility_scope=d["visibility_scope"],
-        department=d.get("department"),
-        target_year=int(d["target_year"]) if d.get("target_year") is not None else None,
-        target_sem=int(d["target_sem"]) if d.get("target_sem") is not None else None,
-        target_sec=d.get("target_sec"),
-        organizer_erp_id=str(d["organizer_erp_id"]),
-        organizer_name=d.get("organizer_name"),
-        location=d.get("location"),
-        meeting_link=d.get("meeting_link"),
-        start_at=_to_utc_iso(d["start_at"]),
-        end_at=_to_utc_iso(d["end_at"]),
-        timezone=str(d.get("timezone") or "Asia/Kolkata"),
-        max_participants=int(d["max_participants"]) if d.get("max_participants") is not None else None,
-        status=d["status"],
-        google_event_id=d.get("google_event_id"),
+    """`for_repair` takes a row as it is, so that its organizer can correct or cancel it."""
+    build = SharedEventRecord.model_construct if for_repair else SharedEventRecord
+    return build(
+        **_shared_event_fields(row),
         going_count=going_count,
         interested_count=interested_count,
         my_rsvp=my_rsvp,  # type: ignore[arg-type]
-        metadata=_parse_json_col(d.get("metadata"), {}),
-        created_at=_to_iso_str(d.get("created_at")),
-        updated_at=_to_iso_str(d.get("updated_at")),
     )
 
 
@@ -1690,7 +1704,9 @@ def create_shared_event_record(event: SharedEventRecord) -> SharedEventRecord:
     return _row_to_shared_event(row)
 
 
-def get_shared_event_record(event_id: str, *, viewer_erp_id: Optional[str] = None) -> SharedEventRecord:
+def get_shared_event_record(
+    event_id: str, *, viewer_erp_id: Optional[str] = None, for_repair: bool = False,
+) -> SharedEventRecord:
     with token_vault._connect() as conn:
         _ensure_tables(conn)
         row = conn.execute(
@@ -1706,7 +1722,9 @@ def get_shared_event_record(event_id: str, *, viewer_erp_id: Optional[str] = Non
     going = sum(1 for r in rsvps if r["rsvp_status"] == "going")
     interested = sum(1 for r in rsvps if r["rsvp_status"] == "interested")
     my_rsvp = next((str(r["rsvp_status"]) for r in rsvps if viewer_erp_id and str(r["erp_id"]) == viewer_erp_id), None)
-    return _row_to_shared_event(row, going_count=going, interested_count=interested, my_rsvp=my_rsvp)
+    return _row_to_shared_event(
+        row, going_count=going, interested_count=interested, my_rsvp=my_rsvp, for_repair=for_repair,
+    )
 
 
 def list_shared_event_records(
@@ -1747,15 +1765,22 @@ def list_shared_event_records(
         if viewer_erp_id and str(rr["erp_id"]) == viewer_erp_id:
             counts[eid]["mine"] = st
 
-    return [
-        _row_to_shared_event(
-            r,
-            going_count=counts[str(r["event_id"])]["going"],
-            interested_count=counts[str(r["event_id"])]["interested"],
-            my_rsvp=counts[str(r["event_id"])]["mine"],
-        )
-        for r in rows
-    ]
+    events = []
+    for r in rows:
+        eid = str(r["event_id"])
+        try:
+            events.append(
+                _row_to_shared_event(
+                    r,
+                    going_count=counts[eid]["going"],
+                    interested_count=counts[eid]["interested"],
+                    my_rsvp=counts[eid]["mine"],
+                )
+            )
+        except ValueError as exc:
+            # One event that cannot be read must not take the others with it.
+            logger.warning("Left out shared event %s, which cannot be read: %s", eid, type(exc).__name__)
+    return events
 
 
 def update_shared_event_record(event_id: str, updates: dict[str, Any]) -> SharedEventRecord:
@@ -1784,14 +1809,13 @@ def update_shared_event_record(event_id: str, updates: dict[str, Any]) -> Shared
         clean["start_at"] = _to_utc_iso(clean["start_at"])
     if "end_at" in clean and clean["end_at"] is not None:
         clean["end_at"] = _to_utc_iso(clean["end_at"])
-    if "metadata" in clean and isinstance(clean["metadata"], dict):
-        clean["metadata"] = json.dumps(clean["metadata"], default=str)
 
     with token_vault._connect(immediate=True) as conn:
         _ensure_tables(conn)
-        existing = conn.execute("SELECT 1 FROM gcal_shared_events WHERE event_id = ?", (event_id,)).fetchone()
+        existing = conn.execute("SELECT * FROM gcal_shared_events WHERE event_id = ?", (event_id,)).fetchone()
         if not existing:
             raise BookingNotFoundError(f"Shared event '{event_id}' not found.")
+        clean = _checked_shared_event_changes(_shared_event_fields(existing), clean)
         if clean:
             set_sql = ", ".join(f"{col} = ?" for col in clean)
             vals = [*clean.values(), now_iso, event_id]
@@ -1799,7 +1823,22 @@ def update_shared_event_record(event_id: str, updates: dict[str, Any]) -> Shared
                 f"UPDATE gcal_shared_events SET {set_sql}, updated_at = ? WHERE event_id = ?",
                 tuple(vals),
             )
-    return get_shared_event_record(event_id)
+    return get_shared_event_record(event_id, for_repair=True)
+
+
+def _checked_shared_event_changes(existing: dict[str, Any], changes: dict[str, Any]) -> dict[str, Any]:
+    """The changes in the form the table takes. Raises before anything is written if the event would not be valid."""
+    try:
+        checked = SharedEventRecord.model_validate({**existing, **changes}).model_dump(mode="json")
+        clean = {field: checked[field] for field in changes}
+    except ValidationError as exc:
+        # An older mistake in another field does not stop this change, such as cancelling the event.
+        if any(not error["loc"] or error["loc"][0] in changes for error in exc.errors()):
+            raise
+        clean = dict(changes)
+    if "metadata" in clean:
+        clean["metadata"] = json.dumps(clean["metadata"], default=str)
+    return clean
 
 
 def upsert_shared_event_rsvp(

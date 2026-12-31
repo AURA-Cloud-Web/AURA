@@ -1585,6 +1585,7 @@ def find_common_availability_slots(
     try:
         req_parts = directory_service.resolve_participants(identity, req_ids) if req_ids else []
         opt_parts = directory_service.resolve_participants(identity, opt_ids) if opt_ids else []
+        directory_service.require_free_time_access(identity, [*req_parts, *opt_parts])
         if body.get("start_at") and body.get("end_at"):
             s_dt = planner_orchestrator._safe_parse_iso(body["start_at"])
             e_dt = planner_orchestrator._safe_parse_iso(body["end_at"])
@@ -1679,6 +1680,11 @@ def find_common_availability_slots(
                     "availability_state": st_val,
                     "state": st_val,
                 })
+        if identity.role == "student":
+            # Whether someone else can come, not what kind of plan they have.
+            for entry in p_avail:
+                if entry["erp_id"] != str(identity.erp_id) and entry["state"] == "tentative":
+                    entry["state"] = entry["availability_state"] = "busy"
         reasons = list(c.get("reason_codes") or c.get("rank_reasons") or [])
         if c.get("explanation") and not reasons:
             reasons = [str(c["explanation"])]
