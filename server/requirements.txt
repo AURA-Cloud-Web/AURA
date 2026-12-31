@@ -27,7 +27,8 @@ openai-whisper
 python-dotenv
 python-multipart
 PyYAML
-numpy
+# numpy 2.5+ requires Python >= 3.12; Render and CI run Python 3.11.
+numpy<2.5
 transformers
 rapidfuzz>=3.5.0
 rank-bm25

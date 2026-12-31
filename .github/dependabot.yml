@@ -34,6 +34,10 @@ updates:
     groups:
       backend:
         update-types: [minor, patch]
+    # Render and CI run Python 3.11; numpy 2.5+ requires Python >= 3.12.
+    ignore:
+      - dependency-name: numpy
+        versions: [">= 2.5"]
 
   - package-ecosystem: docker
     directories: [/server, /aura, /services/embedding-reranker]
