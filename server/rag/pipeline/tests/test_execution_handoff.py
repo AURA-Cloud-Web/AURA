@@ -713,6 +713,8 @@ def test_graph_refreshes_effective_role_and_handles_authority_errors(monkeypatch
     monkeypatch.setattr(access_control, "resolve_effective_role", lambda _: "faculty_general")
     state = attach_handoff(graph_state(args, request_context=ctx))
     assert state["result"]["failure_reason"] == "stale_scope"
+    assert state["result"]["status"] == "failed"
+    assert not state["result"]["needs_clarification"]
     monkeypatch.setattr(
         access_control, "resolve_effective_role", Mock(side_effect=RuntimeError("lookup failed"))
     )
@@ -835,3 +837,9 @@ def test_calendar_refusals_say_what_to_do(monkeypatch):
     monkeypatch.setattr(graph, "build_handoff", lambda *_, **__: changed)
     state = graph.attach_handoff(graph_state(prepare("Show library hours")))
     assert "Confirm button" in state["result"]["answer"]
+
+
+def test_action_cues_distinguish_instructions_from_execution():
+    from pipeline.plan_validation.write_cues import requests_write
+    assert not requests_write("How do I book a meeting?")
+    assert requests_write("Please book a meeting")

@@ -59,11 +59,7 @@ _RESTRICTED_FOLDER_TOKENS = (
     "secret",
 )
 
-_WRITE_VERB_RE = re.compile(
-    r"\b(?:delete|remove|cancel|create|schedule|add|update|modify|post|submit|reschedule)\b"
-    r".{0,35}\b(?:event|meeting|calendar|reminder|class|review|issue|record)\b",
-    re.IGNORECASE,
-)
+from ..write_cues import requests_write
 
 _OTHER_PERSON_PRIVATE_RE = re.compile(
     r"\b(?:grades?|cgpa|cpi|attendance|fee\s+dues?|phone\s+number|home\s+address|hostel\s+room|disciplinary|medical|timetable|schedule|calendar)\b",
@@ -269,7 +265,7 @@ def validate_security_and_privacy(
 
         # 3c. Read vs Write action polarity preservation
         if rp.dispatchable_to_rag:
-            if intent_sig.action_polarity == "read" and _WRITE_VERB_RE.search(rq_lower):
+            if intent_sig.action_polarity == "read" and requests_write(rq_lower):
                 policy_issues.append(
                     builder.make(
                         code=IssueCode.ACTION_POLARITY_CHANGED,
@@ -279,7 +275,7 @@ def validate_security_and_privacy(
                         message="Read-only user request was transformed into a write/mutating action.",
                     )
                 )
-            elif intent_sig.action_polarity == "write" and not _WRITE_VERB_RE.search(rq_lower):
+            elif intent_sig.action_polarity == "write" and not requests_write(rq_lower):
                 policy_issues.append(
                     builder.make(
                         code=IssueCode.ACTION_POLARITY_CHANGED,

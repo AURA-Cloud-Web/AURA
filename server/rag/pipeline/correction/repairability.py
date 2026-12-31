@@ -114,7 +114,7 @@ def _is_genuine_user_ambiguity(issue: ValidationIssue, corr_input: CorrectionInp
         return True
     # Check if Node 11 explicitly flagged clarification
     amb = corr_input.validation_input.ambiguity_result
-    if amb is not None and getattr(amb, "requires_clarification", False):
+    if amb is not None and amb.needs_clarification:
         return True
     return False
 

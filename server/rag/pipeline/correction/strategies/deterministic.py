@@ -205,7 +205,7 @@ def run_deterministic_repair(
     amb = corr_input.validation_input.ambiguity_result
     und = corr_input.validation_input.understanding_result
     if amb is not None:
-        for req in getattr(amb, "resolved_requirements", ()) or ():
+        for req in amb.requirement_resolutions:
             rid = getattr(req, "requirement_id", None) or getattr(req, "id", None)
             q = getattr(req, "resolved_query", None) or getattr(req, "query", None)
             if rid and q:
@@ -612,12 +612,12 @@ def run_deterministic_repair(
 
         elif code == IssueCode.AMBIGUOUS_CANDIDATES_DROPPED:
             if amb is not None:
-                cands = tuple(
-                    str(getattr(c, "entity_id", c))
-                    for c in (getattr(amb, "preserved_candidates", ()) or ())
-                )
                 for idx in _select_target_reqs(req_plans, task, boundary_reqs):
                     rp = req_plans[idx]
+                    cands = tuple(
+                        cid for req in amb.requirement_resolutions if req.requirement_id == rp.requirement_id
+                        for cid in req.preserved_candidate_ids
+                    )
                     constraints = dict(rp.preserved_constraints or {})
                     if cands:
                         constraints["preserved_candidate_ids"] = cands

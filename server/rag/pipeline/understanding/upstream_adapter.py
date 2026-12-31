@@ -1,7 +1,7 @@
 """Upstream State Adapter: adapts Nodes 1-6 outputs into immutable UnderstandingInput."""
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import datetime, timezone, timedelta
 from typing import Any
 from uuid import uuid4
 
@@ -294,7 +294,7 @@ def build_understanding_input(
         allow_personal_data=authenticated and precheck_snapshot.privacy_status != "restricted",
     )
 
-    ref_date = reference_date or datetime.now(timezone.utc).date().isoformat()
+    ref_date = reference_date or datetime.now(timezone(timedelta(hours=5, minutes=30))).date().isoformat()
 
     return UnderstandingInput(
         request_id=request_id or f"req_{uuid4().hex[:12]}",

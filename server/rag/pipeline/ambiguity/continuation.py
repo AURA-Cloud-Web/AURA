@@ -138,7 +138,7 @@ def _looks_like_topic_change(reply: str, pending: PendingClarification) -> bool:
     """Detect when the user moved on to an unrelated new question instead of answering the clarification."""
     text = (reply or "").strip()
     words = text.split()
-    if len(words) >= 6 and (_NEW_QUESTION_STARTERS_RE.match(text) or text.endswith("?")):
+    if _NEW_QUESTION_STARTERS_RE.match(text) or (len(words) >= 6 and text.endswith("?")):
         # Check whether reply shares any option tokens
         r_norm = _norm(text)
         for opt in pending.clarification_request.options:
@@ -175,16 +175,6 @@ def handle_pending_continuation(
     latest = store.get_active(uid, tid, include_terminal=True)
     if latest is None:
         return ContinuationResult(matched_pending=False, action=ContinuationAction.NONE)
-
-    if latest.status == ClarificationStatus.EXPIRED:
-        return ContinuationResult(
-            matched_pending=True,
-            action=ContinuationAction.EXPIRED,
-            clarification_id=latest.clarification_id,
-            updated_pending=latest,
-            user_message="Your previous clarification prompt expired. Please restate your question.",
-            reason_codes=("CLARIFICATION_EXPIRED",),
-        )
 
     if latest.status != ClarificationStatus.PENDING:
         return ContinuationResult(matched_pending=False, action=ContinuationAction.NONE)
