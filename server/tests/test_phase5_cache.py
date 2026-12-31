@@ -1,5 +1,6 @@
 """Verified cache scopes and artifact-driven invalidation without Redis/network."""
 import json
+from dataclasses import fields, replace
 from types import SimpleNamespace as NS
 
 import pytest
@@ -39,6 +40,38 @@ def test_verified_roles_programmes_and_cohorts_produce_different_namespaces(monk
     assert len(cache._r.values) == len(scopes)
     for index, scope in enumerate(scopes):
         assert cache.get(body.question, scope=scope)["answer"] == f"answer-{index}"
+
+
+def namespace(**changes):
+    identity = Identity(changes.get("erp_id", "student-one"), "student", dept="ict")
+    context = RequestContext(identity, "student", replace(academic_scope(), **changes))
+    return shared_cache_scope(ChatRequest(question="When does the library open?"), identity, context)
+
+
+def test_classmates_and_later_sign_ins_share_an_answer(monkeypatch):
+    monkeypatch.setenv("AURA_RAG_QUALITY_GUARDS", "true")
+    first = namespace(registered_course_codes=("IT314", "SC407"))
+    assert first == namespace(erp_id="student-two", identity_version=9, profile_version=4,
+                              enrollment_snapshot_id="other", registered_course_codes=("SC407", "IT314"))
+    assert "student" not in json.dumps(first["academic_scope"])
+
+
+@pytest.mark.parametrize("change", [
+    {"programme_id": "btech-cs"}, {"branch_id": "cs"}, {"admission_year": 2024}, {"current_semester": 4},
+    {"academic_status": "graduated"}, {"curriculum_version": "2024"}, {"regulation_version": "2024"},
+    {"elective_course_codes": ("IT999",)}, {"enrollment_stale": True}, {"degree_level": "pg"},
+])
+def test_another_audience_gets_its_own_answer(monkeypatch, change):
+    monkeypatch.setenv("AURA_RAG_QUALITY_GUARDS", "true")
+    assert namespace() != namespace(**change)
+
+
+def test_every_field_of_the_scope_is_placed():
+    """A new field either describes the audience or is named here as belonging to one student."""
+    from pipeline.memory import cache_scope
+
+    own = {"erp_id", "identity_version", "profile_version", "enrollment_snapshot_id"}
+    assert {field.name for field in fields(AcademicScope)} == set(cache_scope._AUDIENCE) | own
 
 
 @pytest.mark.parametrize("change", ["summary", "history", "profile", "tracked", "memory", "personal", "missing_scope"])
