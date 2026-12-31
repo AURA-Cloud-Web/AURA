@@ -137,8 +137,8 @@ Failure dimensions across non-passing evaluations: `Context` (**51**), `Policy` 
 ---
 
 ## 10. Supporting Deliverables Index
-- [black_box_dataset.json](file:///Users/meetvirugama/AURA/docs/calendar/testing/black_box_dataset.json) — Complete sanitized REST, edge, BFF, and post-fix re-verification test dataset
-- [conversation_eval_dataset.json](file:///Users/meetvirugama/AURA/docs/calendar/testing/conversation_eval_dataset.json) — 144 AI-evaluated chat units, 7 multi-turn transcripts, and post-fix `LONGCHAT-01` retest data
-- [exploratory_checklist.md](file:///Users/meetvirugama/AURA/docs/calendar/testing/exploratory_checklist.md) — Exploratory pass/fail/fixed verification matrix
-- [bug_reproductions.md](file:///Users/meetvirugama/AURA/docs/calendar/testing/bug_reproductions.md) — Reproducible steps, root causes, fixes, and test links for BUG-01 through BUG-13 + REM-01..04
-- [security_test_collection.md](file:///Users/meetvirugama/AURA/docs/calendar/testing/security_test_collection.md) — RBAC, IDOR, enumeration, prompt-injection, and AST read-only security checks
+- [black_box_dataset.json](black_box_dataset.json) — Complete sanitized REST, edge, BFF, and post-fix re-verification test dataset
+- [conversation_eval_dataset.json](conversation_eval_dataset.json) — 144 AI-evaluated chat units, 7 multi-turn transcripts, and post-fix `LONGCHAT-01` retest data
+- [exploratory_checklist.md](exploratory_checklist.md) — Exploratory pass/fail/fixed verification matrix
+- [bug_reproductions.md](bug_reproductions.md) — Reproducible steps, root causes, fixes, and test links for BUG-01 through BUG-13 + REM-01..04
+- [security_test_collection.md](security_test_collection.md) — RBAC, IDOR, enumeration, prompt-injection, and AST read-only security checks

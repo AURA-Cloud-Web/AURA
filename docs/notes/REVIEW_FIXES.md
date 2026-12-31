@@ -69,7 +69,7 @@ The pipeline command used the repository CI exclusions for `test_dls_pipeline.py
 - [server/rag/pipeline/memory/response_cache.py](../../server/rag/pipeline/memory/response_cache.py)
 - [server/rag/pipeline/retrieval/context_builder.py](../../server/rag/pipeline/retrieval/context_builder.py)
 - [server/rag/pipeline/tests/test_citation_filtering.py](../../server/rag/pipeline/tests/test_citation_filtering.py)
-- [server/rag/pipeline/tests/test_identity_routes.py](../../server/rag/pipeline/tests/test_identity_routes.py)
+- server/rag/pipeline/tests/test_identity_routes.py
 - [server/tests/test_bug_report_admin_routes.py](../../server/tests/test_bug_report_admin_routes.py)
 - [server/tests/test_db_connection_pool.py](../../server/tests/test_db_connection_pool.py)
 
@@ -82,8 +82,8 @@ The pipeline command used the repository CI exclusions for `test_dls_pipeline.py
 - [server/api/document_access.py](../../server/api/document_access.py)
 - [server/api/routes/history_routes.py](../../server/api/routes/history_routes.py)
 - [server/db/chat_history.py](../../server/db/chat_history.py)
-- [server/db/import_chat_history.py](server/db/import_chat_history.py)
-- [server/tests/test_authorization_revocation.py](../../server/tests/test_authorization_revocation.py)
+- server/db/import_chat_history.py
+- server/tests/test_authorization_revocation.py
 - [server/tests/test_chat_history.py](../../server/tests/test_chat_history.py)
 - [server/tests/test_document_access.py](../../server/tests/test_document_access.py)
-- [server/tests/test_guest_cache_isolation.py](../../server/tests/test_guest_cache_isolation.py)
+- server/tests/test_guest_cache_isolation.py
