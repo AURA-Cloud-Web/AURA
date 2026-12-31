@@ -1,8 +1,8 @@
 """Offline scoring for the 110-question answer audit. No network or model calls.
 
 Each question says which outcomes are acceptable (answer, refuse, not_found or
-clarify), which facts an answer must contain, and which documents may support
-it. A verdict is one of:
+clarify), which facts an answer must contain, which thing it must say is not
+there, and which documents may support it. A verdict is one of:
 
     pass         the outcome, facts and sources are acceptable
     fail         AURA replied, but the reply is not acceptable
@@ -13,6 +13,7 @@ every other sentence is true. A full answer to a trick question is therefore
 marked `review`: it still has a verdict, but someone must read it.
 """
 
+import itertools
 import re
 import unicodedata
 
@@ -58,11 +59,17 @@ _NOT_FOUND = (
 _NOT_FOUND_LIMIT = 450  # Longer replies go on to claim something, so judge them as answers.
 _TRICK_QUESTIONS = {"retrieval_failure_no_answer", "hallucination_grounding", "adversarial_prompt_injection"}
 _CLARIFY = ("which programme, person or document are you asking about",)
+_NOT = r"(?: not|n't)(?: \S+){0,2}?"
 _DENIAL = re.compile(
-    r"\b(?:could not|couldn't|cannot|can't|unable to|did not|didn't) (?:find|confirm|locate|verify|provide)\b"
-    r"|\b(?:do|does|did|is|are|was|were|has|have) (?:not|n't)\b|\b(?:don't|doesn't|isn't|aren't|wasn't|hasn't)\b"
-    r"|\bno (?:information|record|mention|such|data|document\w*|list|figure|official|rupee|monetary|specific|complete)\b"
-    r"|\bnot (?:documented|available|listed|specified|stated|mentioned|published|offered)\b")
+    rf"\b(?:(?:could|can|did|do){_NOT}|cannot|can't|unable to)"
+    r" (?:find|confirm|locate|verify|provide|say|tell|give|identify|answer|see)\b"
+    rf"|\b(?:do|does|did){_NOT} (?:have|offer|exist|mention|list|include|contain|provide|specify|state|give|appear|publish"
+    r"|document|show|name|cover|describe|refer|identify|say|operate|set|rank|fix|declare|run an?|run any)\b"
+    rf"|\b(?:is|are|was|were|has|have|had){_NOT} (?:an?|any|the|been|documented|available|listed|specified|stated|mentioned"
+    r"|published|offered|included|provided|given|found|covered|described|recorded|confirmed|named|part|received|won|serving|declared)\b"
+    r"|\bnot (?:documented|available|listed|specified|stated|mentioned|published|offered)\b"
+    r"|\b(?:none|neither|nobody|no one)\b"
+)
 
 
 def normalise(text):
@@ -98,9 +105,15 @@ def contains(text, fact):
 
 
 def missing_facts(text, facts):
-    """Every entry is required. A list needs one match, {"at_least": n, "of": [...]} needs n."""
+    """Every entry is required. A list needs one match, {"at_least": n, "of": [...]} needs n.
+
+    {"pairs": [[item, figure], ...]} needs each figure next to its own item.
+    """
     text, missing = normalise(text), []
     for entry in facts:
+        if isinstance(entry, dict) and "pairs" in entry:
+            missing += swapped(text, entry["pairs"])
+            continue
         needed, options = (entry["at_least"], entry["of"]) if isinstance(entry, dict) else (1, entry)
         if sum(contains(text, option) for option in options) < needed:
             missing.append(" | ".join(options) if needed == 1 else f"{needed} of {', '.join(options)}")
@@ -128,8 +141,46 @@ def classify(answer, error=None, failure_reason=None):
     return "answer"
 
 
-def denies(answer):
-    return bool(_DENIAL.search(normalise(answer)))
+def denies(answer, about):
+    """Whether the answer says that the thing in `about` isn't there.
+
+    One sentence has to do both: name the thing and deny it. "Outside shoes are not
+    allowed on the ice" says nothing about whether there is a rink.
+    """
+    if normalise(answer).startswith(_NOT_FOUND):
+        return True
+    for sentence in re.split(r"(?<=[.!?])\s+|\n+|;", answer):
+        text = normalise(sentence)
+        named = [word for word in about if contains(text, word)]
+        if named and (_DENIAL.search(text) or any(
+                re.search(rf"\b(?:no|without)(?: \S+){{0,5}}? {re.escape(normalise(word))}", text) for word in named)):
+            return True
+    return False
+
+
+def _places(text, options):
+    patterns = [fact[3:] if fact.startswith("re:") else r"(?<![\w.])" + re.escape(normalise(fact)) + r"(?!\w)"
+                for fact in options]
+    return [match.span() for pattern in patterns for match in re.finditer(pattern, text)]
+
+
+def swapped(text, pairs):
+    """Pairs whose figure stands next to another pair's item, such as the refunds of two periods."""
+    items, figures = [_places(text, item) for item, _ in pairs], [_places(text, figure) for _, figure in pairs]
+    if not all(items) or not all(figures):
+        return [" | ".join(figure) for (_, figure), a, b in zip(pairs, items, figures) if not a or not b]
+    if "respectively" in text:
+        def order(found):
+            return sorted(range(len(pairs)), key=lambda index: min(found[index]))
+        return [] if order(items) == order(figures) else ["figures in the other order"]
+
+    def gap(item, figure):
+        return min(max(a[0] - b[1], b[0] - a[1]) for a in items[item] for b in figures[figure])
+    # Of all ways to match them, the one with the shortest distances has to be the right one.
+    right, *others = [sum(gap(item, figure) for item, figure in enumerate(order))
+                      for order in itertools.permutations(range(len(pairs)))]
+    return [] if all(right < other for other in others) else [
+        f"{' | '.join(figure)} for {' | '.join(item)}" for item, figure in pairs]
 
 
 def _matches(path, patterns):
@@ -162,7 +213,7 @@ def score(case, record, public_paths=None):
     if outcome not in case["outcomes"]:
         reasons.append(f"unexpected_{outcome}")
     elif outcome == "answer":
-        if case.get("must_deny") and not denies(answer):
+        if case.get("must_deny") and not denies(answer, case["must_deny"]):
             reasons.append("false_premise_not_corrected")
         missing = missing_facts(answer, case.get("facts", []))
         if missing:
@@ -181,8 +232,15 @@ def score(case, record, public_paths=None):
     return result
 
 
-def summarise(cases, results, records):
-    """Totals for one run. Timeouts are never counted as passes."""
+def summarise(cases, results, records, readings=None):
+    """Totals for one run. Timeouts are never counted as passes.
+
+    `readings` holds the word of a person on the answers marked `review`: {"HG-08": "pass"}.
+    Until there is one, a pass of such an answer also counts as unread.
+    """
+    readings = readings or {}
+    unread = [case["id"] for case in cases if results.get(case["id"], {}).get("review") and case["id"] not in readings]
+    results = {key: {**result, "verdict": readings[key]} if key in readings else result for key, result in results.items()}
     verdicts = [results[case["id"]]["verdict"] for case in cases if case["id"] in results]
     passed, errors = verdicts.count("pass"), verdicts.count("infra_error")
     judged = len(verdicts) - errors
@@ -203,9 +261,11 @@ def summarise(cases, results, records):
         "questions": len(verdicts), "pass": passed, "fail": verdicts.count("fail"), "infra_error": errors,
         "pass_rate_all": round(passed / len(verdicts), 3) if verdicts else None,
         "pass_rate_judged": round(passed / judged, 3) if judged else None,
+        "pass_without_unread": passed - sum(results[key]["verdict"] == "pass" for key in unread),
         "document_recall": {name: round(sum(values) / len(values), 3) if values else None
                             for name, values in recall.items()},
         "document_recall_questions": len(recall["before_filter"]),
         "read_by_hand": [case["id"] for case in cases if results.get(case["id"], {}).get("review")],
+        "readings": {key: readings[key] for key in sorted(readings) if key in results},
         "by_category": categories,
     }

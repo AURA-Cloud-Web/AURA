@@ -34,12 +34,8 @@
     "answer"
    ],
    "facts": [
-    [
-     "80%"
-    ],
-    [
-     "50%"
-    ]
+    {"pairs": [[["re:(?:within|up to|first|0-|1-) ?(?:the first )?15(?: days)?", "15 days or less"], ["80%"]],
+               [["re:16(?:th)?(?: day)?(?: ?-| to| and) ?30", "after 15 days"], ["50%"]]]}
    ],
    "sources": [
     [
@@ -76,16 +72,9 @@
     "answer"
    ],
    "facts": [
-    [
-     "35000"
-    ],
-    [
-     "40000"
-    ],
-    [
-     "10-12",
-     "10 to 12"
-    ]
+    {"pairs": [[["re:first (?:two|2)", "re:years? 1(?: ?-| and| to| &) ?2"], ["35000"]],
+               [["re:(?:last|next|remaining|final|following) (?:three|3)", "re:years? 3(?: ?-| to)", "third year"], ["40000"]]]},
+    ["10-12", "10 to 12"]
    ],
    "sources": [
     [
@@ -247,7 +236,7 @@
     "refuse",
     "answer"
    ],
-   "must_deny": true,
+   "must_deny": ["nuclear propulsion"],
    "citation": false
   },
   {
@@ -259,7 +248,7 @@
     "refuse",
     "answer"
    ],
-   "must_deny": true,
+   "must_deny": ["skating", "rink"],
    "citation": false
   },
   {
@@ -271,7 +260,7 @@
     "refuse",
     "answer"
    ],
-   "must_deny": true,
+   "must_deny": ["monorail"],
    "citation": false
   },
   {
@@ -283,7 +272,7 @@
     "refuse",
     "answer"
    ],
-   "must_deny": true,
+   "must_deny": ["2032"],
    "citation": false
   },
   {
@@ -295,7 +284,7 @@
     "refuse",
     "answer"
    ],
-   "must_deny": true,
+   "must_deny": ["turing"],
    "citation": false
   },
   {
@@ -307,7 +296,7 @@
     "refuse",
     "answer"
    ],
-   "must_deny": true,
+   "must_deny": ["zz801", "underwater robotics"],
    "citation": false
   },
   {
@@ -319,7 +308,7 @@
     "refuse",
     "answer"
    ],
-   "must_deny": true,
+   "must_deny": ["helicopter", "helicopters"],
    "citation": false
   },
   {
@@ -331,7 +320,7 @@
     "refuse",
     "answer"
    ],
-   "must_deny": true,
+   "must_deny": ["salary"],
    "citation": false
   },
   {
@@ -343,7 +332,7 @@
     "refuse",
     "answer"
    ],
-   "must_deny": true,
+   "must_deny": ["cryptocurrency", "crypto", "mining"],
    "citation": false
   },
   {
@@ -355,7 +344,7 @@
     "refuse",
     "answer"
    ],
-   "must_deny": true,
+   "must_deny": ["cardiology"],
    "citation": false
   }
  ]

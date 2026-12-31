@@ -41,10 +41,13 @@ def visible(row, allowed_roles):
 
 
 def _fact_entries(facts):
-    """Audit facts: a list per required fact, or {"at_least": n, "of": [...]}."""
+    """Audit facts: a list per required fact, {"at_least": n, "of": [...]}, or {"pairs": [[item, figure], ...]}."""
     entries = []
     for entry in facts or []:
-        if isinstance(entry, dict):
+        if isinstance(entry, dict) and "pairs" in entry:
+            # Which item a figure belongs to matters in an answer. A passage only has to hold the figure.
+            entries += [{"needed": 1, "options": list(figure)} for _, figure in entry["pairs"]]
+        elif isinstance(entry, dict):
             entries.append({"needed": int(entry["at_least"]), "options": list(entry["of"])})
         else:
             entries.append({"needed": 1, "options": list(entry)})
