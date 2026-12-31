@@ -46,7 +46,7 @@ services:
       - key: AURA_PINECONE_BREAKER
         value: "true"
       - key: AURA_CORPUS_VERSION
-        value: "9b6eafcba3d69c8a"
+        value: "e99552b43db64b6c"
       - key: AURA_UNICODE_CITATIONS
         value: "true"
       # One planner call reads the whole question. "false" is the older route, which needs more calls
