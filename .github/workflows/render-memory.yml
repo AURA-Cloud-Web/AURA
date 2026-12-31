@@ -3,6 +3,16 @@ name: Render free memory check
 on:
   workflow_dispatch:
   workflow_call:
+  pull_request:
+    paths:
+      - .github/scripts/render_memory_probe.py
+      - .github/workflows/render-memory.yml
+      - render.yaml
+      - server/Dockerfile.render
+      - server/requirements-lite*.txt
+      - server/rag/pipeline/retrieval/bm25_retriever.py
+      - server/rag/pipeline/retrieval/compact_index.py
+      - server/rag/pipeline/vector_store/**
 
 permissions:
   contents: read
@@ -64,6 +74,15 @@ jobs:
         run: >-
           docker run --rm --network none --entrypoint python aura-memory-test
           -c "import os; assert os.environ['AURA_UNIFIED_PLANNER'] == 'false'"
+      - name: Take the settings of the live service from render.yaml
+        run: |
+          python - <<'EOF' > render.env
+          import yaml
+          (service,) = yaml.safe_load(open("render.yaml"))["services"]
+          for setting in service["envVars"]:
+              if "value" in setting:
+                  print(f"{setting['key']}={setting['value']}")
+          EOF
       - name: Isolate the probe and its disposable services
         run: |
           docker network create --internal aura-memory-ci
@@ -73,7 +92,7 @@ jobs:
         timeout-minutes: 15
         run: |
           docker run --name aura-memory --memory=512m --memory-swap=512m --cpus=0.1 \
-            --network aura-memory-ci \
+            --network aura-memory-ci --env-file render.env \
             --mount type=bind,src="$GITHUB_WORKSPACE/.github/scripts/render_memory_probe.py",dst=/tmp/render_memory_probe.py,readonly \
             -e ENV=production -e PROD_FRONTEND_ORIGIN=http://127.0.0.1:3000 \
             -e AUTH_DB_URL=postgresql://postgres:test-only-password@postgres:5432/aura_memory_test \
@@ -82,8 +101,7 @@ jobs:
             -e INTERNAL_RESOLVE_SECRET=test-resolve-secret \
             -e PYTHON_DOTENV_DISABLED=1 -e LANGSMITH_TRACING=false \
             -e LANGCHAIN_TRACING_V2=false \
-            -e PINECONE_EMBED_MODEL=llama-text-embed-v2 -e PINECONE_EMBED_DIMENSION=768 \
-            -e AURA_CORPUS_VERSION=1 -e AURA_UNIFIED_PLANNER=true \
+            -e AURA_UNIFIED_PLANNER=true \
             --entrypoint python aura-memory-test /tmp/render_memory_probe.py /tmp/memory.json
       - name: Collect memory report and failure diagnostics
         if: always()
