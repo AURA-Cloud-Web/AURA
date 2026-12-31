@@ -267,17 +267,14 @@ jobs:
           python -m bandit -q -r ../api ../db pipeline -x /tests/ -lll -ii
 
       - name: Unit tests
-        # Lightweight unit suite — skip modules that need full RAG stack
-        # (Pinecone / torch / missing workflow tool packages).
+        # None of these needs a live service, a key or a model on disk.
         run: >
           timeout --signal=INT --kill-after=15s 300s pytest pipeline/tests
+          pipeline/memory/context_selection/tests
           ../tests/test_institution_resolver_and_privacy.py
           -n auto --dist loadfile
           -o faulthandler_timeout=90
           --tb=short
-          --ignore=pipeline/tests/test_dls_pipeline.py
-          --ignore=pipeline/tests/test_ingestion_metadata.py
-          --ignore=pipeline/tests/test_write_tool_removal.py
         env:
           INTERNAL_JWT_SECRET: test-internal-secret-for-auth-middleware
           INTERNAL_RESOLVE_SECRET: test-resolve-secret
@@ -346,7 +343,13 @@ jobs:
       - name: Migrate an empty database
         # First, because the tests below use the tables that it creates.
         run: python -m pytest tests/test_fresh_migrations.py -q --tb=short
+      - name: Saved facts in a real database
+        # The rest of this file runs with the unit tests, where there is no database.
+        run: python -m pytest rag/pipeline/tests/test_chat_admission_and_quotas.py -k in_postgres -q --tb=short
       - name: API, database and calendar tests
+        env:
+          # A test that skips because it finds no database or Redis makes this step fail.
+          AURA_TEST_SERVICES_EXPECTED: "true"
         # The bundle workflows run test_ingested_corpus.py. Here it would fail after every
         # document edit, and block the site, until the new bundle is merged.
         run: >

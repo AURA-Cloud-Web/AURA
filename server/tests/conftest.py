@@ -66,3 +66,18 @@ def isolated_sqlite_vault(tmp_path, monkeypatch):
     from helpers import setup_isolated_sqlite_vault
 
     return setup_isolated_sqlite_vault(tmp_path, monkeypatch)
+
+
+_without_a_service = []
+
+
+def pytest_runtest_logreport(report):
+    if report.skipped and "disposable" in str(report.longrepr):
+        _without_a_service.append(report.nodeid)
+
+
+def pytest_sessionfinish(session):
+    """In CI the database and Redis are there, so a test that skips for want of one is a mistake."""
+    if _without_a_service and os.getenv("AURA_TEST_SERVICES_EXPECTED") == "true":
+        print("\nSkipped without a database or Redis:", *_without_a_service, sep="\n  ")
+        session.exitstatus = pytest.ExitCode.TESTS_FAILED
