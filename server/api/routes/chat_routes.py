@@ -27,6 +27,7 @@ from api.deps import (
 from api.schemas import ChatRequest
 from pipeline import feature_switches
 from pipeline.exceptions import ContextLengthExceeded, RAGPipelineError
+from pipeline.generation.answer_generator import name_given_by_user
 from pipeline.memory.conversation_memory import get_conversation_memory, _truncate_tokens
 from pipeline.memory.user_memory import get_user_memory_store
 from pipeline.memory.history_hygiene import is_failed_reply, is_unverified_reply, session_tool_history
@@ -973,7 +974,8 @@ async def chat_stream(
         publish("delta", text)
 
     def on_profile_update(name: str) -> None:
-        publish("profile_update", name)
+        if name_given_by_user(name, body.question):
+            publish("profile_update", name)
 
     def on_status(status_event: dict) -> None:
         check_client_connected()

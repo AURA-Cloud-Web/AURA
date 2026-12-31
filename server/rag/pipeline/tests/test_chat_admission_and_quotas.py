@@ -424,6 +424,23 @@ class TestChatContextLengthContract:
         assert "data: [DONE]" in body
 
 
+    @pytest.mark.parametrize("question, name, saved", [
+        ("Hi, my name is Priya. When is the library open?", "Priya", True),
+        ("What is the library fine?", "Registrar Office DAU", False),
+    ])
+    def test_a_name_is_saved_only_when_the_person_wrote_it(self, client, question, name, saved):
+        class _Aura:
+            def ask(self, *, on_profile_update, on_delta, **_):
+                on_profile_update(name)
+                on_delta("Hello.")
+                return {"answer": "Hello.", "sources": []}
+
+        with patch.object(chat_routes, "get_aura", return_value=_Aura()):
+            body = client.post("/chat/stream", json={"question": question}, headers=_auth()).text
+        assert "Hello." in body
+        assert ('"type": "profile-update"' in body) is saved
+
+
 # ── Bring-Your-Own-Key Tiers & Thread Propagation ────────────────────────
 
 GEMINI_KEY = UserLLMKeys(gemini="user-gemini-key-0123456789")
