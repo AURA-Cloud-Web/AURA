@@ -2,8 +2,11 @@ import type { ChatMessage, ChatThread } from "@/lib/chat-types"
 
 export const MAX_MESSAGES_PER_THREAD = 100
 
+/** How many chats an account keeps, newest first. */
+export const MAX_SAVED_THREADS = 10
+
 export function prepareHistorySnapshot(threads: (ChatThread & { messages: ChatMessage[] })[]) {
-  return threads.slice(0, 10).map((thread) => {
+  return threads.slice(0, MAX_SAVED_THREADS).map((thread) => {
     const omitted = thread.messages.length - MAX_MESSAGES_PER_THREAD
     if (omitted <= 0) return thread
     return {

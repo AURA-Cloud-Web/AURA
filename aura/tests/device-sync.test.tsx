@@ -52,7 +52,11 @@ beforeEach(() => {
         account.deletedIds = [...account.deletedIds, ...(body.deletedIds ?? [])].filter((id) => !(body.restoredIds ?? []).includes(id))
         account.clearedAt = Math.max(account.clearedAt, body.clearedAt ?? 0)
       }
-      const all: Chat[] = method === "POST" ? body.threads : account.threads
+      const newest = new Map<string, Chat>()
+      for (const t of [...account.threads, ...(method === "POST" ? (body.threads as Chat[]) : [])]) {
+        if (!newest.has(t.id) || t.updatedAt >= newest.get(t.id)!.updatedAt) newest.set(t.id, t)
+      }
+      const all = [...newest.values()].sort((a, b) => b.updatedAt - a.updatedAt)
       account.threads = all.filter((t) => !account.deletedIds.includes(t.id) && !(account.clearedAt && t.updatedAt <= account.clearedAt))
       const { threads, deletedIds, clearedAt } = account
       return jsonResponse({ threads, deletedIds, clearedAt })
@@ -124,6 +128,69 @@ describe("deleted chats", () => {
     await waitFor(() => expect(phone.current.threads.map((t) => t.id)).toEqual(["keep"]))
     expect(phone.current.activeThreadId).toBe("keep")
     expect(phone.current.messages[0].content).toBe("About keep")
+  })
+
+  it("uploads nothing until the saved chats are loaded, and tries that again by itself", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    try {
+      account.threads = [chat("old", 1)]
+      down = ["GET /api/auth/history"]
+      const phone = onDevice({ [KEYS.threads]: [chat("asked here", 5)] })
+      await act(() => vi.advanceTimersByTimeAsync(1_000))
+      act(() => phone.current.startNewChat())
+      expect(calls("POST", "/api/auth/history")).toHaveLength(0)
+
+      down = []
+      await act(() => vi.advanceTimersByTimeAsync(3_000))
+      expect(phone.current.threads.map((t) => t.id)).toEqual(["asked here", "old"])
+      expect(calls("POST", "/api/auth/history")).toHaveLength(1)
+      expect(account.threads.map((t) => t.id).sort()).toEqual(["asked here", "old"])
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it("says so when the saved chats can't be loaded, with a way to try again", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    try {
+      account.threads = [chat("old", 1)]
+      down = ["GET /api/auth/history"]
+      const phone = onDevice({})
+      render(<Toaster />)
+      await act(() => vi.advanceTimersByTimeAsync(72_000))
+      expect(await screen.findByText(/saved chats could not be loaded/)).toBeTruthy()
+      down = []
+      await act(async () => { fireEvent.click(screen.getByText("Try again")) })
+      await waitFor(() => expect(phone.current.threads.map((t) => t.id)).toEqual(["old"]))
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it("does not upload again when the account has everything", async () => {
+    account.threads = [chat("a", 2)]
+    const phone = onDevice({ [KEYS.threads]: [chat("a", 2)] })
+    await waitFor(() => expect(calls("GET", "/api/auth/history")).toHaveLength(1))
+    await waitFor(() => expect(phone.current.threads).toHaveLength(1))
+    expect(calls("POST", "/api/auth/history")).toHaveLength(0)
+  })
+
+  it("sends a deletion again on the next visit when the account could not be reached", async () => {
+    account.threads = [chat("private", 2), chat("other", 1)]
+    let phone = onDevice({})
+    render(<Toaster />)
+    await waitFor(() => expect(phone.current.threads).toHaveLength(2))
+    down = ["PATCH /api/auth/history", "POST /api/auth/history"]
+    act(() => phone.current.deleteThread("private"))
+    expect(await screen.findByText(/on this device only for now/, {}, { timeout: 3_000 })).toBeTruthy()
+    expect(account.threads.map((t) => t.id)).toContain("private")
+
+    down = []
+    const stored = { [KEYS.threads]: [chat("other", 1)], [KEYS.unsentDeletions]: JSON.parse(localStorage.getItem(KEYS.unsentDeletions)!) }
+    phone = onDevice(stored)
+    await waitFor(() => expect(account.deletedIds).toEqual(["private"]))
+    await waitFor(() => expect(phone.current.threads.map((t) => t.id)).toEqual(["other"]))
+    await waitFor(() => expect(localStorage.getItem(KEYS.unsentDeletions)).toBeNull())
   })
 
   it("tells the account about a deletion and its undo, in that order", async () => {

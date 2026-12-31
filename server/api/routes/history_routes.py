@@ -1,4 +1,4 @@
-"""Account-owned history; data and stale-write watermark commit together."""
+"""The saved chats of the signed-in account."""
 import logging
 from typing import Annotated, Literal
 
@@ -66,14 +66,12 @@ def get_history(subject: str = Depends(account_subject)):
 @router.post("")
 def save_history(body: HistorySnapshot, subject: str = Depends(account_subject)):
     try:
-        accepted = chat_history.save(
+        chat_history.save(
             subject, [t.model_dump(exclude_none=True) for t in body.threads], body.clientSyncAt,
         )
     except Exception:
         logger.exception("History write failed")
         raise HTTPException(status_code=503, detail="Chat history could not be saved.")
-    if not accepted:
-        raise HTTPException(status_code=409, detail="stale")
     return {"ok": True}
 
 

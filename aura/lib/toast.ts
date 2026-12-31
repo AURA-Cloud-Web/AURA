@@ -19,6 +19,11 @@ export function toastError(message: string): void {
   toast.error(message)
 }
 
+/** Says what did not work and offers to try it again. */
+export function toastRetry(message: string, retry: () => void): void {
+  toast.error(message, { duration: 12_000, action: { label: "Try again", onClick: retry } })
+}
+
 export function toastSuccess(message: string): void {
   toast.success(message)
 }
