@@ -1438,8 +1438,10 @@ def _handle_calendar_action(
         raw_slot_idx = calendar_action.get("slot_index")
     slot_index = int(raw_slot_idx) if raw_slot_idx is not None else None
 
-    if decision == "reschedule" and (calendar_action.get("bookingId") or calendar_action.get("booking_id")):
-        return _handle_direct_booking_reschedule_action(
+    if (calendar_action.get("bookingId") or calendar_action.get("booking_id")) and (
+        decision == "reschedule" or (decision in ("confirm", "cancel") and (not task_id or expected_rev is None))
+    ):
+        return _handle_direct_booking_action(
             calendar_action,
             identity,
             now_ist=now_ist,
@@ -1511,7 +1513,7 @@ def _handle_calendar_action(
                 status_callback=status_callback,
             )
         if decision == "reschedule":
-            return _handle_direct_booking_reschedule_action(
+            return _handle_direct_booking_action(
                 calendar_action,
                 identity,
                 task=task,
@@ -3612,7 +3614,7 @@ def _handle_phase4_followup(
     }
 
 
-def _handle_direct_booking_reschedule_action(
+def _handle_direct_booking_action(
     calendar_action: dict[str, Any],
     identity: Any,
     *,
@@ -3631,11 +3633,12 @@ def _handle_direct_booking_reschedule_action(
     start_at = str(calendar_action.get("startAt") or calendar_action.get("start_at") or "").strip()
     end_at = str(calendar_action.get("endAt") or calendar_action.get("end_at") or "").strip()
     reason = calendar_action.get("reason") or calendar_action.get("note")
+    decision = str(calendar_action.get("decision") or "reschedule").strip().lower()
     raw_brev = calendar_action.get("bookingRevision")
     if raw_brev is None:
         raw_brev = calendar_action.get("booking_revision")
     expected_brev = int(raw_brev) if raw_brev is not None else None
-    if not booking_id or not start_at:
+    if not booking_id or (decision == "reschedule" and not start_at):
         return {
             "answer": "Rescheduling requires bookingId and startAt.",
             "sources": [],
@@ -3646,7 +3649,7 @@ def _handle_direct_booking_reschedule_action(
         from ..google_calendar import writer
 
         curr = booking_store.get_appointment(booking_id, str(identity.get("erp_id") if isinstance(identity, dict) else getattr(identity, "erp_id", "") or ""))
-        if not end_at:
+        if decision == "reschedule" and not end_at:
             new_st_dt = _safe_parse_iso(start_at)
             if new_st_dt is None:
                 return {
@@ -3665,19 +3668,32 @@ def _handle_direct_booking_reschedule_action(
             if explicit_sync is None
             else bool(explicit_sync)
         )
-        appt = booking_service.reschedule_booking(
-            identity,
-            booking_id,
-            new_start_at_iso=start_at,
-            new_end_at_iso=end_at,
-            expected_revision=expected_brev,
-            reason=str(reason) if reason else None,
-            sync_to_google=do_sync,
-        )
+        if decision == "confirm":
+            phase, done = CalendarPhaseState.BOOKING_CONFIRMED, "Confirmed"
+            appt = booking_service.confirm_booking(
+                identity, booking_id, expected_revision=expected_brev, sync_to_google=do_sync,
+            )
+        elif decision == "cancel":
+            phase, done = CalendarPhaseState.BOOKING_CANCELLED, "Cancelled"
+            appt = booking_service.cancel_booking(
+                identity, booking_id, expected_revision=expected_brev,
+                reason=str(reason) if reason else None, sync_to_google=do_sync,
+            )
+        else:
+            phase, done = CalendarPhaseState.BOOKING_RESCHEDULED, "Rescheduled"
+            appt = booking_service.reschedule_booking(
+                identity,
+                booking_id,
+                new_start_at_iso=start_at,
+                new_end_at_iso=end_at,
+                expected_revision=expected_brev,
+                reason=str(reason) if reason else None,
+                sync_to_google=do_sync,
+            )
         _emit_status(
             status_callback,
-            CalendarPhaseState.BOOKING_RESCHEDULED,
-            f"Rescheduled {appt.title} to {appt.start_at}",
+            phase,
+            f"{done} {appt.title}" + (f" to {appt.start_at}" if decision == "reschedule" else ""),
             task_id=task.task_id if task else None,
             plan_revision=task.current_revision if task else None,
         )
@@ -3687,7 +3703,10 @@ def _handle_direct_booking_reschedule_action(
             cal_link = f"https://calendar.google.com/calendar/event?eid={appt.google_event_id}"
         appt_status = appt.status.value.lower()
         return {
-            "answer": f"Rescheduled '{appt.title}' to {appt.start_at} – {appt.end_at}.",
+            "answer": (
+                f"Rescheduled '{appt.title}' to {appt.start_at} – {appt.end_at}." if decision == "reschedule"
+                else f"{done} '{appt.title}'."
+            ),
             "sources": [],
             "is_personal_data": True,
             "action_required": {

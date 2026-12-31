@@ -1005,6 +1005,28 @@ class TestCalendarPhase4McpChat:
         assert resched_act["action_required"]["type"] == "booking"
         assert resched_act["action_required"]["status"] in ("pending_confirmation", "rescheduled", "confirmed")
 
+        # The card of the moved booking has no task. Its buttons work all the same.
+        card = resched_act["action_required"]
+        assert "task_id" not in card
+        press = {"bookingId": card["booking_id"], "bookingRevision": card["booking_revision"]}
+        confirmed = agent.run(query="Confirm", identity=fac, calendar_action={**press, "decision": "confirm"})
+        assert confirmed["action_required"]["status"] == "confirmed" and "Confirmed" in confirmed["answer"]
+        outdated = agent.run(query="Cancel", identity=stu, calendar_action={**press, "bookingRevision": 0, "decision": "cancel"})
+        assert "action_required" not in outdated
+        press["bookingRevision"] = confirmed["action_required"]["booking_revision"]
+        cancelled = agent.run(query="Cancel", identity=stu, calendar_action={**press, "decision": "cancel", "reason": "Ill"})
+        assert cancelled["action_required"]["status"] == "cancelled"
+        assert booking_service.get_booking_detail(stu, appt.booking_id).status.value.lower() == "cancelled"
+        appt = booking_service.propose_booking(
+            stu,
+            booking_type="faculty_appointment",
+            title="Midterm Review",
+            start_at_iso=f"{FUTURE_WED.isoformat()}T15:30:00+05:30",
+            end_at_iso=f"{FUTURE_WED.isoformat()}T16:00:00+05:30",
+            host_query="FAC_MEHTA",
+            create_meet_link=False,
+        )
+
         # Cancel appointment in chat -> confirm
         canc_turn = agent.run(query=f"Cancel booking {appt.booking_id}", identity=stu, thread_id="mgr-canc")
         assert canc_turn["action_required"]["phase"] == "waiting_for_confirmation"

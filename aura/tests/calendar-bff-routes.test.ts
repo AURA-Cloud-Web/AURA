@@ -390,6 +390,18 @@ describe("Calendar & Timetable BFF routes", () => {
     expect(await res.json()).toEqual({ code: "ADMISSION_OVERLOADED" })
   })
 
+  // The backend accepts the same ones: see test_a_button_of_a_booking_without_a_task_reaches_the_booking.
+  it.each([["confirm", 200], ["cancel", 200], ["reschedule", 200], ["approve", 400], ["modify", 400]])(
+    "answers a %s of a booking without a task with %i in /api/chat", async (decision, status) => {
+      vi.mocked(global.fetch).mockImplementation(async () => sseResponse([{ type: "text-delta", delta: "Done." }]))
+      const response = await chatPost(jsonRequest("https://aura.example/api/chat", {
+        question: "Cancel calendar plan",
+        calendarAction: { decision, bookingId: "b1", bookingRevision: 2 },
+      }))
+      expect(response.status).toBe(status)
+    },
+  )
+
   it("forwards calendarAction across confirm, approve, and booking-only reschedule in /api/chat", async () => {
     vi.mocked(global.fetch).mockImplementation(async () =>
       sseResponse([

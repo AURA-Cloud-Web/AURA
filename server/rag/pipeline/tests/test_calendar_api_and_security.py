@@ -915,6 +915,32 @@ class TestCalendarPhase2Integration:
         assert resp_replay.status_code == 200
         assert len(phase2_env.cal.calls) == 2
 
+    @pytest.mark.parametrize("decision, accepted", [
+        ("confirm", True), ("cancel", True), ("reschedule", True), ("approve", False), ("modify", False),
+    ])
+    def test_a_button_of_a_booking_without_a_task_reaches_the_booking(self, phase2_env, monkeypatch, decision, accepted):
+        from pipeline.timetable import booking_store
+
+        def missing(booking_id, erp_id):
+            raise booking_store.BookingStoreError(f"No booking {booking_id} for {erp_id}")
+
+        aura_facade = object.__new__(AURA)
+        aura_facade._chatbot = _build_lightweight_graph()
+        monkeypatch.setattr(chat_routes, "get_aura", lambda: aura_facade)
+        monkeypatch.setattr(chat_routes, "load_keys", lambda *a, **kw: None)
+        monkeypatch.setattr(chat_routes, "record_query_trace_async", lambda **kw: None)
+        monkeypatch.setattr(booking_store, "get_appointment", missing)
+        response = TestClient(phase2_env.app).post(
+            "/chat/stream",
+            headers=_cale_phas_inte__sign_jwt(phase2_env.secret, erp_id="202401001", role="student"),
+            json={"question": "Cancel calendar plan", "threadId": "t-booking", "calendarAction": {
+                "decision": decision, "bookingId": "b1", "bookingRevision": 2, "startAt": "2027-01-20T15:00:00+05:30"}},
+        )
+        assert response.status_code == (200 if accepted else 422)
+        if accepted:
+            assert "No booking b1 for 202401001" in "".join(
+                e["delta"] for e in _parse_sse_lines(response.text) if e.get("type") == "text-delta")
+
     def test_graph_preserves_full_dict_identity_and_unified_planner_routing(self, phase2_env, monkeypatch):
         _seed_calendar("202401009")
         seen_identities: list[dict] = []
@@ -3624,7 +3650,7 @@ class TestCalendarAuditRegressions:
         )
 
         # Direct reschedule card returns complete BookingConfirmationCard fields
-        resched = planner_orchestrator._handle_direct_booking_reschedule_action(
+        resched = planner_orchestrator._handle_direct_booking_action(
             {
                 "bookingId": created.booking_id,
                 "bookingRevision": created.revision,

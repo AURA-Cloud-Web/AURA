@@ -428,6 +428,8 @@ export interface ChatMessage {
   is_error?: boolean
   /** Set when the backend emits a calendar-action SSE event for this turn. */
   calendar_action?: CalendarActionData
+  /** The card button behind this question, so that "Try again" presses it again. Never stored. */
+  calendar_decision?: CalendarPlanDecision
   /** Sources returned by the backend for this turn (assistant messages only). Persisted per-message so citations survive thread switches and reloads. */
   citations?: Citation[]
 }
