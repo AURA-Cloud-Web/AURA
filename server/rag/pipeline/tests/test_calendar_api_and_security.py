@@ -2938,7 +2938,7 @@ class TestCalendarPhase4ApiSecurity:
 
         payload = {
             "endpoint": "https://fcm.googleapis.com/fcm/send/test-sub-1",
-            "keys": {"p256dh": "key1", "auth": "auth1"},
+            "keys": {"p256dh": "BGsX0fLhLEJH-Lzm5WOkQPJ3A32BLeszoPShOUXYmMKWT-NC4v4af5uO5-tKfA-eFivOM1drMV7Oy7ZAaDe_UfU", "auth": "AAAAAAAAAAAAAAAAAAAAAA"},
         }
         assert client.post("/push/subscribe", json=payload, headers=guest_hdrs).status_code == 403
         res = client.post("/push/subscribe", json=payload, headers=fac_hdrs)

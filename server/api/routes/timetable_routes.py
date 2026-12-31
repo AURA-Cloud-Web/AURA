@@ -228,6 +228,10 @@ def subscribe_to_push(body: PushSubscriptionIn, identity: Identity = Depends(req
         raise HTTPException(status_code=403, detail="Only students and faculty can subscribe to calendar notifications.")
 
     endpoint = _validate_push_endpoint(body.endpoint)
+    try:
+        notifier.validate_push_keys(body.keys.p256dh, body.keys.auth)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
 
     existing = db_conn.query(
         "SELECT id FROM push_subscriptions WHERE endpoint = %s", (endpoint,)
