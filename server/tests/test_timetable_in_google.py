@@ -138,6 +138,15 @@ def test_nothing_is_written_for_someone_who_never_pressed_sync(google, night):
     assert google.events == {}
 
 
+def test_stale_automatic_job_cannot_restore_removed_classes(google, monkeypatch):
+    press_sync()
+    timetable_sync.unsync(ME)
+    assert timetable_sync._sync_now(ME, follow=True)["status"] == "not_synced"
+    monkeypatch.setattr(sync_job, "_submit_nightly", lambda *_: pytest.fail("queued after unsync"))
+    sync_job.enqueue_sync(ME["erp_id"], google.slots, nightly=True)
+    assert not google.live
+
+
 def test_removed_classes_stay_away_until_sync_is_pressed_again(google, night):
     assert press_sync()["created"] == 5
     night()

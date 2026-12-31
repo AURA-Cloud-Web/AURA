@@ -522,6 +522,8 @@ class TestCalendarPhase1Reliability:
             order.append((erp_id, threading.current_thread().name.rsplit("_", 1)[0]))
             return {"created": 1}
 
+        from pipeline.google_calendar import token_vault
+        monkeypatch.setattr(token_vault, "get_timetable_sync", lambda _: token_vault.SYNC_FULL)
         monkeypatch.setattr(sync_job, "sync_timetable", slow_sync)
         try:
             for erp_id in ("BUSY1", "BUSY2", "WAITS", "LATER"):

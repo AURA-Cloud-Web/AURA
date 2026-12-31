@@ -170,6 +170,10 @@ def _sync_now(identity, *, scope: str = "full", subject_code: str | None = None,
             slots = timetable_service.get_effective_timetable(identity)["timetable"]
         except timetable_service.TimetableError as e:
             return failed("error", str(e))
+        if follow and get_timetable_sync(erp_id) not in (SYNC_FULL, SYNC_PART):
+            # An unsync may have completed while we waited for the job lease.
+            mark_completed(job_id)
+            return {"status": "not_synced"}
         if follow:
             slots = slots_to_follow(erp_id, slots)
         try:

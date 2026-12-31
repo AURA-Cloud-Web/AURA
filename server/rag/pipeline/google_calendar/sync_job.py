@@ -143,6 +143,11 @@ def enqueue_sync(
 
     try:
         if nightly:
+            # The nightly snapshot may predate an unsync. Check again under the job lease.
+            from .token_vault import get_timetable_sync, SYNC_FULL, SYNC_PART
+            if get_timetable_sync(erp_id) not in (SYNC_FULL, SYNC_PART):
+                mark_completed(job_id)
+                return job_id
             _submit_nightly(erp_id, job_id, timetable_slots, scope, subject_code, holidays or [])
         else:
             _get_executor().submit(_run_sync_job, job_id, erp_id, timetable_slots, scope, subject_code, holidays or [])
