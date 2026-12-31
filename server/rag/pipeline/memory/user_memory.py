@@ -17,6 +17,7 @@ memory remain explicit compatibility options via AURA_MEMORY_BACKEND.
 
 from __future__ import annotations
 
+import datetime
 import hashlib
 import logging
 import os
@@ -33,9 +34,13 @@ _BLOCK_HEADER = "## Prior Thread Memory"
 # marker (`(tid: ...)`). Legacy blobs written before id-keying have no marker and
 # are parsed as anonymous blocks (id derived from their text).
 _HEADER_RE = re.compile(
-    r"^## Prior Thread Memory(?: \(tid: (?P<tid>[^)]*)\))?[ \t]*$",
+    r"^## Prior Thread Memory(?: \(tid: (?P<tid>[^);]*)(?:; day: (?P<day>\d{4}-\d{2}-\d{2}))?\))?[ \t]*$",
     re.MULTILINE,
 )
+
+
+# Thread id, text and the day of the last write.
+Block = tuple[str, str, str]
 
 
 class UserMemoryStore(Protocol):
@@ -79,8 +84,22 @@ def _anon_id(text: str) -> str:
     return "anon:" + hashlib.sha1(_normalise(text).encode(), usedforsecurity=False).hexdigest()[:12]
 
 
-def _parse_blocks(existing: str) -> list[tuple[str, str]]:
-    """Storage string → ordered [(thread_id, text)], newest first (as stored)."""
+def _today() -> str:
+    return datetime.datetime.now(datetime.timezone.utc).date().isoformat()
+
+
+def _recent(blocks: list[Block]) -> list[Block]:
+    """Each block goes by its own age. A new chat must not keep the old ones for longer."""
+    seconds = int(os.getenv("AURA_MEMORY_TTL_SECONDS", str(DEFAULT_USER_MEMORY_TTL_SECONDS)))
+    oldest = datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(seconds=seconds)
+    return [block for block in blocks if block[2] >= oldest.date().isoformat()]
+
+
+def _parse_blocks(existing: str) -> list[Block]:
+    """Storage string → ordered [(thread_id, text, day)], newest first (as stored).
+
+    Blocks from before the day was stored count from today.
+    """
     existing = _normalise(existing)
     if not existing:
         return []
@@ -88,9 +107,9 @@ def _parse_blocks(existing: str) -> list[tuple[str, str]]:
     matches = list(_HEADER_RE.finditer(existing))
     if not matches:
         # No headers at all — treat the whole blob as one anonymous block.
-        return [(_anon_id(existing), existing)]
+        return [(_anon_id(existing), existing, _today())]
 
-    blocks: list[tuple[str, str]] = []
+    blocks: list[Block] = []
     for i, match in enumerate(matches):
         start = match.end()
         end = matches[i + 1].start() if i + 1 < len(matches) else len(existing)
@@ -98,22 +117,22 @@ def _parse_blocks(existing: str) -> list[tuple[str, str]]:
         if not text:
             continue
         tid = match.group("tid")
-        blocks.append((tid or _anon_id(text), text))
+        blocks.append((tid or _anon_id(text), text, match.group("day") or _today()))
     return blocks
 
 
-def _render_storage(blocks: list[tuple[str, str]]) -> str:
+def _render_storage(blocks: list[Block]) -> str:
     return "\n\n".join(
-        f"{_BLOCK_HEADER} (tid: {tid})\n{text}" for tid, text in blocks
+        f"{_BLOCK_HEADER} (tid: {tid}; day: {day})\n{text}" for tid, text, day in blocks
     )
 
 
-def _render_display(blocks: list[tuple[str, str]]) -> str:
+def _render_display(blocks: list[Block]) -> str:
     # Prompt-facing form: clean headers, no id marker.
-    return "\n\n".join(f"{_BLOCK_HEADER}\n{text}" for _tid, text in blocks)
+    return "\n\n".join(f"{_BLOCK_HEADER}\n{text}" for _tid, text, _day in blocks)
 
 
-def _cap_storage(blocks: list[tuple[str, str]]) -> str:
+def _cap_storage(blocks: list[Block]) -> str:
     rendered = _render_storage(blocks)
     if len(rendered) <= MAX_USER_MEMORY_CHARS:
         return rendered
@@ -124,10 +143,10 @@ def _cap_storage(blocks: list[tuple[str, str]]) -> str:
         blocks.pop()
     rendered = _render_storage(blocks)
     if len(rendered) > MAX_USER_MEMORY_CHARS and blocks:
-        tid, text = blocks[0]
-        header = f"{_BLOCK_HEADER} (tid: {tid})\n"
+        tid, text, day = blocks[0]
+        header = f"{_BLOCK_HEADER} (tid: {tid}; day: {day})\n"
         text = text[: max(0, MAX_USER_MEMORY_CHARS - len(header))].rstrip()
-        blocks[0] = (tid, text)
+        blocks[0] = (tid, text, day)
         rendered = _render_storage(blocks)
     return rendered
 
@@ -138,27 +157,27 @@ def _merge_memory(existing: str, block: str, thread_id: Optional[str] = None) ->
         return _normalise(existing)
 
     tid = thread_id or _anon_id(block)
-    blocks = _parse_blocks(existing)
+    blocks = _recent(_parse_blocks(existing))
     # Replace this thread's prior block (if any) and move it to the front so the
     # most recently touched conversation is injected first.
-    blocks = [(t, x) for (t, x) in blocks if t != tid]
-    blocks.insert(0, (tid, block))
+    blocks = [kept for kept in blocks if kept[0] != tid]
+    blocks.insert(0, (tid, block, _today()))
     return _cap_storage(blocks)
 
 
 def _delete_memory(existing: str, thread_id: str) -> tuple[str, bool]:
     """Drop one thread's block. Returns (remaining storage string, removed?)."""
     blocks = _parse_blocks(existing)
-    kept = [(t, x) for (t, x) in blocks if t != thread_id]
+    kept = [block for block in blocks if block[0] != thread_id]
     if len(kept) == len(blocks):
         return _normalise(existing), False
     return _render_storage(kept), True
 
 
 def _display_from_storage(existing: str, exclude_thread: Optional[str] = None) -> str:
-    blocks = _parse_blocks(existing)
+    blocks = _recent(_parse_blocks(existing))
     if exclude_thread:
-        blocks = [(t, x) for (t, x) in blocks if t != exclude_thread]
+        blocks = [block for block in blocks if block[0] != exclude_thread]
     return _render_display(blocks)
 
 

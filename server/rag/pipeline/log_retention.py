@@ -1,8 +1,11 @@
-"""Deletes old rows of the logs that every question adds to.
+"""Deletes old rows of the logs that every question adds to, and chat memory that has expired.
 
 query_trace_logs keeps what people asked, for looking into failures, and latency_logs how
 long it took. Nothing ever removed either, so they grew until the database was full and
 kept questions for good. Now they go after AURA_LOG_RETENTION_DAYS (90; 0 keeps them).
+
+user_memories has an expiry of its own on every row. Reading skipped an expired row, but
+it stayed in the table.
 
 The first run is a few minutes after start-up, because a free instance rarely runs a whole
 day, and then once a day. Several servers may do it at once: each deletes what is left.
@@ -56,10 +59,24 @@ def delete_old_rows(days: int) -> int:
     return total
 
 
+def delete_expired_memories() -> int:
+    with db_conn.get_conn() as conn, conn.cursor() as cur:
+        cur.execute("DELETE FROM user_memories WHERE expires_at < now()")
+        return cur.rowcount
+
+
 def _loop(days: int) -> None:
     wait = FIRST_RUN_SECONDS
     while not _stop.wait(wait):
         wait = EVERY_SECONDS
+        try:
+            expired = delete_expired_memories()
+            if expired:
+                logger.info("Deleted the expired chat memory of %d accounts.", expired)
+        except Exception as exc:
+            logger.warning("Could not delete expired chat memory: %s", type(exc).__name__)
+        if not days:
+            continue
         try:
             deleted = delete_old_rows(days)
             if deleted:
@@ -71,7 +88,7 @@ def _loop(days: int) -> None:
 def start() -> None:
     global _thread
     days = retention_days()
-    if not days or not os.getenv("AUTH_DB_URL", "").strip() or (_thread and _thread.is_alive()):
+    if not os.getenv("AUTH_DB_URL", "").strip() or (_thread and _thread.is_alive()):
         return
     _stop.clear()
     _thread = threading.Thread(target=_loop, args=(days,), name="log-retention", daemon=True)

@@ -609,6 +609,9 @@ def _inject_user_memory() -> bool:
 
 
 def _capture_success(store, identity: dict, request, memory, result) -> None:
+    # While nothing reads this memory, nothing is kept for it.
+    if not _inject_user_memory():
+        return
     if not _successful_answer(result, identity.get("role")) or result.get("is_personal_data"):
         return
     answer = str(result.get("answer") or "")
