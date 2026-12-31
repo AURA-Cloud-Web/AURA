@@ -13,10 +13,13 @@ from __future__ import annotations
 
 import datetime
 import json
+import logging
 import sqlite3
 import threading
 import uuid
 from typing import Any, Optional
+
+from pydantic import ValidationError
 
 from ..google_calendar import token_vault
 from .booking_schemas import (
@@ -33,6 +36,8 @@ from .booking_schemas import (
     SharedEventRecord,
     AppointmentRecord,
 )
+
+logger = logging.getLogger("aura.timetable.bookings")
 
 _SQLITE_SCHEMA_LOCK = threading.Lock()
 _INITIALIZED_DBS: set[str] = set()
@@ -225,9 +230,11 @@ def _ensure_tables(conn: Any) -> None:
                 allowed_departments TEXT NOT NULL DEFAULT '[]',
                 updated_by_erp_id TEXT,
                 created_at TEXT NOT NULL,
-                updated_at TEXT NOT NULL
+                updated_at TEXT NOT NULL,
+                set_fields TEXT
             )"""
         )
+        token_vault._add_column_if_missing(conn, "gcal_booking_policies", "set_fields", "TEXT")
         conn.execute(
             """CREATE TABLE IF NOT EXISTS gcal_faculty_availability_rules (
                 rule_id TEXT PRIMARY KEY,
@@ -478,36 +485,67 @@ def get_booking_policy(policy_scope: str = "university:default") -> Optional[Boo
     return _row_to_policy(row) if row else None
 
 
+def _policy_scopes(faculty_erp_id: Optional[str] = None, department: Optional[str] = None) -> list[str]:
+    """The layers that apply, widest first."""
+    scopes = ["university:default"]
+    if department and str(department).strip():
+        scopes.append(f"department:{str(department).strip().upper()}")
+    if faculty_erp_id and str(faculty_erp_id).strip():
+        scopes.append(f"faculty:{str(faculty_erp_id).strip()}")
+    return scopes
+
+
+def _policy_choices(row: Any) -> dict[str, Any]:
+    """The settings this layer chose itself. It takes the others from the wider layers."""
+    values = _row_to_policy(row).model_dump(mode="json", include=set(BookingPolicyUpdate.model_fields))
+    chosen = _parse_json_col(dict(row).get("set_fields"), None)
+    if chosen is None:
+        # Saved before layers remembered their choices: what differs from the built-in value was chosen.
+        built_in = BookingPolicy().model_dump(mode="json")
+        chosen = [field for field, value in values.items() if value != built_in[field]]
+    return {field: values[field] for field in chosen if field in values}
+
+
+def _merge_policy_layers(conn: Any, scopes: list[str]) -> BookingPolicy:
+    placeholders = ", ".join(["?"] * len(scopes))
+    rows = conn.execute(
+        f"SELECT * FROM gcal_booking_policies WHERE policy_scope IN ({placeholders})", tuple(scopes),
+    ).fetchall()
+    by_scope = {str(r["policy_scope"]): r for r in rows}
+    merged = BookingPolicy()
+    for scope in scopes:
+        if scope not in by_scope:
+            continue
+        row = by_scope[scope]
+        about = _row_to_policy(row).model_dump(mode="json", exclude=set(BookingPolicyUpdate.model_fields))
+        merged = merged.model_copy(update=about)
+        choices = _policy_choices(row)
+        try:
+            merged = _with_choices(merged, choices)
+        except ValidationError:
+            # A wider layer has changed since. Keep the choices that still fit.
+            logger.warning("Some booking rules of %s no longer fit the wider ones.", scope.split(":")[0])
+            for field, value in choices.items():
+                try:
+                    merged = _with_choices(merged, {field: value})
+                except ValidationError:
+                    continue
+    return merged
+
+
+def _with_choices(policy: BookingPolicy, choices: dict[str, Any]) -> BookingPolicy:
+    return BookingPolicy.model_validate({**policy.model_dump(mode="json"), **choices})
+
+
 def get_effective_policy(
     *,
     faculty_erp_id: Optional[str] = None,
     department: Optional[str] = None,
 ) -> BookingPolicy:
     """Resolve layered scheduling policy: defaults -> university -> department -> faculty."""
-    scopes = ["university:default"]
-    if department and str(department).strip():
-        scopes.append(f"department:{str(department).strip().upper()}")
-    if faculty_erp_id and str(faculty_erp_id).strip():
-        scopes.append(f"faculty:{str(faculty_erp_id).strip()}")
-
     with token_vault._connect() as conn:
         _ensure_tables(conn)
-        placeholders = ", ".join(["?"] * len(scopes))
-        rows = conn.execute(
-            f"SELECT * FROM gcal_booking_policies WHERE policy_scope IN ({placeholders})",
-            tuple(scopes),
-        ).fetchall()
-
-    by_scope = {str(r["policy_scope"]): _row_to_policy(r) for r in rows}
-    base = BookingPolicy()
-    merged = base.model_dump(mode="json")
-    for sc in scopes:
-        if sc in by_scope:
-            layer = by_scope[sc].model_dump(mode="json")
-            for k, v in layer.items():
-                if v is not None:
-                    merged[k] = v
-    return BookingPolicy.model_validate(merged)
+        return _merge_policy_layers(conn, _policy_scopes(faculty_erp_id, department))
 
 
 def upsert_booking_policy(
@@ -516,7 +554,13 @@ def upsert_booking_policy(
     scope_id: str = "default",
     patch: BookingPolicyUpdate | dict[str, Any],
     updated_by_erp_id: str,
+    department: Optional[str] = None,
 ) -> BookingPolicy:
+    """Save the settings in `patch` for one layer and return what now applies there.
+
+    A setting that equals the one of the wider layers is not a choice of this layer,
+    so it follows them when they change. `department` is the one a professor belongs to.
+    """
     policy_scope = f"{scope_type}:{scope_id}" if scope_type != "department" else f"department:{scope_id.upper()}"
     if scope_type == "university" and scope_id == "default":
         policy_scope = "university:default"
@@ -530,18 +574,21 @@ def upsert_booking_policy(
             "SELECT * FROM gcal_booking_policies WHERE policy_scope = ?",
             (policy_scope,),
         ).fetchone()
-        base = _row_to_policy(row) if row else BookingPolicy(
-            policy_scope=policy_scope,
-            scope_type=scope_type,  # type: ignore[arg-type]
-            scope_id=scope_id,
-        )
-        merged = base.model_dump(mode="json")
-        merged.update(patch_data)
-        merged["policy_scope"] = policy_scope
-        merged["scope_type"] = scope_type
-        merged["scope_id"] = scope_id
-        merged["updated_by_erp_id"] = updated_by_erp_id
-        validated = BookingPolicy.model_validate(merged)
+        wider = [] if scope_type == "university" else _policy_scopes(
+            department=department if scope_type == "faculty" else None)
+        inherited = _merge_policy_layers(conn, wider) if wider else BookingPolicy()
+        choices = {**(_policy_choices(row) if row else {}), **patch_data}
+        validated = _with_choices(inherited, {
+            **choices,
+            "policy_scope": policy_scope,
+            "scope_type": scope_type,
+            "scope_id": scope_id,
+            "updated_by_erp_id": updated_by_erp_id,
+            "created_at": _to_iso_str(row["created_at"]) if row else None,
+        })
+        inherited_values = inherited.model_dump(mode="json")
+        checked = validated.model_dump(mode="json")
+        set_fields = [field for field in choices if checked[field] != inherited_values[field]]
         dumped = validated.model_dump(mode="json")
         created_at = validated.created_at or now_iso
 
@@ -553,9 +600,10 @@ def upsert_booking_policy(
                 max_horizon_days, buffer_minutes, cancellation_cutoff_minutes,
                 require_faculty_approval, auto_confirm_office_hours,
                 allowed_booking_types, allowed_departments, updated_by_erp_id,
-                created_at, updated_at
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                created_at, updated_at, set_fields
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             ON CONFLICT (policy_scope) DO UPDATE SET
+                set_fields = EXCLUDED.set_fields,
                 working_days = EXCLUDED.working_days,
                 work_start_hhmm = EXCLUDED.work_start_hhmm,
                 work_end_hhmm = EXCLUDED.work_end_hhmm,
@@ -597,6 +645,7 @@ def upsert_booking_policy(
                 updated_by_erp_id,
                 created_at,
                 now_iso,
+                json.dumps(set_fields),
             ),
         )
         saved = conn.execute(
