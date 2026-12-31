@@ -28,6 +28,7 @@ from __future__ import annotations
 
 import logging
 import threading
+import time
 from concurrent.futures import Future, ThreadPoolExecutor
 
 from .writer import sync_timetable, CalendarWriteError
@@ -86,6 +87,21 @@ def _take_over_nightly(erp_id: str) -> str | None:
     with _executor_lock:
         job_id, future = _nightly.get(erp_id, (None, None))
     return job_id if future is not None and future.cancel() else None
+
+
+def reserve_sync(erp_id: str, *, scope: str = "full", subject_code: str | None = None, wait: float = 15.0) -> str | None:
+    """Become the only sync of this student and return the job id, or None if another one is still busy after `wait` seconds.
+
+    A sync that starts now has to read the timetable after this, so that the last change wins.
+    """
+    give_up = time.monotonic() + wait
+    while True:
+        job_id = acquire_job(erp_id, scope=scope, subject_code=subject_code) or _take_over_nightly(erp_id)
+        if job_id is not None:
+            return job_id if mark_running(job_id) else None
+        if time.monotonic() >= give_up:
+            return None
+        time.sleep(0.25)
 
 
 def shutdown_executor(wait: bool = True) -> None:

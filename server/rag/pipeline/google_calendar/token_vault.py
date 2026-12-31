@@ -290,6 +290,9 @@ def _init_sqlite(conn: sqlite3.Connection, db_path: Path) -> None:
         )
     """)
     _add_column_if_missing(conn, "gcal_synced_events", "slot_hash", "TEXT")
+    if _add_column_if_missing(conn, "gcal_tokens", "timetable_sync", "TEXT"):
+        conn.execute("""UPDATE gcal_tokens SET timetable_sync = 'full'
+                        WHERE erp_id IN (SELECT erp_id FROM gcal_synced_events)""")
     _add_column_if_missing(conn, "gcal_synced_events", "calendar_id", "TEXT DEFAULT 'primary'")
     _add_column_if_missing(conn, "gcal_synced_events", "etag", "TEXT")
 
@@ -379,11 +382,13 @@ def _sqlite_has_index(conn: sqlite3.Connection, name: str) -> bool:
     return conn.execute("SELECT 1 FROM sqlite_master WHERE type = 'index' AND name = ?", (name,)).fetchone() is not None
 
 
-def _add_column_if_missing(conn: sqlite3.Connection, table: str, column: str, defn: str) -> None:
+def _add_column_if_missing(conn: sqlite3.Connection, table: str, column: str, defn: str) -> bool:
     """Idempotent column migration for SQLite (no IF NOT EXISTS on ADD COLUMN)."""
     metadata = conn.execute(f"PRAGMA table_info({table})").fetchall()
     if not any(row["name"] == column for row in metadata):
         conn.execute(f"ALTER TABLE {table} ADD COLUMN {column} {defn}")
+        return True
+    return False
 
 
 def store_tokens(erp_id: str, access_token: str, refresh_token: str,
@@ -477,6 +482,42 @@ def unlink_calendar(erp_id: str) -> None:
             UPDATE gcal_sync_jobs SET status = 'CANCELLED', completed_at = CURRENT_TIMESTAMP
             WHERE erp_id = ? AND status IN ('PENDING', 'RUNNING')
         """, (erp_id,))
+
+
+# What a student asked for: their whole timetable in Google Calendar, some classes, or no more classes.
+# NULL means that they never asked. Being allowed to write is not the same as being asked to.
+SYNC_FULL, SYNC_PART, SYNC_OFF = "full", "part", "off"
+
+
+def _supports_timetable_sync() -> bool:
+    return not uses_postgres() or _pg_has_column("gcal_tokens", "timetable_sync")
+
+
+def get_timetable_sync(erp_id: str) -> str | None:
+    if not _supports_timetable_sync():
+        return SYNC_FULL
+    with _connect() as conn:
+        row = conn.execute("SELECT timetable_sync FROM gcal_tokens WHERE erp_id = ?", (erp_id,)).fetchone()
+    return row["timetable_sync"] if row else None
+
+
+def request_timetable_sync(erp_id: str, *, full: bool) -> None:
+    """Remember that the student pressed Sync. Some classes on top of the whole timetable change nothing."""
+    if not _supports_timetable_sync():
+        return
+    keep = "" if full else f" AND COALESCE(timetable_sync, '') <> '{SYNC_FULL}'"
+    with _connect() as conn:
+        conn.execute(f"UPDATE gcal_tokens SET timetable_sync = ? WHERE erp_id = ?{keep}",
+                     (SYNC_FULL if full else SYNC_PART, erp_id))
+
+
+def end_timetable_sync(erp_id: str) -> None:
+    """Remember that the student wants no more classes, and drop what was still waiting to be written."""
+    with _connect(immediate=True) as conn:
+        if _supports_timetable_sync():
+            conn.execute("UPDATE gcal_tokens SET timetable_sync = ? WHERE erp_id = ?", (SYNC_OFF, erp_id))
+        conn.execute("DELETE FROM gcal_retry_queue WHERE erp_id = ?", (erp_id,))
+        conn.execute("DELETE FROM gcal_dlq WHERE erp_id = ?", (erp_id,))
 
 
 def is_linked(erp_id: str) -> bool:

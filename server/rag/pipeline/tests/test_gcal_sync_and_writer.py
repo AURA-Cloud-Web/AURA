@@ -446,6 +446,7 @@ class TestCalendarPhase1Reliability:
 
     def test_cross_worker_scheduler_claim_retry_claim_and_shutdown(self, _cale_phas_reli_isolated_vault, monkeypatch):
         _link_student("S_SCHED")
+        token_vault.request_timetable_sync("S_SCHED", full=True)
         run_calls = []
         monkeypatch.setattr("pipeline.redis_client.available", lambda: False, raising=False)
         monkeypatch.setattr(scheduler, "_schedule_next", lambda: None)
@@ -1884,7 +1885,7 @@ class TestWave5CalendarRegressions:
         assert batch.call_args.args[0][0]["url"].endswith("/calendars/replacement/events")
         assert token_vault.get_synced_event_calendars(linked_student) == {"class-1": "replacement"}
 
-    def test_unsync_with_no_events_never_requests_a_token(self, monkeypatch):
+    def test_unsync_with_no_events_does_not_need_a_working_token(self, monkeypatch):
         monkeypatch.setattr(writer, "get_synced_event_map", Mock(return_value={}))
         monkeypatch.setattr(writer, "get_valid_access_token", Mock(side_effect=AssertionError))
         assert writer.unsync_all("S1") == 0
@@ -1933,6 +1934,8 @@ class TestWave5CalendarRegressions:
         monkeypatch.setattr(sync_job, "enqueue_sync", enqueue)
         facilities = "calendar-faculty-" + uuid.uuid4().hex
         token_vault.store_tokens(facilities, "test", "test", "2030-01-01T00:00:00+00:00", token_vault.SCOPE_EVENTS)
+        for erp_id in (linked_student, facilities):
+            token_vault.request_timetable_sync(erp_id, full=True)
 
         cohort = {"current_year": 3, "current_sem": 6, "current_sec": "B", "current_lab_group": "G2", "dept": "ICT"}
         profiles = {linked_student: {**cohort, "role": "student"}, facilities: {**cohort, "role": "faculty"}}
