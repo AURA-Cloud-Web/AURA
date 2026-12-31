@@ -647,6 +647,16 @@ def forget_synced_event(erp_id: str, slot_key: str) -> None:
 # User preference getters / setters
 # ---------------------------------------------------------------------------
 
+def parse_reminders(value: str) -> list[int]:
+    tokens = value.split(",")
+    if len(tokens) > 5 or any(not t.strip().isascii() or not t.strip().isdigit() for t in tokens):
+        raise ValueError("Provide up to five reminder times in minutes.")
+    minutes = [int(t) for t in tokens]
+    if any(m > 40320 for m in minutes):
+        raise ValueError("Reminder minutes must be between 0 and 40320.")
+    return minutes
+
+
 def get_preferences(erp_id: str) -> dict:
     """Return the user's stored calendar preferences with defaults."""
     _, _, prefs = get_connection_metadata(erp_id)
@@ -666,11 +676,20 @@ def get_connection_metadata(erp_id: str) -> tuple[bool, bool, dict]:
         ).fetchone()
     if not row:
         raise CalendarNotLinked(f"No calendar linked for {erp_id}")
+    from pipeline.timetable.booking_schemas import _validate_tz
+    try:
+        reminders = parse_reminders(row["reminder_minutes"] or "30,10")
+    except ValueError:
+        reminders = [30, 10]
+    try:
+        timezone_name = _validate_tz(row["preferred_timezone"])
+    except ValueError:
+        timezone_name = "Asia/Kolkata"
     prefs = {
         "calendar_id":    row["preferred_calendar_id"] or "primary",
-        "timezone":       row["preferred_timezone"] or "Asia/Kolkata",
+        "timezone":       timezone_name,
         "sync_policy":    row["sync_policy"] or "overwrite",
-        "reminders":      [int(m) for m in (row["reminder_minutes"] or "30,10").split(",") if m.strip()],
+        "reminders":      reminders,
         "exam_calendar_id": row["exam_calendar_id"],
     }
     return True, row["scope"] == SCOPE_EVENTS, prefs

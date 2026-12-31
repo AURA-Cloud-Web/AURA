@@ -358,6 +358,11 @@ class AppointmentRecord(BaseModel):
     create_meet_link: bool = False
     start_at: str
     end_at: str
+    @field_validator("timezone")
+    @classmethod
+    def valid_timezone(cls, value: str) -> str:
+        return _validate_tz(value)
+
     timezone: str = _DEFAULT_TZ
     status: BookingStatus = BookingStatus.PROPOSED
     revision: int = Field(default=1, ge=1)

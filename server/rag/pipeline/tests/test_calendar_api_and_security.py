@@ -2350,6 +2350,7 @@ class TestCalendarPhase3IntegrationApi:
         fake_cal.fail_on_summary = "OS Revision"
         partial_res = client.post(f"/calendar/goals/{goal_id}/approve", headers=h, json={"revision": 1})
         assert partial_res.status_code == 200
+        assert goal_store.list_goal_revisions(goal_id, "202401001")[0].approval_status != "APPROVED"
         assert partial_res.json()["action_required"]["phase"] in ("failed", "partially_completed")
 
     def test_workflow6_automation_policy_levels_and_kill_switch(self, phase3_env, monkeypatch):

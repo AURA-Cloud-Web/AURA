@@ -25,7 +25,7 @@ from typing import Any, Literal
 import jwt
 from fastapi import APIRouter, Body, Depends, HTTPException, Path, Query, Request
 from fastapi.responses import RedirectResponse, StreamingResponse
-from pydantic import BaseModel, Field, ValidationError
+from pydantic import BaseModel, Field, ValidationError, field_validator
 from starlette.concurrency import run_in_threadpool
 
 logger = logging.getLogger(__name__)
@@ -168,6 +168,18 @@ class PreferenceUpdate(BaseModel):
     )
     reminder_minutes: str | None = None   # e.g. "30,10,5"
     exam_calendar_id: str | None = None
+
+    @field_validator("reminder_minutes")
+    @classmethod
+    def reminders(cls, value):
+        from pipeline.google_calendar.token_vault import parse_reminders
+        return ",".join(map(str, parse_reminders(value))) if value is not None else None
+
+    @field_validator("timezone")
+    @classmethod
+    def zone(cls, value):
+        from pipeline.timetable.booking_schemas import _validate_tz
+        return _validate_tz(value) if value is not None else None
 
 
 def _require_calendar_sync():
@@ -1616,6 +1628,8 @@ def find_common_availability_slots(
     opt_ids = [str(x).strip() for x in (body.get("optional_erp_ids") or []) if str(x).strip()]
     if identity.erp_id not in req_ids and identity.erp_id not in opt_ids:
         req_ids = [str(identity.erp_id), *req_ids]
+    if len(req_ids) + len(opt_ids) > 30:
+        raise HTTPException(status_code=422, detail="Choose at most 30 participants.")
     if not req_ids and not opt_ids:
         raise HTTPException(status_code=422, detail="At least one participant is required.")
 
@@ -1658,6 +1672,8 @@ def find_common_availability_slots(
             s_dt = datetime.datetime.combine(s_d, datetime.time(0, 0), tzinfo=ist)
             e_dt = datetime.datetime.combine(e_d + datetime.timedelta(days=1), datetime.time(0, 0), tzinfo=ist)
 
+        if e_dt - s_dt > datetime.timedelta(days=31):
+            raise ValueError("Availability searches cover at most 31 days.")
         all_parts = list({p.erp_id: p for p in [*req_parts, *opt_parts]}.values())
         avails = [
             availability_service.get_participant_availability(p, s_dt, e_dt, include_google_calendar=include_gcal)
@@ -1882,7 +1898,7 @@ def create_calendar_booking(
     opt_ids = list(body.get("optional_erp_ids") or [])
     parts_payload: list[Any] = [*p_ids]
     for oid in opt_ids:
-        parts_payload.append({"erp_id": oid, "required": False})
+        parts_payload.append({"participant_erp_id": oid, "participant_role": "optional", "is_required": False})
 
     b_type = str(body.get("booking_type") or "faculty_appointment")
     host_q = body.get("host_erp_id") or body.get("host_query") or None

@@ -211,6 +211,20 @@ def _resolve_date_mentions(query: str, today: datetime.date) -> tuple[str | None
             return d.isoformat(), d.isoformat(), d.isoformat()
         except ValueError:
             pass
+    if re.search(r"\bday\s+after\s+(?:tomm?or+ow|tmrw)\b", q_low):
+        d = (today + datetime.timedelta(days=2)).isoformat()
+        return d, d, d
+    for named in re.finditer(r"\b(\d{1,2})(?:st|nd|rd|th)?\s+([a-z]+)\b(?:,?\s+(\d{4})\b)?", q_low):
+        months = "january february march april may june july august september october november december".split()
+        month = next((i for i, name in enumerate(months, 1) if named[2] in (name, name[:3])), None)
+        if month:
+            try:
+                day = int(named[1])
+                year = int(named[3]) if named[3] else today.year + int((month, day) < (today.month, today.day))
+                d = datetime.date(year, month, day).isoformat()
+                return d, d, d
+            except ValueError:
+                return None, None, None
     if re.search(r"\b(?:tomm?or+ow|tmrw)\b", q_low):
         d = (today + datetime.timedelta(days=1)).isoformat()
         return d, d, d
