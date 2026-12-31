@@ -1774,6 +1774,8 @@ def get_calendar_booking_policy(
 ):
     _require_phase4_user(identity)
     target_fac = faculty_erp_id or (identity.erp_id if identity.role == "faculty" else None)
+    if department is None and target_fac == identity.erp_id:
+        department = identity.dept
     policy = booking_store.get_effective_policy(faculty_erp_id=target_fac, department=department)
     return _serialize_policy(policy)
 
@@ -1802,6 +1804,7 @@ def put_calendar_booking_policy(
             scope_id=scope_id,
             patch=_normalize_policy_patch(body),
             updated_by_erp_id=str(identity.erp_id),
+            department=identity.dept if identity.role == "faculty" else None,
         )
     except Exception as exc:
         raise _booking_exc_to_http(exc) from exc
