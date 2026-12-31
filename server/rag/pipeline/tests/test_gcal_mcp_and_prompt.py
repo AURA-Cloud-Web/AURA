@@ -1098,6 +1098,13 @@ class TestCalendarPhase4McpChat:
         with pytest.raises(TaskStateError, match="RUNNING"):
             plan_executor.execute_plan(task.task_id, stu, strict_staleness=False)
 
+        with token_vault._connect(immediate=True) as conn:
+            conn.execute("UPDATE gcal_agent_tasks SET updated_at = ? WHERE task_id = ?",
+                         ((datetime.now(timezone.utc) - timedelta(hours=1)).isoformat(), task.task_id))
+        assert task_store.claim_task_execution(task.task_id, "202401001", allow_retry=True).status == PlanStatus.RUNNING
+        with pytest.raises(TaskStateError, match="running"):
+            task_store.claim_task_execution(task.task_id, "202401001", allow_retry=True)
+
         # Reset task back to READY to test RUNNING action receipt rejection inside execute_plan
         task_store.save_execution_state(
             task.task_id,

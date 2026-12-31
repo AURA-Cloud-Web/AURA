@@ -787,7 +787,9 @@ def execute_plan(
     if exp_dt is not None and exp_dt <= datetime.datetime.now(datetime.timezone.utc):
         raise TaskExpiredError("This task has expired and cannot be executed.")
 
-    if task.status in (PlanStatus.CANCELLED, PlanStatus.COMPLETED, PlanStatus.RUNNING):
+    if task.status in (PlanStatus.CANCELLED, PlanStatus.COMPLETED) or (
+        task.status == PlanStatus.RUNNING and (stored is None or expected_thread is not None or not task_store.claim_is_stale(task))
+    ):
         raise TaskStateError(f"Task cannot be executed in status {task.status.value}.")
 
     plan = task.current_plan
