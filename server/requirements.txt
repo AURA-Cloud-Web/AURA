@@ -14,7 +14,7 @@ pydantic
 openai
 # Vector store (see pipeline/retrieval/pinecone_client.py). Pinned to the major
 # version the adapter was written and tested against.
-pinecone>=10,<11
+pinecone>=11.1.0,<12
 langgraph
 langchain>=1.7.1,<2
 langchain-core>=1.7,<2
