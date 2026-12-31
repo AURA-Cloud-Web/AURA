@@ -25,6 +25,7 @@ from . import (
     task_store,
 )
 from .goal_schemas import (
+    MAX_GOAL_DAYS,
     AutomationPolicy,
     CreateGoalRequest,
     ExplanationMetadata,
@@ -123,7 +124,7 @@ def _goal_window_bounds(
         dl_dt = _parse_iso(deadline_at, tz)
         if dl_dt is None:
             raise GoalValidationError("Invalid deadline_at timestamp.")
-        end_dt = dl_dt
+        end_dt = min(dl_dt, now_local + datetime.timedelta(days=MAX_GOAL_DAYS))
     else:
         end_dt = start_dt + datetime.timedelta(days=7)
     return start_dt, end_dt
@@ -190,7 +191,7 @@ def validate_and_create_goal(
         else min(int(req.automation_level), int(policy.effective_level))
     )
     sanitized_req = req.model_copy(update={"automation_level": eff_level})
-    goal = goal_store.create_goal(erp_id, sanitized_req)
+    goal = goal_store.draft_goal(erp_id, sanitized_req)
 
     # Creation ALWAYS produces a pending-approval plan without executing external writes.
     plan = plan_builder.build_goal_action_plan(
@@ -206,6 +207,8 @@ def validate_and_create_goal(
         now_ist=now_local,
         force_confirmation=True,
     )
+    # Stored only now, so a goal that cannot be planned never reaches the monitor.
+    goal = goal_store.create_goal(erp_id, sanitized_req, goal_id=goal.goal_id)
 
     scheduled_mins = sum(
         _duration_minutes_from_span(a.input_params.get("start_iso"), a.input_params.get("end_iso"), tz)
@@ -399,6 +402,7 @@ def evaluate_goal_progress(
         }
 
     eval_end = dl_dt if (dl_dt is not None and dl_dt > now_local) else (now_local + datetime.timedelta(days=7))
+    eval_end = min(eval_end, now_local + datetime.timedelta(days=MAX_GOAL_DAYS))
     if context is None:
         context = context_retriever.retrieve_planning_context(
             identity,

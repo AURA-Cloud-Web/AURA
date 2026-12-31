@@ -1124,7 +1124,7 @@ def _validation_detail(exc: ValidationError) -> str:
     parts: list[str] = []
     for err in exc.errors()[:5]:
         loc = ".".join(str(x) for x in (err.get("loc") or ()) if x is not None)
-        msg = str(err.get("msg") or "Invalid value")
+        msg = str(err.get("msg") or "Invalid value").removeprefix("Value error, ")
         parts.append(f"{loc}: {msg}" if loc else msg)
     return "; ".join(parts) if parts else "Invalid request payload."
 
