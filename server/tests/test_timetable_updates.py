@@ -20,8 +20,9 @@ STUDENT = {"erp_id": "S1", "role": "student", "dept": "ICT"}
 
 @pytest.fixture
 def tables(postgres_db, monkeypatch):
-    for name in ("001_auth*", "004_student*", "005_student*", "007_timetable*", "009_timetable*", "011_timetable*", "034_timetable*"):
-        connection.execute(next(MIGRATIONS.glob(f"{name}.sql")).read_text(encoding="utf-8").replace("%", "%%"), ())
+    for name in ("001_auth*", "004_student*", "005_student*", "007_timetable*", "009_timetable*", "011_timetable*", "034_timetable*", "040_cohort*"):
+        for file in MIGRATIONS.glob(f"{name}.sql"):
+            connection.execute(file.read_text(encoding="utf-8").replace("%", "%%"), ())
     connection.execute("INSERT INTO user_identity_map (erp_id, email, role, dept) VALUES ('S1', 's1@dau.ac.in', 'student', 'ICT')")
     monkeypatch.setenv("CURRENT_SEMESTER_LABEL", WINTER)
     monkeypatch.setattr(service, "CURRENT_SEMESTER_LABEL", WINTER)
