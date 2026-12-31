@@ -3948,6 +3948,7 @@ def _handle_phase4_intent(
         try:
             others = directory_service.resolve_participants(identity, queries)
             me = directory_service.resolve_participant(erp_id, requester_identity=identity)
+            directory_service.require_free_time_access(identity, others)
         except (ParticipantNotFoundError, AmbiguousParticipantError, DirectoryError) as exc:
             return {
                 "answer": str(exc),
