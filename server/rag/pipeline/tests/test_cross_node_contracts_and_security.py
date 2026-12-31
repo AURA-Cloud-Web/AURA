@@ -594,14 +594,14 @@ class TestPhase1SharedContracts:
         # Ambiguity flags: item with single requirement_id + wildcard fallback
         amb_single = SimpleNamespace(
             clarification=SimpleNamespace(question="Which semester?"),
-            items=(SimpleNamespace(decision=ResolutionDecision.ASK_CLARIFICATION, requirement_ids=(), requirement_id="R1", clarification_question=None),),
+            requirement_resolutions=(SimpleNamespace(decision=ResolutionDecision.ASK_CLARIFICATION, requirement_ids=(), requirement_id="R1", clarification_question=None),),
             overall_decision=ResolutionDecision.ASK_CLARIFICATION,
         )
         assert _collect_ambiguity_flags(amb_single) == {"R1": (True, "Which semester?")}
 
         amb_wild = SimpleNamespace(
             clarification=SimpleNamespace(question="Please clarify."),
-            items=(),
+            requirement_resolutions=(),
             overall_decision=ResolutionDecision.ASK_CLARIFICATION,
         )
         assert _collect_ambiguity_flags(amb_wild) == {"*": (True, "Please clarify.")}

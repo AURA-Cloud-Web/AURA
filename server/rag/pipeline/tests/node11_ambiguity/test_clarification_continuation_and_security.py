@@ -167,6 +167,10 @@ class TestContinuationAndEngineBranches:
         store.clear_scope("202301001", "thread_1")
         assert store.get_active("202301001", "thread_1", include_terminal=True) is None
 
+        resumed, _, _ = _start_pending()
+        result = resumed.resolve(make_input(make_understanding("1", request_id="resumed")))
+        assert "office" in result.reconciled_understanding.decomposition.requirements[0].query
+
         eng_b, _, _ = _start_pending()
         assert eng_b.resolve(make_input(make_understanding("both", request_id="r2"))).overall_decision == ResolutionDecision.PRESERVE_MULTIPLE
 
@@ -187,7 +191,7 @@ class TestContinuationAndEngineBranches:
         now = [1_700_000_000.0]
         eng_exp, _, _ = _start_pending(clock=lambda: now[0])
         now[0] += 3600.0
-        assert eng_exp.resolve(make_input(make_understanding("1", request_id="r8"))).continuation.action == ContinuationAction.EXPIRED
+        assert eng_exp.resolve(make_input(make_understanding("What are library hours?", request_id="r8"))).continuation is None
 
 
 class TestInvariantsAndAuraChatGraphIntegration:

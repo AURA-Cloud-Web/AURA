@@ -253,6 +253,7 @@ def validate_context_and_entities(
                     )
                 )
 
+    if understanding is not None:
         for mention in understanding.extraction.mentions:
             if mention.offering_ambiguous and mention.resolution_status == ResolutionStatus.AMBIGUOUS:
                 if amb is not None and any(p.target_id == mention.id for p in amb.patches):

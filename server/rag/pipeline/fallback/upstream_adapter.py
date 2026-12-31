@@ -109,7 +109,10 @@ def _extract_requirements_from_state(state: Dict[str, Any]) -> List[RequirementS
 
 
 def _map_handoff_reason_to_failure_type(handoff: Dict[str, Any]) -> FailureType:
-    reason = str(handoff.get("reason") or handoff.get("error_code") or "").lower()
+    reason = " ".join(str(item) for item in (
+        handoff.get("reason"), handoff.get("error_code"), handoff.get("trigger_status"),
+        *(handoff.get("reason_codes") or ()),
+    ) if item).lower()
     if "oscillation" in reason:
         return FailureType.CORRECTION_OSCILLATION
     if "exhausted" in reason or "max_retry" in reason or "max_attempt" in reason:
@@ -176,6 +179,11 @@ def build_recovery_input(
 
     requirements = _extract_requirements_from_state(st)
     affected_ids = list(handoff_dict.get("affected_requirement_ids") or [])
+    if not affected_ids:
+        affected_ids = list(dict.fromkeys(
+            rid for key in ("unresolved_requirement_ids", "unknown_requirement_ids", "blocked_requirement_ids")
+            for rid in handoff_dict.get(key) or ()
+        ))
     if not affected_ids and requirements:
         affected_ids = [r.requirement_id for r in requirements]
 
@@ -188,7 +196,7 @@ def build_recovery_input(
         exc=exc,
         explicit_type=resolved_type,
         error_code=handoff_dict.get("error_code"),
-        message=str(handoff_dict.get("message") or handoff_dict.get("reason") or ""),
+        message=str(handoff_dict.get("safe_user_message") or handoff_dict.get("message") or handoff_dict.get("reason") or ""),
         affected_requirement_ids=affected_ids,
         operation_kind=operation_kind,
         side_effect_status=side_effect_status,

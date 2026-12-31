@@ -311,10 +311,10 @@ class TestCoreScenariosCasesAToAE:
         amb = SimpleNamespace(
             overall_decision=ResolutionDecision.PARTIAL_CONTINUE,
             clarification=SimpleNamespace(question="Which professor's office hours do you mean?"),
-            items=(
+            requirement_resolutions=(
                 SimpleNamespace(
                     decision=ResolutionDecision.ASK_CLARIFICATION,
-                    requirement_ids=("R1",),
+                    requirement_id="R1",
                     clarification_question="Which professor's office hours do you mean?",
                 ),
             ),

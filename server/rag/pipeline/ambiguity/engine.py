@@ -381,6 +381,16 @@ class AmbiguityResolutionEngine:
             ready_ids = ()
             blocked_ids = ("R1",)
 
+        if patches and ready_ids:
+            # A selection is a reply to the pending question, not a standalone search.
+            merged = reconciled.rewrite.standalone_query
+            decomposition = reconciled.decomposition
+            if decomposition.requirements:
+                req = decomposition.requirements[0].model_copy(update={"query": merged})
+                ready_ids = (req.id,)
+                reconciled = reconciled.model_copy(update={
+                    "decomposition": decomposition.model_copy(update={"requirements": (req,)})
+                })
         elapsed = round((time.perf_counter() - t_start) * 1000.0, 3)
         return AmbiguityResolutionResult(
             request_id=inp.request_id,

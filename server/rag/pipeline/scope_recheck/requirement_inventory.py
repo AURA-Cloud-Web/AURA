@@ -226,7 +226,7 @@ def _collect_ambiguity_flags(
     if ambiguity is None:
         return out
     global_q = getattr(getattr(ambiguity, "clarification", None), "question", None)
-    for item in getattr(ambiguity, "items", ()) or ():
+    for item in ambiguity.requirement_resolutions:
         dec = getattr(item, "decision", None)
         req_ids = getattr(item, "requirement_ids", ()) or ()
         if not req_ids and getattr(item, "requirement_id", None):

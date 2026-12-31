@@ -84,6 +84,9 @@ class FollowupDetector:
 
         for pq in parent_questions:
             qs = _question_signals(pq.raw_text)
+            if not has_context and re.search(r"\b(?:what|when|why|where|how|who|which|do i|can i|should i)\b", pq.raw_text, re.I):
+                # A standalone question may contain negatives or filters.
+                qs["correction"] = qs["refinement"] = False
             if has_context and is_attribute_only_followup(pq.raw_text):
                 latest_user = next((turn.content for turn in reversed(request.selected_history)
                                     if turn.role == "user"), request.thread_summary or "")

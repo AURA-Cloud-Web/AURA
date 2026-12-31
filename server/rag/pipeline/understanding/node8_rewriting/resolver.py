@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import re
+from datetime import date, timedelta
 from dataclasses import dataclass
 
 from ..node7_followup.inheritance import extract_turn_facets
@@ -249,6 +250,12 @@ def _resolve_relative_date(mention: str, reference_date: str | None) -> str | No
         return None
     year = int(m.group(1))
     low = mention.strip().casefold()
+    offsets = {"yesterday": -1, "today": 0, "tomorrow": 1}
+    if low in offsets:
+        try:
+            return (date.fromisoformat(reference_date) + timedelta(days=offsets[low])).isoformat()
+        except (ValueError, OverflowError):
+            return None
     if low == "last year":
         return str(year - 1)
     if low == "this year":
@@ -550,6 +557,8 @@ def resolve_references(
             continue
         seen_mentions.add(mention.casefold())
         resolved_date = _resolve_relative_date(mention, request.reference_date)
+        if not resolved_date and mention.casefold().endswith("semester"):
+            continue  # Leave term selection to the academic calendar.
         temporal_turn, temporal_source = None, "trusted_reference_date"
         if mention.casefold() == "next academic year":
             latest = next((turn for turn in reversed(request.selected_history) if turn.role == "user"), None)

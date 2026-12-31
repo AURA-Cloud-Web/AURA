@@ -58,11 +58,8 @@ def default_executor_capabilities() -> ExecutorCapabilities:
 
 # ── Independent Original-Query Cue Extractors ─────────────────────────────
 
-_WRITE_ACTION_RE = re.compile(
-    r"\b(?:add|create|schedule|book|delete|remove|cancel|reschedule|update|edit|post|submit|report|confirm|resolve)\b"
-    r".{0,40}\b(?:event|meeting|reminder|class|calendar|schedule|slot|review|issue)\b",
-    re.IGNORECASE,
-)
+from .write_cues import requests_write
+
 _TRANSFORM_ONLY_RE = re.compile(
     r"^(?:summarize|summarise|translate|reformat|convert|rewrite|make\s+(?:it|that|this)\s+(?:shorter|a\s+table|bullet\s+points?))\b",
     re.IGNORECASE,
@@ -152,7 +149,7 @@ def extract_original_intent_signature(val_input: PlanValidationInput) -> IntentS
         domain_route = primary_intent
 
     # Action polarity: read vs write vs transform
-    if _WRITE_ACTION_RE.search(q) or intent_snap.is_personal_action or precheck.requires_confirmation:
+    if requests_write(q) or intent_snap.is_personal_action or precheck.requires_confirmation:
         action_polarity = "write"
     elif _TRANSFORM_ONLY_RE.search(q.strip()):
         action_polarity = "transform"

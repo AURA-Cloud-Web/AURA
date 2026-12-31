@@ -106,12 +106,8 @@ class PlanCorrectionEngine:
     def _extract_clarification_questions(corr_input: CorrectionInput, tasks: tuple[RepairTask, ...]) -> tuple[str, ...]:
         amb = corr_input.validation_input.ambiguity_result
         if amb is not None:
-            qs = getattr(amb, "clarification_questions", None)
-            if qs:
-                return tuple(str(q) for q in qs)
-            q_single = getattr(amb, "clarification_question", None)
-            if q_single:
-                return (str(q_single),)
+            if amb.clarification:
+                return (amb.clarification.question,)
         if any(t.requires_clarification for t in tasks):
             return ("Could you clarify which specific course, semester, or policy you are referring to?",)
         return ()

@@ -47,6 +47,11 @@ _NOT_DONE = {Status.DEPENDENCY, Status.CONDITION, Status.CLARIFICATION, Status.A
 
 def _restricted(state, reason, answer=None):
     out = clarify(state, reason, answer) if answer else clarify(state, reason)
+    if reason in {"invalid_request_scope", "stale_scope", "stale_dispatch_scope"}:
+        out["result"].update(
+            status="failed", needs_clarification=False,
+            answer="I could not verify your current access. Please try again. No changes were made.",
+        )
     out["result"]["failure_stage"] = "execution_handoff"
     out["result"].setdefault("is_personal_data", False)
     return out
