@@ -45,7 +45,7 @@ def test_replacement_preserves_other_programmes(postgres_db, tmp_path, program, 
     migrations = Path(__file__).resolve().parents[1] / "db/migrations"
     with get_conn() as conn, conn.cursor() as cur:
         for filename in ("001_auth_schema.sql", "004_student_profile_and_timetable.sql",
-                         "007_timetable_master_course_columns.sql", "009_timetable_master_lab_group.sql",
+                         "005_student_elective_selections.sql", "007_timetable_master_course_columns.sql", "009_timetable_master_lab_group.sql",
                          "011_timetable_semester_label.sql", "034_timetable_preferences.sql", "040_cohort_term.sql"):
             cur.execute((migrations / filename).read_text())
     path = tmp_path / "schedule.csv"

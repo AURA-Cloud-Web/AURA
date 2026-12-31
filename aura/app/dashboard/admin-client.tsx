@@ -28,6 +28,7 @@ import { DashboardTabs } from "@/components/features/dashboard/DashboardTabs"
 import { FeatureSwitches } from "@/components/features/dashboard/FeatureSwitches"
 import { CardsSkeleton } from "@/components/ui/skeleton"
 import type { NavAccess } from "@/lib/workspace-nav"
+import { localTimeToInstant } from "@/lib/local-time"
 import { WorkspaceShell } from "@/components/ui/workspace-shell"
 
 // Each tab's code loads when the tab is opened. The charts are the largest part of it.
@@ -37,6 +38,7 @@ const BugReportsDashboard = dynamic(() => import("@/components/features/dashboar
 const PulseReportsPanel = dynamic(() => import("@/components/features/dashboard/PulseReportsPanel").then(m => m.PulseReportsPanel), { loading })
 const PlatformKeysManager = dynamic(() => import("@/components/features/dashboard/PlatformKeysManager").then(m => m.PlatformKeysManager), { loading })
 const UserActivityStats = dynamic(() => import("@/components/features/dashboard/UserActivityStats").then(m => m.UserActivityStats), { loading })
+const TwoFactorReset = dynamic(() => import("@/components/features/dashboard/TwoFactorReset").then(m => m.TwoFactorReset), { loading })
 const AdminAccessManager = dynamic(() => import("@/components/features/dashboard/AdminAccessManager").then(m => m.AdminAccessManager), { loading })
 const AdminChangeLog = dynamic(() => import("@/components/features/dashboard/AdminChangeLog").then(m => m.AdminChangeLog), { loading })
 const SystemLatencyPanel = dynamic(() => import("@/components/features/dashboard/SystemLatencyPanel").then(m => m.SystemLatencyPanel), { loading })
@@ -106,7 +108,7 @@ export default function AdminBindingsClient({ secondary = false, access }: Admin
     setSuccess(null)
 
     try {
-      const body = { binding: newBinding.trim(), expires_at: expiresAt || null }
+      const body = { binding: newBinding.trim(), expires_at: localTimeToInstant(expiresAt) }
       const key = idempotencyKey(`binding/${erpId}`, body)
       const res = await fetch(`/api/admin/users/${encodeURIComponent(erpId)}/bindings`, {
         method: "POST",
@@ -230,6 +232,7 @@ export default function AdminBindingsClient({ secondary = false, access }: Admin
         <div className="space-y-5">
           <UserActivityStats />
           <AdminAccessManager />
+          <TwoFactorReset />
 
           <div className="rounded-2xl border border-border bg-card p-5">
             <SectionHeading title="Roles of one person" subtitle="Look someone up to see, add or remove their roles." className="mb-4" />

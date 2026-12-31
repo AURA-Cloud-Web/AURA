@@ -81,6 +81,7 @@ class TimetableChangeIn(BaseModel, extra="forbid"):
     room: Optional[str] = Field(None, max_length=64)
     faculty_name: Optional[str] = Field(None, max_length=128)
     note: Optional[str] = Field(None, max_length=500)
+    replaces: Optional[str] = Field(None, max_length=64)
 
 
 @router.post("/me/changes")
@@ -105,6 +106,7 @@ def add_my_timetable_change(body: TimetableChangeIn, identity: Identity = Depend
             room=body.room,
             faculty_name=body.faculty_name,
             note=body.note,
+            replaces=body.replaces,
         )
     except TimetableError as e:
         raise HTTPException(status_code=e.status_code, detail=str(e))

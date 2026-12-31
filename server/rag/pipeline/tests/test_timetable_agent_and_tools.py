@@ -137,6 +137,25 @@ def test_apply_change_replace_only_affects_requesting_student(fake_db):
     assert s2_view["timetable"][0]["is_custom"] is False
 
 
+@pytest.mark.parametrize("change", [{"course_code": "IT302X"}, {"day": "Friday"}, {"start_time": "08:00", "end_time": "09:00"}])
+def test_a_class_named_by_its_id_can_change_what_it_is_known_by(fake_db, change):
+    row = _master_row()
+    fake_db.master.append(row)
+    asked = {"day": "Tuesday", "start_time": "17:00", "end_time": "18:30", "course_code": "IT302", **change}
+    service.apply_change(_cohort_student("S1"), kind="replace", replaces=row["id"], **asked)
+    (slot,) = service.get_effective_timetable(_cohort_student("S1"))["timetable"]
+    assert slot["is_custom"] and {key: slot[key] for key in asked} == asked
+
+
+def test_only_a_class_of_ones_own_timetable_can_be_named(fake_db):
+    other = _master_row(sec="B")
+    fake_db.master += [_master_row(), other]
+    with pytest.raises(service.TimetableError):
+        service.apply_change(_cohort_student("S1"), kind="replace", replaces=other["id"], day="Tuesday",
+                             start_time="17:00", room="Room 1")
+    assert fake_db.overrides == []
+
+
 def test_agent_timetable_change_accepts_orchestrator_context(fake_db, monkeypatch):
     fake_db.master.append(_master_row())
     monkeypatch.setattr(

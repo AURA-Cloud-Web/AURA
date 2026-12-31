@@ -15,7 +15,7 @@ for _root in (_RAG_ROOT, _SERVER_ROOT):
     if str(_root) not in sys.path:
         sys.path.insert(0, str(_root))
 
-from mcp.server import FastMCP  # noqa: E402  (after sys.path bootstrap)
+from mcp.server import MCPServer  # noqa: E402  (after sys.path bootstrap)
 import requests  # noqa: E402
 
 from pipeline.google_calendar import (  # noqa: E402
@@ -37,7 +37,7 @@ from pipeline.google_calendar.writer import (  # noqa: E402
 )
 from pipeline.prompt_loader import load_calendar_mcp_system_prompt  # noqa: E402
 
-mcp = FastMCP(
+mcp = MCPServer(
     name="aura-google-calendar",
     instructions=load_calendar_mcp_system_prompt(),
 )

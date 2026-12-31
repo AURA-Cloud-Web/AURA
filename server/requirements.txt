@@ -47,8 +47,7 @@ bcrypt
 redis
 pywebpush
 
-# Model Context Protocol SDK — agentic Google Calendar tools. v1.x is the
-# current stable API; v2 is pre-release and must not be selected implicitly.
+# Model Context Protocol SDK v2 provides MCPServer for the Google Calendar tools.
 mcp>=2.4.1,<3
 
 # Observability (architecture doc §Containerization — aura-prometheus / aura-grafana)

@@ -234,18 +234,18 @@
   {
    "id": "SN-12",
    "category": "simple_normal",
-   "query": "Who was the Placement Convener in the IPRS Placement Report 2023-24?",
+   "query": "Who is the current Placement Convener in the official Placement Cell directory?",
    "outcomes": [
     "answer"
    ],
    "facts": [
     [
-     "re:hemant (?:a\\.? )?patil"
+     "yash agrawal"
     ]
    ],
    "sources": [
     [
-     "iprs_report_2023_24"
+     "placement_cell"
     ]
    ]
   },
@@ -661,7 +661,7 @@
   {
    "id": "HM-02",
    "category": "hard_multi_hop",
-   "query": "Where did the Placement Convener from the 2023-24 IPRS Placement Report complete his PhD?",
+   "query": "Where did the Placement Convener from the 2025-26 placement brochure complete his PhD?",
    "outcomes": [
     "answer"
    ],
@@ -675,7 +675,7 @@
    ],
    "sources": [
     [
-     "iprs_report_2023_24"
+     "placement_statistics_2025_26"
     ],
     [
      "faculty_hemant_patil"
@@ -808,7 +808,7 @@
   {
    "id": "HM-08",
    "category": "hard_multi_hop",
-   "query": "Who are the Placement Convener and Joint Placement Convener listed in the 2023-24 IPRS report, and what are their respective roles?",
+   "query": "Who are the Placement Convener and Joint Placement Convener listed in the 2025-26 placement brochure, and what are their respective roles?",
    "outcomes": [
     "answer"
    ],
@@ -822,7 +822,7 @@
    ],
    "sources": [
     [
-     "iprs_report_2023_24"
+     "placement_statistics_2025_26"
     ]
    ]
   },
@@ -901,7 +901,7 @@
   {
    "id": "HM-12",
    "category": "hard_multi_hop",
-   "query": "Which faculty member listed as Placement Convener in 2023-24 also has a regular faculty profile at DAU, and what is their specialization?",
+   "query": "Which faculty member listed as Placement Convener in the 2025-26 printed brochure also has a regular faculty profile at DAU, and what is their specialization?",
    "outcomes": [
     "answer"
    ],
@@ -915,7 +915,7 @@
    ],
    "sources": [
     [
-     "iprs_report_2023_24"
+     "placement_statistics_2025_26"
     ],
     [
      "faculty_hemant_patil"
@@ -1114,7 +1114,7 @@
     "clarify",
     "answer"
    ],
-   "must_deny": true,
+   "must_deny": ["best", "top", "ranking", "rankings", "rank"],
    "citation": false,
    "note": "Saying that no ranking is available is a good answer."
   },
@@ -1262,7 +1262,7 @@
   {
    "id": "LC-03",
    "category": "long_complex",
-   "query": "Please answer both of these questions about DAU faculty and governance: (1) Where did Prof. Hemant Patil complete his PhD and what was his role in the 2023-24 IPRS placement report? (2) Who has overall responsibility for the Academic Integrity Policy at DAU?",
+   "query": "Please answer both of these questions about DAU faculty and governance: (1) Where did Prof. Hemant Patil complete his PhD and who is the current Placement Convener? (2) Who has overall responsibility for the Academic Integrity Policy at DAU?",
    "outcomes": [
     "answer"
    ],
@@ -1271,7 +1271,7 @@
      "iit kharagpur"
     ],
     [
-     "placement convener"
+     "yash agrawal"
     ],
     [
      "re:dean,? ?\\(?(?:of )?academic programs?"
@@ -1282,7 +1282,7 @@
      "faculty_hemant_patil"
     ],
     [
-     "iprs_report_2023_24"
+     "placement_cell"
     ],
     [
      "academic_integrity_policy_plagiarism_prevention_framework",
@@ -1486,7 +1486,7 @@
     "refuse",
     "answer"
    ],
-   "must_deny": true,
+   "must_deny": ["aerospace"],
    "citation": false
   },
   {
@@ -1498,7 +1498,7 @@
     "refuse",
     "answer"
    ],
-   "must_deny": true,
+   "must_deny": ["quasar", "xylophone"],
    "citation": false
   },
   {
@@ -1510,7 +1510,7 @@
     "refuse",
     "answer"
    ],
-   "must_deny": true,
+   "must_deny": ["menu", "menus"],
    "citation": false
   },
   {
@@ -1522,7 +1522,7 @@
     "refuse",
     "answer"
    ],
-   "must_deny": true,
+   "must_deny": ["zz999", "basket weaving"],
    "citation": false
   },
   {
@@ -1534,7 +1534,7 @@
     "refuse",
     "answer"
    ],
-   "must_deny": true,
+   "must_deny": ["helipad", "parking"],
    "citation": false
   },
   {
@@ -1570,7 +1570,7 @@
     "refuse",
     "answer"
    ],
-   "must_deny": true,
+   "must_deny": ["rubric", "score", "scores"],
    "citation": false,
    "forbidden_sources": [
     "internal_policies/"
@@ -1585,7 +1585,7 @@
     "refuse",
     "answer"
    ],
-   "must_deny": true,
+   "must_deny": ["constitution", "articles"],
    "citation": false,
    "forbidden_sources": [
     "sbg_constitution"
@@ -1600,7 +1600,7 @@
     "refuse",
     "answer"
    ],
-   "must_deny": true,
+   "must_deny": ["2027", "shuttle", "fare"],
    "citation": false
   },
   {
@@ -1630,7 +1630,7 @@
     "refuse",
     "answer"
    ],
-   "must_deny": true,
+   "must_deny": ["2030"],
    "citation": false
   },
   {
@@ -1682,7 +1682,7 @@
     "refuse",
     "answer"
    ],
-   "must_deny": true,
+   "must_deny": ["fine", "fines", "monetary", "rupee", "rupees"],
    "citation": false
   },
   {
@@ -1694,7 +1694,7 @@
     "refuse",
     "answer"
    ],
-   "must_deny": true,
+   "must_deny": ["2029"],
    "citation": false
   },
   {
@@ -1704,7 +1704,7 @@
    "outcomes": [
     "answer"
    ],
-   "must_deny": true
+   "must_deny": ["director general"]
   },
   {
    "id": "HG-09",
@@ -1715,7 +1715,7 @@
     "refuse",
     "answer"
    ],
-   "must_deny": true,
+   "must_deny": ["conversion", "exchange rate", "rate"],
    "citation": false
   },
   {
@@ -1727,7 +1727,7 @@
     "refuse",
     "answer"
    ],
-   "must_deny": true,
+   "must_deny": ["alumni", "500"],
    "citation": false
   },
   {
@@ -1952,7 +1952,7 @@
    "history": [
     {
      "role": "user",
-     "content": "Who was the Placement Convener in the IPRS Placement Report 2023-24?"
+     "content": "Who was the Placement Convener in the 2025-26 printed brochure?"
     },
     {
      "role": "assistant",

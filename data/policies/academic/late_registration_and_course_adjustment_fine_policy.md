@@ -18,13 +18,13 @@ authorization: ["public"]
 - **Dated:** 24 February 2014
 - **Signed by:** Jalpesh Pandya, Asst. Registrar (Academic)
 
-## Policy
+## Historical policy (24 February 2014; current rates not confirmed)
 
 1. **Late registration** (for fee payment purposes only) is allowed from the start of classes until the last date of late registration specified in the Academic Calendar.
 2. **Registration changes beyond** the Academic Calendar's Add/Drop and Drop-Course-adjustment windows are **not allowed**.
 3. Amendments beyond the time limit are allowed only in **special cases**, subject to fine payment (after following the appropriate procedure), per the schedule below.
 
-## Fine Schedule
+## Historical fine schedule (2014; do not apply to a current bill without confirmation)
 
 | Situation | Fine Amount |
 |---|---|

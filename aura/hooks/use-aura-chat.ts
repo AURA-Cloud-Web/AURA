@@ -389,7 +389,7 @@ function redactPersonalDataMessages(threads: StoredThread[]): StoredThread[] {
     messages: t.messages.map((m) =>
       m.is_personal_data
         ? { ...m, content: "[Personal data — not stored]", citations: undefined, calendar_action: undefined }
-        : m
+        : m.calendar_decision ? { ...m, calendar_decision: undefined } : m
     ),
   }))
 }
@@ -1092,6 +1092,7 @@ export function useAuraChat() {
         role: "user",
         content: trimmed,
         timestamp: Date.now(),
+        ...(options?.calendarAction ? { calendar_decision: options.calendarAction } : {}),
       }
 
       // Regenerate: transcript already ends at the last user turn — do not
@@ -1596,7 +1597,10 @@ export function useAuraChat() {
     if (activeThreadId) {
       persistMessages(activeThreadId, trimmedMessages)
     }
-    void handleSendMessage(lastUser.content, { regenerate: true })
+    void handleSendMessage(lastUser.content, {
+      regenerate: true,
+      ...(lastUser.calendar_decision ? { calendarAction: lastUser.calendar_decision } : {}),
+    })
   }, [loading, messages, activeThreadId, persistMessages, handleSendMessage])
 
   const stopGeneration = useCallback(() => {

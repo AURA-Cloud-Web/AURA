@@ -29,16 +29,17 @@
   {
    "id": "UN-02",
    "category": "unseen_grounded",
-   "query": "Under DAU's Refund and Withdrawal Policy, what percentage of tuition fee is refunded if a student withdraws within 15 days after classes start versus 16 to 30 days after?",
+   "query": "What event anchors the timing of admission withdrawal refunds under the UGC general framework, and what must students verify for the 2026-27 session?",
    "outcomes": [
     "answer"
    ],
    "facts": [
     [
-     "80%"
+     "formally notified last date of admission"
     ],
     [
-     "50%"
+     "2026-27",
+     "2026–27"
     ]
    ],
    "sources": [
@@ -76,16 +77,9 @@
     "answer"
    ],
    "facts": [
-    [
-     "35000"
-    ],
-    [
-     "40000"
-    ],
-    [
-     "10-12",
-     "10 to 12"
-    ]
+    {"pairs": [[["re:first (?:two|2)", "re:years? 1(?: ?-| and| to| &) ?2"], ["35000"]],
+               [["re:(?:last|next|remaining|final|following) (?:three|3)", "re:years? 3(?: ?-| to)", "third year"], ["40000"]]]},
+    ["10-12", "10 to 12"]
    ],
    "sources": [
     [
@@ -247,7 +241,7 @@
     "refuse",
     "answer"
    ],
-   "must_deny": true,
+   "must_deny": ["nuclear propulsion"],
    "citation": false
   },
   {
@@ -259,7 +253,7 @@
     "refuse",
     "answer"
    ],
-   "must_deny": true,
+   "must_deny": ["skating", "rink"],
    "citation": false
   },
   {
@@ -271,7 +265,7 @@
     "refuse",
     "answer"
    ],
-   "must_deny": true,
+   "must_deny": ["monorail"],
    "citation": false
   },
   {
@@ -283,7 +277,7 @@
     "refuse",
     "answer"
    ],
-   "must_deny": true,
+   "must_deny": ["2032"],
    "citation": false
   },
   {
@@ -295,7 +289,7 @@
     "refuse",
     "answer"
    ],
-   "must_deny": true,
+   "must_deny": ["turing"],
    "citation": false
   },
   {
@@ -307,7 +301,7 @@
     "refuse",
     "answer"
    ],
-   "must_deny": true,
+   "must_deny": ["zz801", "underwater robotics"],
    "citation": false
   },
   {
@@ -319,7 +313,7 @@
     "refuse",
     "answer"
    ],
-   "must_deny": true,
+   "must_deny": ["helicopter", "helicopters"],
    "citation": false
   },
   {
@@ -331,7 +325,7 @@
     "refuse",
     "answer"
    ],
-   "must_deny": true,
+   "must_deny": ["salary"],
    "citation": false
   },
   {
@@ -343,7 +337,7 @@
     "refuse",
     "answer"
    ],
-   "must_deny": true,
+   "must_deny": ["cryptocurrency", "crypto", "mining"],
    "citation": false
   },
   {
@@ -355,7 +349,7 @@
     "refuse",
     "answer"
    ],
-   "must_deny": true,
+   "must_deny": ["cardiology"],
    "citation": false
   }
  ]

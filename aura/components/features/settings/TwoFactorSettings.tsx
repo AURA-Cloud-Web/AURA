@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react"
 import dynamic from "next/dynamic"
-import { useSession } from "next-auth/react"
+import { signIn, useSession } from "next-auth/react"
 import { AlertCircle, Copy, Download, Loader2 } from "lucide-react"
 
 import { TwoFactorCodeForm } from "@/components/features/settings/TwoFactorCodeForm"
@@ -20,6 +20,8 @@ interface Status {
   available: boolean
   enabled: boolean
   recovery_codes_left: number
+  /** Setting this up needs a Google sign-in from the last few minutes. */
+  just_signed_in: boolean
 }
 
 export function TwoFactorSettings() {
@@ -52,7 +54,11 @@ export function TwoFactorSettings() {
     const result = await postTwoFactor<{ secret: string; uri: string }>("/api/settings/two-factor/setup")
     setStarting(false)
     if (result.ok) setSetup(result.body)
-    else toastError(result.error)
+    else {
+      toastError(result.error)
+      // The sign-in may have become too old while this page was open.
+      void load()
+    }
   }
 
   const enable = async (code: string) => {
@@ -143,7 +149,16 @@ export function TwoFactorSettings() {
       ) : null}
 
       {status && !status.enabled && !setup ? (
-        status.available ? (
+        status.available && !status.just_signed_in ? (
+          <div className="space-y-3">
+            <p className="text-sm text-aura-slate">
+              To make sure it&apos;s you, sign in with Google once more. Then you have a few minutes to set it up.
+            </p>
+            <Button onClick={() => void signIn("google", { callbackUrl: "/settings/security" })}>
+              Sign in again to set up
+            </Button>
+          </div>
+        ) : status.available ? (
           <Button onClick={() => void start()} disabled={starting}>
             {starting ? <Loader2 className="size-4 animate-spin" /> : null}
             Set up two-factor login

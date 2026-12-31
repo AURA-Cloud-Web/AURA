@@ -13,7 +13,7 @@ test("turning on two-factor login shows the recovery codes", async ({ page }) =>
         expires: "2099-01-01T00:00:00.000Z",
       },
       "/api/settings/devices": { devices: [], named: true },
-      "/api/settings/two-factor": { available: true, enabled, recovery_codes_left: enabled ? 8 : 0 },
+      "/api/settings/two-factor": { available: true, enabled, recovery_codes_left: enabled ? 8 : 0, just_signed_in: true },
       "/api/settings/two-factor/setup": { secret: "ABCDEFGH", uri: "otpauth://totp/AURA?secret=ABCDEFGH" },
       "/api/settings/two-factor/enable": { recovery_codes: ["first-code", "second-code"], ticket: "ticket" },
     }

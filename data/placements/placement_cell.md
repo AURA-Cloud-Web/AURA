@@ -92,9 +92,8 @@ Students undergo continuous hands-on learning through summer, winter, and rural 
 | Ms. Deepali Sharma | Assistant Manager - Placement | deepali_sharma[at]dau[dot]ac[dot]in, (+91) 8160567370 / (+91) 079-68261616 |
 | Ms. Anuradha Srivastava | Assistant Manager - Placement | placement_office[at]dau[dot]ac[dot]in, (+91) 9328994143 / (+91) 079-68261646 |
 
-> **⚠️ Important — this supersedes the Placement Brochure PDF and older KB records:** As of this re-scrape, the live page names **Prof. Yash Agrawal** as Placement Convener (not Prof. Hemant A. Patil, who is named as Convener in the Placement Brochure 2025-26 PDF and in `iprs_report_2023_24_v2.md` — that PDF appears to predate this change and hasn't been reprinted). Contact emails have also migrated from the `@daiict.ac.in` domain (used in the Brochure PDF) to `@dau.ac.in` (used on the live site). If asked "who is the placement convener," answer with **Prof. Yash Agrawal** as the current name, and note Prof. Saurabh Tiwari remains Jt. Convener.
->
-> **Independent corroboration (2026-08-06):** `data/student_faculty/clubs_and_committees/sbg_club_committee_information_2026_27_responses.md` records a Student Body Government committee-info submission dated **2026-07-03** naming the Student Placement Cell's faculty mentors as **"Prof. Yash Agarwal and Prof. Saurabh Tiwari."** The equivalent 2025-26 submission (`sbg_club_committee_c_dcs_information_2025_26.md`) instead names **"Prof. Hemant patil, Prof. Saurabh tiwari."** This independently confirms the Patil → Agrawal handover happened sometime between the 2025-26 and 2026-27 tenures, consistent with the live-page finding above.
+> **Current roster verified 31 December 2026:** The official live Placement Cell team page lists Prof. Yash Agrawal as Placement Convener and Prof. Saurabh Tiwari as Joint Placement Convener, using the current @dau.ac.in institutional contact addresses. This roster applies to current enquiries; the printed 2025-26 brochure and previous SBG committee tenures are historical sources rather than current contact directories.
+
 
 ## Student Placement Cell
 

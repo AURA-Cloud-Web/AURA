@@ -120,7 +120,7 @@ Gandhinagar is the **capital city of Gujarat**, established as a modernized plan
 
 | Name | Designation | Phone |
 |------|-------------|-------|
-| Shri Siddharth Swaminarayan | Executive Registrar | (+91) 079-68261567 |
+| Shri Prem Kumar Chopra | Executive Registrar (current officeholder, verified 31 December 2026) | [Current governance directory](https://www.daiict.ac.in/executive-registrar) |
 | Dr. P. S. Kalyan Sasidhar | Dean (Students) | (+91) 079-68261560 |
 | Dr. Krutika Raval | Head – HR & Administration | (+91) 079-68261591 |
 

@@ -515,6 +515,8 @@ def unsync_timetable_from_calendar(
             status_code=500,
             detail="Stored Google Calendar credentials could not be read. Please reconnect your calendar.",
         ) from exc
+    if result.get("status") == "already_running":
+        raise HTTPException(status_code=409, detail=result["message"])
     audit_status = "skipped" if result.get("status") == "calendar_not_connected" else "success"
     log_action(identity.erp_id, "unsync", audit_status, result)
     return result

@@ -5,7 +5,7 @@ Calendar MCP server (mcp_servers.gcal_server) to the agent orchestrator.
 Why MCP and not a direct import of timetable_sync: the calendar-sync capability
 is delivered *agentically* through the Model Context Protocol. The same
 gcal_server an external MCP host could launch over stdio is connected here
-in-process through the MCP SDK's FastMCP surface, so the orchestrator drives
+in-process through the MCP SDK's MCPServer surface, so the orchestrator drives
 tool discovery + call_tool instead of calling the calendar internals itself.
 This is the single, agentic path; the old native sync_timetable_to_google_calendar
 tool has been removed.
@@ -17,7 +17,7 @@ whose calendar to write to. This adapter therefore
   2. injects it from the verified identity at dispatch time,
 discarding any erp_id the model tried to supply.
 
-Bridging: FastMCP tool calls are async; the orchestrator is synchronous.
+Bridging: MCPServer tool calls are async; the orchestrator is synchronous.
 Calendar calls are infrequent (a student explicitly syncing), so each call runs
 on a short-lived worker thread with its own event loop rather than sharing a
 loop or a long-lived server session across threads.
@@ -327,7 +327,7 @@ def execute_phase2_mcp_tool(
     """Explicit internal dispatch helper for Phase 2 plan_executor.
 
     Enforces identity role, injects verified `erp_id`, blocks write tools unless
-    `confirmed=True`, and routes through the FastMCP server under timeout.
+    `confirmed=True`, and routes through the MCP server under timeout.
     """
     from pipeline.google_calendar import CALENDAR_UNAVAILABLE, calendar_sync_enabled
 
@@ -398,7 +398,7 @@ def execute_phase4_mcp_tool(
     *,
     confirmed: bool | None = None,
 ) -> dict[str, Any]:
-    """Role- and confirmation-enforcing dispatcher for Phase 4 FastMCP booking tools."""
+    """Role- and confirmation-enforcing dispatcher for Phase 4 MCPServer booking tools."""
     effective_confirm = confirm if confirmed is None else confirmed
     tool = calendar_mcp_registry().get(tool_name)
     if tool is None or tool_name not in _PHASE4_TOOLS:
