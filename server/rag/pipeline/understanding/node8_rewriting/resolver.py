@@ -46,7 +46,7 @@ _PROGRAMME_CAND_RE = re.compile(
     re.IGNORECASE,
 )
 
-_LIST_ITEM_RE = re.compile(r"^\s*(?:\d+[.)]|[-*•])\s+(.+)$", re.MULTILINE)
+_LIST_ITEM_RE = re.compile(r"^[^\S\n]*(?:\d+[.)]|[-*•])[^\S\n]+(\S.*)$", re.MULTILINE)
 
 
 @dataclass(frozen=True)
