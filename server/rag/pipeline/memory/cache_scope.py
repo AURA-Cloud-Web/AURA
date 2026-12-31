@@ -24,9 +24,10 @@ def shared_cache_scope(body: ChatRequest, identity: Identity,
                        request_context: RequestContext | None = None) -> dict | None:
     from pipeline.guardrails.animal_bites import reports_animal_bite
     from pipeline.retrieval.ict_scope import programme_question
+    from pipeline.retrieval.fee_evidence import fee_request
 
     question = getattr(body, "question", "")
-    if programme_question(question) or reports_animal_bite(question):
+    if fee_request(question) or programme_question(question) or reports_animal_bite(question):
         return None
     if body.history or (body.summary or "").strip() or body.resolved_profile() is not None:
         return None
