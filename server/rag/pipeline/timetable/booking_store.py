@@ -1673,6 +1673,21 @@ def list_booking_audit_log(booking_id: str, actor_erp_id: str) -> list[dict[str,
     return out
 
 
+def record_detail_sync(booking: AppointmentRecord, etag: Optional[str]) -> AppointmentRecord:
+    """An older Google response cannot certify a newer revision."""
+    with token_vault._connect(immediate=True) as conn:
+        result = conn.execute(
+            """UPDATE gcal_appointments SET google_etag = COALESCE(?, google_etag),
+               verification_status = ?, last_verified_at = ?
+               WHERE booking_id = ? AND revision = ? AND google_event_id = ?""",
+            (etag, "verified" if etag else "failed", _now_iso() if etag else None,
+             booking.booking_id, booking.revision, booking.google_event_id),
+        )
+        if result.rowcount != 1:
+            raise BookingStateError("Booking changed during calendar sync. Refresh the booking.")
+        return _load_appointment_in_conn(conn, booking.booking_id)
+
+
 def update_appointment_details(
     booking_id: str,
     actor_erp_id: str,
@@ -1689,7 +1704,11 @@ def update_appointment_details(
     uid = str(actor_erp_id or "").strip()
     with token_vault._connect(immediate=True) as conn:
         _ensure_tables(conn)
+        if token_vault.uses_postgres():
+            conn.execute("SELECT booking_id FROM gcal_appointments WHERE booking_id = ? FOR UPDATE", (booking_id,))
         appt = _load_appointment_in_conn(conn, booking_id)
+        if appt.status == BookingStatus.CONFIRMING:
+            raise BookingStateError("A booking change is already in progress.")
         _assert_actor_access(appt, uid)
         if uid not in (appt.organizer_erp_id, appt.host_erp_id):
             raise BookingForbiddenError("Only the organizer or host can modify booking details.")
@@ -1729,7 +1748,8 @@ def update_appointment_details(
         new_rev = appt.revision + 1
         conn.execute(
             """UPDATE gcal_appointments
-               SET title = ?, description = ?, location = ?, metadata = ?, revision = ?, updated_at = ?
+               SET title = ?, description = ?, location = ?, metadata = ?, revision = ?, updated_at = ?,
+                   verification_status = CASE WHEN google_event_id IS NULL THEN verification_status ELSE 'unverified' END
                WHERE booking_id = ?""",
             (
                 title if title is not None else appt.title,

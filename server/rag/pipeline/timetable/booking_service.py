@@ -1187,6 +1187,53 @@ def confirm_booking(
     return finalized
 
 
+def edit_booking(booking_id: str, uid: str, *, expected_revision=None, **changes) -> AppointmentRecord:
+    """Propagate edits to the existing event and notify the affected people."""
+    before = booking_store.get_appointment(booking_id, uid)
+    booking = booking_store.update_appointment_details(
+        booking_id, uid, expected_revision=before.revision if expected_revision is None else expected_revision,
+        **changes,
+    )
+    sync_error = None
+    if booking.google_event_id:
+        owner = booking.calendar_write_owner_erp_id
+        try:
+            if not owner:
+                raise booking_store.BookingStateError("Missing calendar owner.")
+            event = writer.patch_single_event(
+                owner, calendar_id=booking.google_calendar_id or "primary",
+                event_id=booking.google_event_id, expected_etag=booking.google_etag,
+                summary=booking.title, description=booking.description or "", location=booking.location or "",
+                attendees=_format_google_attendees(booking) if changes.get("add_participants") or changes.get("remove_participants") else None,
+                send_updates="all",
+            )
+            if event.get("id") != booking.google_event_id or not event.get("etag"):
+                raise ValueError("Calendar did not acknowledge the booking edit.")
+        except Exception as exc:
+            booking = booking_store.record_detail_sync(booking, None)
+            sync_error = exc
+        else:
+            booking = booking_store.record_detail_sync(booking, event["etag"])
+
+    notification_coordinator.notify_booking_participants(
+        booking, actor_erp_id=uid, event_kind="booking_updated",
+        title="Booking updated", body=f"Details changed for {booking.title}. Check the booking for updates.",
+    )
+    removed = {p.participant_erp_id for p in before.participants} - {p.participant_erp_id for p in booking.participants}
+    for recipient in removed - {uid}:
+        notification_coordinator.notify_user(
+            recipient, kind="booking_removed", title="Booking participation changed",
+            body="You were removed from a meeting. Please check your schedule.",
+            idempotency_key=f"removed:{booking_id}:{booking.revision}:{recipient}",
+        )
+    if sync_error:
+        raise BookingExecutionError(
+            "Booking saved in AURA, but Google Calendar did not confirm the change. Check the event before retrying.",
+            booking=booking, reason="edit_sync_failed",
+        ) from sync_error
+    return booking
+
+
 def reschedule_booking(
     actor_identity: Any,
     booking_id: str,
