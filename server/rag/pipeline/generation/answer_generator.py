@@ -4,6 +4,7 @@ import logging
 import os
 from pipeline.campus_pulse import unified_planning
 import re
+import unicodedata
 from contextvars import ContextVar
 # pyrefly: ignore [missing-import]
 from dotenv import load_dotenv
@@ -363,6 +364,24 @@ def extract_cited_ids(answer: str) -> set[int]:
     last = matches[-1]
     return {int(n) for n in re.findall(r"\d+", last.group(1))
             if n.isascii() and len(n) <= 8}
+
+
+def name_given_by_user(name: str, question: str) -> bool:
+    """True for a plain name that stands word for word in the person's own message.
+
+    The marker comes from a model that also reads documents and reviews, so its
+    text alone never sets anything. The name goes to the person's own profile;
+    the university's record of a name is not changed from a chat.
+    """
+    def words(text):
+        return [word for part in (text or "").casefold().split() if (word := part.strip(".,;:!?\"'’()"))]
+
+    wanted, said = words(name), words(question)
+    return (
+        0 < len(name) <= 60 and bool(wanted)
+        and all(unicodedata.category(char)[0] in "LM" or char in " .'’-" for char in name)
+        and any(said[i:i + len(wanted)] == wanted for i in range(len(said)))
+    )
 
 
 def strip_sources_marker(answer: str) -> str:
@@ -1074,7 +1093,6 @@ class AnswerGenerator:
                     new_name = match.group(1).strip()
                     answer = answer[:match.start()] + answer[match.end():]
                     if profile_erp_id:
-                        self._update_db_profile_name(profile_erp_id, new_name)
                         on_profile_update(new_name)
 
             answer = answer.strip()
@@ -1317,10 +1335,10 @@ class AnswerGenerator:
                     
                     # Process the update
                     if profile_erp_id:
-                        self._update_db_profile_name(profile_erp_id, new_name)
                         on_profile_update(new_name)
                     
                     profile_updated = True
+                    profile_update_buffer = ""
                     
                     # Emit whatever was before/after the tag
                     if clean_text:
@@ -1490,14 +1508,3 @@ class AnswerGenerator:
             text_clean += f"\n\n[Sources: {citation_str}]"
 
         return text_clean
-
-    def _update_db_profile_name(self, erp_id: str, new_name: str) -> None:
-        try:
-            import db.connection as db_conn
-            db_conn.execute(
-                "UPDATE user_identity_map SET full_name = %s WHERE erp_id = %s",
-                (new_name, erp_id)
-            )
-            logger.info("Updated profile name for %s to %s", erp_id, new_name)
-        except Exception as e:
-            logger.error("Failed to update profile name in DB: %s", e)
