@@ -1,3 +1,4 @@
+import { backendDetail } from "@/lib/api/backend-detail"
 import { getServerSession } from "next-auth"
 import { NextResponse } from "next/server"
 
@@ -33,13 +34,7 @@ export async function GET(request?: Request): Promise<Response> {
     })
 
     if (!res.ok) {
-      let errDetail = "Failed to fetch cohort options"
-      try {
-        const errJson = await res.json()
-        if (errJson?.detail) errDetail = errJson.detail
-      } catch {
-        // ignore
-      }
+      const errDetail = await backendDetail(res, "Failed to fetch cohort options")
       return NextResponse.json({ error: errDetail }, { status: res.status })
     }
 

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server"
 import { cookies } from "next/headers"
-import { encode } from "next-auth/jwt"
+import { encode, getToken } from "next-auth/jwt"
 import {
   readOrMintGuestCookies,
   guestErpId,
@@ -23,6 +23,10 @@ const SESSION_MAX_AGE = 8 * 60 * 60 // 8 h — matches authOptions
  * Flow: /login → (click "Continue as Guest") → /api/auth/guest → /
  */
 export async function GET(req: NextRequest) {
+  const existing = await getToken({ req, secret: getNextAuthSecret(), secureCookie: shouldUseSecureAuthCookies(req) })
+  if (existing && existing.role !== "guest") {
+    return new NextResponse(null, { status: 307, headers: { Location: "/" } })
+  }
   const cookieStore = await cookies()
   const guestCookies = readOrMintGuestCookies(cookieStore)
   const erpId = guestErpId(guestCookies)

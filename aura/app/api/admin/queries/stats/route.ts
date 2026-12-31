@@ -1,3 +1,4 @@
+import { backendDetail } from "@/lib/api/backend-detail"
 import { NextResponse } from "next/server"
 import { getServerSession } from "next-auth"
 import { isAdminUser } from "@/lib/auth/admin"
@@ -39,8 +40,7 @@ export async function GET(req: Request) {
       if (res.status >= 500) {
         return NextResponse.json({ error: "Failed to fetch query stats" }, { status: res.status })
       }
-      const errText = await res.text().catch(() => "")
-      return NextResponse.json({ error: errText || "Failed to fetch query stats" }, { status: res.status })
+      return NextResponse.json({ error: await backendDetail(res, "Failed to fetch query stats") }, { status: res.status })
     }
 
     const data = await res.json()

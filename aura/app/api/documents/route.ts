@@ -1,3 +1,4 @@
+import { backendDetail } from "@/lib/api/backend-detail"
 import { getServerSession } from "next-auth"
 import { NextResponse } from "next/server"
 import { cookies } from "next/headers"
@@ -94,13 +95,7 @@ export async function GET(req: Request) {
       if (res.status >= 500) {
         return sendResponse(NextResponse.json({ error: "Failed to fetch document" }, { status: res.status }))
       }
-      let errDetail = "Failed to fetch document"
-      try {
-        const errJson = await res.json()
-        if (errJson?.detail) errDetail = errJson.detail
-      } catch {
-        // ignore parse failure
-      }
+      const errDetail = await backendDetail(res, "Failed to fetch document")
       return sendResponse(NextResponse.json({ error: errDetail }, { status: res.status }))
     }
 

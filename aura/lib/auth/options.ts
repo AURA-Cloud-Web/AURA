@@ -258,56 +258,16 @@ interface IdentityCacheEntry {
   at: number
   ttlMs: number
   promise: Promise<ResolveResult>
-  lastOk?: Extract<ResolveResult, { kind: "ok" }>
-  refreshing?: Promise<ResolveResult>
 }
 
 const identityCache = new Map<string, IdentityCacheEntry>()
 
-/**
- * Cached, de-duplicated refresh lookup with stale-while-revalidate when valid
- * claims are already cached. First lookups (cache miss) and transient-error
- * retries await the backend; subsequent refreshes after the fresh interval
- * return the last known good claims immediately while refreshing in the
- * background so SSR navigation never blocks on backend latency.
- */
+// Expired sessions must await the shared lookup before any protected operation.
 function refreshedIdentity(email: string, intervalMs: number, sessionId = ""): Promise<ResolveResult> {
   const key = `${email.trim().toLowerCase()}|${sessionId}`
   const now = Date.now()
   const hit = identityCache.get(key)
   if (hit && now - hit.at < hit.ttlMs) return hit.promise
-
-  if (hit && hit.lastOk) {
-    const staleOk = hit.lastOk
-    hit.at = now
-    hit.ttlMs = intervalMs
-    hit.promise = Promise.resolve(staleOk)
-    if (!hit.refreshing) {
-      hit.refreshing = resolveErpIdentity(email, {
-        refresh: true,
-        timeoutMs: IDENTITY_REFRESH_TIMEOUT_MS,
-        sessionId,
-      })
-        .then((result) => {
-          if (result.kind === "ok") {
-            hit.lastOk = result
-            hit.at = Date.now()
-            hit.ttlMs = intervalMs
-            hit.promise = Promise.resolve(result)
-          } else if (result.kind === "gone") {
-            identityCache.delete(key)
-          } else {
-            hit.at = Date.now()
-            hit.ttlMs = IDENTITY_ERROR_RETRY_MS
-          }
-          return result
-        })
-        .finally(() => {
-          hit.refreshing = undefined
-        })
-    }
-    return hit.promise
-  }
 
   if (identityCache.size >= IDENTITY_CACHE_MAX) {
     for (const [k, v] of identityCache) {
@@ -327,7 +287,6 @@ function refreshedIdentity(email: string, intervalMs: number, sessionId = ""): P
     sessionId,
   }).then((result) => {
     if (result.kind === "ok") {
-      entry.lastOk = result
       entry.ttlMs = intervalMs
     } else if (result.kind === "error") {
       entry.ttlMs = IDENTITY_ERROR_RETRY_MS
@@ -366,6 +325,7 @@ export const authOptions: NextAuthOptions = {
             authorization: {
               params: {
                 prompt: "select_account",
+                hd: "dau.ac.in",
               },
             },
           }),
@@ -449,14 +409,15 @@ export const authOptions: NextAuthOptions = {
     },
   },
   callbacks: {
-    async signIn({ user, account }) {
+    async signIn({ user, account, profile }) {
       if (account?.provider === "google") {
         const email = user.email || ""
         // Only official @dau.ac.in accounts may sign in. Anyone else
         // (including personal Gmail addresses) should use the anonymous
         // guest chat instead — see the "Continue as Guest" option on
         // /login and the anonymous cookie flow in app/api/chat/route.ts.
-        if (!email.endsWith("@dau.ac.in")) {
+        const claims = profile as { hd?: string; email_verified?: boolean } | undefined
+        if (!email.endsWith("@dau.ac.in") || claims?.hd !== "dau.ac.in" || claims.email_verified !== true) {
           return "/login?error=DomainNotAllowed"
         }
 
@@ -556,6 +517,7 @@ export const authOptions: NextAuthOptions = {
         }
         token.sessionId = crypto.randomUUID()
         token.signedInAt = Math.floor(Date.now() / 1000)
+        token.identityVerifiedAt = Date.now()
       } else if (!user) {
         // A later read of an existing session (not a sign-in): re-validate the
         // identity so a revocation / role change / cohort change reaches a
@@ -581,6 +543,7 @@ export const authOptions: NextAuthOptions = {
             throw new Error("Session ended: this account is no longer active.")
           }
           if (result.kind === "ok") {
+            token.identityVerifiedAt = Date.now()
             const fresh = result.identity
             token.role = fresh.role
             token.isAdmin = fresh.isAdmin
@@ -594,8 +557,11 @@ export const authOptions: NextAuthOptions = {
             token.facultyInitials = fresh.facultyInitials
             token.twoFactor = fresh.twoFactor
           }
-          // "error": the backend couldn't answer. Keep the existing claims --
-          // an outage must not sign everyone out.
+          // Bound outage grace even if NextAuth renews the session cookie.
+          const verifiedAt = Number(token.identityVerifiedAt ?? Number(token.signedInAt ?? token.iat) * 1000)
+          if (result.kind === "error" && Date.now() - verifiedAt >= 86_400_000) {
+            throw new Error("Session ended: identity verification is overdue.")
+          }
         }
         // The browser hands over what the server signed after accepting a code
         // (lib/api/two-factor-proxy.ts); nothing else it sends here is trusted.
