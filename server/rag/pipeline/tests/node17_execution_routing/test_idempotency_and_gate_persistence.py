@@ -953,7 +953,9 @@ def test_default_gate_can_reject_a_read(monkeypatch):
     state, op = _make_task_dispatch_state(turn_id="read-check")
     read = replace(op, operation_type=OperationType.READ, requires_confirmation=False,
                    confirmation=None, query="Show my schedule")
-    state["execution_handoff"] = replace(state["execution_handoff"], operations=(read,))
+    state.update(query=read.query, standalone_query=read.query, questions=[read.query])
+    state["execution_handoff"] = replace(state["execution_handoff"], raw_query=read.query, operations=(read,))
+    assert graph_adapter.eligible(state, (read.route,)) == (read,)
     gate = Mock()
     gate.verify.return_value.approved = False
     monkeypatch.setattr(graph_adapter, "get_dispatch_gate", lambda scope: gate)
