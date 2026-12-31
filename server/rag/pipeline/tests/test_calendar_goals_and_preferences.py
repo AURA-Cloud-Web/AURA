@@ -423,6 +423,10 @@ class TestCalendarPhase3Goals:
             },
         )
         assert updated.title == "OS Endsem"
+        dated = goal_store.update_goal(u1_id, u1, {"deadline_at": _future_iso(2)})
+        assert goal_store.update_goal(u1_id, u1, {"priority": 2}).deadline_at == dated.deadline_at
+        cleared = goal_store.update_goal(u1_id, u1, {"deadline_at": None})
+        assert cleared.deadline_at is None and cleared.expires_at != dated.expires_at
         assert updated.constraints == {"avoid_weekends": True}
         assert updated.automation_level == AutomationLevel.CONFIRM_EVERY_CHANGE
 

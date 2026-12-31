@@ -19,7 +19,6 @@ export function SchedulingPreferencesPanel({ enabled = true }: { enabled?: boole
   const {
     preferences,
     policy,
-    loading,
     hasLoadedOnce,
     refreshing,
     saving,
@@ -91,7 +90,10 @@ export function SchedulingPreferencesPanel({ enabled = true }: { enabled?: boole
     void resetPreferences()
   }
 
-  if (loading && !hasLoadedOnce) {
+  if (!hasLoadedOnce && error) {
+    return <ErrorNotice onRetry={() => void refetch()}>{error}</ErrorNotice>
+  }
+  if (!hasLoadedOnce) {
     return (
       <CardsSkeleton label="Loading scheduling preferences…" count={2} cardClassName="h-64" />
     )

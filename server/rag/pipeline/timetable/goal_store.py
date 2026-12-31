@@ -563,6 +563,8 @@ def update_goal(
     uid = _require_erp_id(erp_id)
     upd = patch if isinstance(patch, UpdateGoalRequest) else UpdateGoalRequest.model_validate(patch)
     data = upd.model_dump(exclude_none=True, mode="json")
+    if "deadline_at" in upd.model_fields_set and upd.deadline_at is None:
+        data["deadline_at"] = None
     now_iso = _now_iso()
 
     with token_vault._connect(immediate=True) as conn:
@@ -581,7 +583,7 @@ def update_goal(
             return current
         if "deadline_at" in data and "expires_at" not in data:
             # A goal expires at its deadline, so the two move together.
-            data["expires_at"] = data["deadline_at"]
+            data["expires_at"] = data["deadline_at"] or (_now_utc() + datetime.timedelta(days=30)).isoformat()
 
         col_map = {
             "constraints": ("constraints_json", lambda v: json.dumps(v, default=str)),

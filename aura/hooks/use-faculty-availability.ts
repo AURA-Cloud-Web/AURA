@@ -78,7 +78,8 @@ export function useFacultyAvailability({ enabled = true } = {}) {
         | { rules?: FacultyAvailabilityRule[] }
       setRules(Array.isArray(rulesData) ? rulesData : (rulesData.rules ?? []))
 
-      if (policyRes.ok) {
+      if (!policyRes.ok) throw new Error("Could not load booking rules.")
+      {
         const policyData = (await policyRes.json()) as Partial<BookingPolicy> & {
           policy?: Partial<BookingPolicy>
         }

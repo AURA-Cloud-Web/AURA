@@ -31,7 +31,6 @@ export function FacultyAvailabilityPanel({ enabled = true }: { enabled?: boolean
   const {
     rules,
     policy,
-    loading,
     hasLoadedOnce,
     refreshing,
     saving,
@@ -89,11 +88,14 @@ export function FacultyAvailabilityPanel({ enabled = true }: { enabled?: boolean
 
   const handleSavePolicy = async (e: React.FormEvent) => {
     e.preventDefault()
-    const ok = await savePolicy(activePolicy)
+    const ok = await savePolicy(policyDraft)
     if (ok) setPolicyDraft({})
   }
 
-  if (loading && !hasLoadedOnce) {
+  if (!hasLoadedOnce && error) {
+    return <ErrorNotice onRetry={() => void refetch()}>{error}</ErrorNotice>
+  }
+  if (!hasLoadedOnce) {
     return (
       <CardsSkeleton label="Loading faculty availability…" count={2} cardClassName="h-64" />
     )

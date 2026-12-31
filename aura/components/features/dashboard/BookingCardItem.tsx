@@ -42,6 +42,7 @@ export function BookingCardItem({ booking, busy, onAction, onLoadAudit }: Bookin
   const [reason, setReason] = useState("")
   const [auditOpen, setAuditOpen] = useState(false)
   const [auditItems, setAuditItems] = useState<BookingAuditEntry[]>([])
+  const [auditFailed, setAuditFailed] = useState(false)
   const [loadingAudit, setLoadingAudit] = useState(false)
 
   const { show, clearEdited, field, error: fieldError } = useFieldErrors<"date" | "time">()
@@ -56,10 +57,13 @@ export function BookingCardItem({ booking, busy, onAction, onLoadAudit }: Bookin
   const toggleAudit = async () => {
     const next = !auditOpen
     setAuditOpen(next)
-    if (next && auditItems.length === 0) {
+    if (next && !loadingAudit && auditItems.length === 0) {
+      setAuditFailed(false)
       setLoadingAudit(true)
       try {
         setAuditItems(await onLoadAudit(booking.booking_id))
+      } catch {
+        setAuditFailed(true)
       } finally {
         setLoadingAudit(false)
       }
@@ -193,6 +197,8 @@ export function BookingCardItem({ booking, busy, onAction, onLoadAudit }: Bookin
           <div className="mt-2 rounded-xl bg-muted px-4 py-3">
             {loadingAudit ? (
               <p className="text-aura-slate">Loading history…</p>
+            ) : auditFailed ? (
+              <p role="alert">Could not load history. Close and reopen History to retry.</p>
             ) : auditItems.length === 0 ? (
               <p className="text-aura-slate">Nothing has changed yet.</p>
             ) : (

@@ -29,7 +29,7 @@ interface GoalCardItemProps {
 
 export function GoalCardItem({ goal, busy, onAction, onUpdate }: GoalCardItemProps) {
   const [editing, setEditing] = useState(false)
-  const [targetHours, setTargetHours] = useState(String(Math.max(1, Math.round(goal.target_minutes / 60))))
+  const [targetHours, setTargetHours] = useState(String(goal.target_minutes / 60))
   const [deadline, setDeadline] = useState(goal.deadline_at ? goal.deadline_at.slice(0, 10) : "")
   const [priority, setPriority] = useState(String(goal.priority ?? 3))
 
@@ -53,8 +53,10 @@ export function GoalCardItem({ goal, busy, onAction, onUpdate }: GoalCardItemPro
       priority: !(level >= 1 && level <= 5) ? "Priority must be between 1 and 5." : undefined,
     })) return
     const ok = await onUpdate(goal.goal_id, {
-      target_minutes: Math.round(hours * 60),
-      deadline_at: deadline ? new Date(`${deadline}T23:59:00`).toISOString() : undefined,
+      ...(Math.round(hours * 60) !== goal.target_minutes && { target_minutes: Math.round(hours * 60) }),
+      ...(deadline !== (goal.deadline_at?.slice(0, 10) ?? "") && {
+        deadline_at: deadline ? new Date(`${deadline}T23:59:00`).toISOString() : null,
+      }),
       priority: level,
     })
     if (ok) setEditing(false)
@@ -116,7 +118,7 @@ export function GoalCardItem({ goal, busy, onAction, onUpdate }: GoalCardItemPro
           <div>
             <label>
               <span className={labelClass}>Hours needed</span>
-              <input {...field("hours")} type="number" min={1} max={200} value={targetHours} onChange={(e) => setTargetHours(e.target.value)} className={inputClass} />
+              <input {...field("hours")} type="number" min={0.01} step="any" max={200} value={targetHours} onChange={(e) => setTargetHours(e.target.value)} className={inputClass} />
             </label>
             <FieldError {...fieldError("hours")} />
           </div>
