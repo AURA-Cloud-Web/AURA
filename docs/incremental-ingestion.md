@@ -15,7 +15,14 @@ It compares source hashes with the committed index, chunks only new and modified
 
 ## Recovery
 
-Render and Pinecone update independently, so the two can temporarily differ. Wait for the publish run and Render rollout before merging another bundle. A failed upsert stops stale-ID deletion. Use **Re-run failed jobs** on the original run to retry publication with the same commit after correcting credentials or quota. The job reads the original pre-merge metadata, so retries can re-embed changed passages. It refuses a superseded metadata file, unknown IDs or missing unchanged IDs. If the baseline differs, reconcile it with the last successful bundle before publishing. Do not use the full upload workflow to retry against a populated index.
+Render and Pinecone update independently, so the two can temporarily differ. Wait for the publish run and Render rollout before merging another bundle. A failed upsert stops stale-ID deletion.
+
+After a failed upload, correct the credentials or wait for the quota, then do one of these:
+
+- Use **Re-run failed jobs** on the original run. It sends only the passages that are missing or changed. It refuses a superseded metadata file.
+- Merge the next bundle. `scripts/published_versions.py` asks GitHub which upload succeeded last, and the publisher compares Pinecone with every version since then. It sends what is missing or changed and removes what is stale, so nothing from the failed upload is lost.
+
+The publisher still stops when Pinecone holds IDs that none of these versions knows, or fewer than half of the expected ones, because that is another index. It looks back ten versions at most. Without a successful upload among them, it compares only with the version before the push. If it stops, reconcile the index with the last successful bundle before publishing. Do not use the full upload workflow to retry against a populated index.
 
 ## Finding and maintaining sources
 
