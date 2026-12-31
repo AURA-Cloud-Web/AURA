@@ -2353,6 +2353,8 @@ class RetrievalPipeline:
             note = (
                 "The verified programme details needed to answer this are not on file."
                 if reason == "academic_scope_unavailable"
+                else "Relevant passages did not fit in this question's answer context. Do not infer their facts."
+                if entry.get("chunks")
                 else "No relevant university document was retrieved for this question."
             )
             notes.append(f'<no_documents q="{entry["index"]}">{note}</no_documents>')

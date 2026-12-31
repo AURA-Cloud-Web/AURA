@@ -1,6 +1,8 @@
 """Exclude failed and private exchanges from prompts and rolling memory."""
 from __future__ import annotations
-from pipeline.generation.grounding_notices import MISSING_CITATIONS_NOTICE
+from pipeline.generation.grounding_notices import (
+    MISSING_CITATIONS_NOTICE, UNSUPPORTED_FIGURES_NOTICE, is_incomplete_reply,
+)
 
 _FAILURE_PREFIXES = (
     "sorry, i encountered an error",
@@ -22,7 +24,8 @@ def is_failed_reply(text: str) -> bool:
 
 
 def is_unverified_reply(text: str) -> bool:
-    return MISSING_CITATIONS_NOTICE in text
+    return (MISSING_CITATIONS_NOTICE in text or UNSUPPORTED_FIGURES_NOTICE in text
+            or is_incomplete_reply(text))
 
 
 def _exchange_groups(history: list[dict] | None) -> list[list[tuple[int, dict]]]:
