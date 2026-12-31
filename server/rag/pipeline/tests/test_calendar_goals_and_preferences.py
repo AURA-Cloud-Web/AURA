@@ -417,13 +417,13 @@ class TestCalendarPhase3Goals:
             u1,
             {
                 "title": "OS Endsem",
-                "constraints": {"avoid_friday": True},
+                "constraints": {"avoid_weekends": True},
                 "automation_level": AutomationLevel.CONFIRM_EVERY_CHANGE,
                 "event_refs": [{"google_event_id": "ev_1"}],
             },
         )
         assert updated.title == "OS Endsem"
-        assert updated.constraints == {"avoid_friday": True}
+        assert updated.constraints == {"avoid_weekends": True}
         assert updated.automation_level == AutomationLevel.CONFIRM_EVERY_CHANGE
 
         # Empty patch returns unchanged

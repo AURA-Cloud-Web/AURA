@@ -17,6 +17,8 @@ from typing import Any, Callable, Optional
 import uuid
 from zoneinfo import ZoneInfo
 
+from pydantic import ValidationError
+
 from ..google_calendar import calendar_sync_enabled, token_vault
 from . import (
     context_retriever,
@@ -2705,20 +2707,21 @@ def _handle_phase3_intent(
         dl = extracted.deadline_iso
         if dl and len(dl) == 10:
             dl = f"{dl}T23:59:00+05:30"
-        req = CreateGoalRequest(
-            title=title,
-            subject=extracted.subject_or_title,
-            target_minutes=max(15, total_mins),
-            target_sessions=extracted.target_sessions,
-            deadline_at=dl,
-            priority=extracted.goal_priority or 3,
-            automation_level=int(extracted.automation_level or 0),
-        )
         try:
+            req = CreateGoalRequest(
+                title=title,
+                subject=extracted.subject_or_title,
+                target_minutes=max(15, total_mins),
+                target_sessions=extracted.target_sessions,
+                deadline_at=dl,
+                priority=extracted.goal_priority or 3,
+                automation_level=int(extracted.automation_level or 0),
+            )
             goal, rev, plan = goal_engine.validate_and_create_goal(identity, req, now_ist=now_ist)
         except (GoalLimitExceededError, GoalStateError, AutomationPolicyError, ValueError) as exc:
-            _emit_status(status_callback, CalendarPhaseState.FAILED, str(exc))
-            return {"answer": str(exc), "sources": [], "is_personal_data": True, "timetable_changed": False}
+            reason = exc.errors()[0]["msg"].removeprefix("Value error, ") if isinstance(exc, ValidationError) else str(exc)
+            _emit_status(status_callback, CalendarPhaseState.FAILED, reason)
+            return {"answer": reason, "sources": [], "is_personal_data": True, "timetable_changed": False}
 
         _emit_status(status_callback, CalendarPhaseState.GOAL_CREATED, f"Created goal '{goal.title}'", goal_id=goal.goal_id)
         task: Optional[TaskRecord] = None

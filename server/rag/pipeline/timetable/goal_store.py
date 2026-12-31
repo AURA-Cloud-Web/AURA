@@ -34,6 +34,7 @@ from .goal_schemas import (
     MonitorJobRecord,
     SchedulingGoal,
     UpdateGoalRequest,
+    stored_constraints,
 )
 
 MAX_ACTIVE_GOALS_PER_USER = 5
@@ -278,7 +279,7 @@ def _row_to_goal(row: Any) -> SchedulingGoal:
         completed_minutes=int(d.get("completed_minutes") or 0),
         scheduled_minutes=int(d.get("scheduled_minutes") or 0),
         priority=int(d.get("priority") or 3),
-        constraints=_parse_json_col(d.get("constraints_json"), {}),
+        constraints=stored_constraints(_parse_json_col(d.get("constraints_json"), {})),
         automation_level=AutomationLevel(int(d.get("automation_level") or 0)),
         status=GoalStatus(str(d["status"])),
         active_task_id=d.get("active_task_id"),
@@ -386,6 +387,28 @@ def _expire_overdue_in_conn(conn: Any, *, erp_id: Optional[str], now_iso: str) -
     return len(goal_ids)
 
 
+def _expires_at(req: CreateGoalRequest, now: datetime.datetime, default_ttl_days: int = 30) -> str:
+    return (
+        req.expires_at
+        or req.deadline_at
+        or (now + datetime.timedelta(days=max(1, default_ttl_days))).isoformat()
+    )
+
+
+def draft_goal(erp_id: str, req: CreateGoalRequest) -> SchedulingGoal:
+    """The goal as `create_goal` would save it, for planning before anything is stored."""
+    now = _now_utc()
+    return SchedulingGoal(
+        goal_id=f"goal_{uuid.uuid4().hex[:16]}",
+        erp_id=_require_erp_id(erp_id),
+        expires_at=_expires_at(req, now),
+        created_at=now.isoformat(),
+        updated_at=now.isoformat(),
+        automation_level=AutomationLevel(int(req.automation_level)),
+        **req.model_dump(exclude={"expires_at", "automation_level"}, warnings=False),
+    )
+
+
 def create_goal(
     erp_id: str,
     request: CreateGoalRequest | dict[str, Any],
@@ -399,11 +422,7 @@ def create_goal(
     gid = (goal_id or f"goal_{uuid.uuid4().hex[:16]}").strip()
     now = _now_utc()
     now_iso = now.isoformat()
-    expires_at = (
-        req.expires_at
-        or req.deadline_at
-        or (now + datetime.timedelta(days=max(1, default_ttl_days))).isoformat()
-    )
+    expires_at = _expires_at(req, now, default_ttl_days)
 
     with token_vault._connect(immediate=True) as conn:
         _ensure_tables(conn)
