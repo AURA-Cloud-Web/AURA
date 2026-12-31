@@ -89,6 +89,16 @@ describe("Calendar & Timetable BFF routes", () => {
     vi.unstubAllGlobals()
   })
 
+  it.each([["FAC_ABHIJIT.M", 200], ["FAC_AG1", 200], ["..", 400], ["A..B", 400], ["a/b", 400], ["x".repeat(65), 400]])(
+    "answers free times for professor %s with %i", async (facultyId, status) => {
+      vi.mocked(global.fetch).mockImplementation(async () => jsonResponse({ slots: [] }))
+      const response = await facultyAvailGet(new Request("https://aura.example/x?date=2027-01-20"), { params: Promise.resolve({ facultyId }) })
+      expect(response.status).toBe(status)
+      if (status === 200) expect(String(vi.mocked(global.fetch).mock.calls[0][0])).toContain(`/calendar/availability/faculty/${facultyId}?date=2027-01-20`)
+      else expect(global.fetch).not.toHaveBeenCalled()
+    },
+  )
+
   it("signSessionInternalJwt forwards all 10 verified claims cleanly", () => {
     expect(signSessionInternalJwt(null)).toBeNull()
     expect(signSessionInternalJwt({ role: "student", erpId: "" })).toBeNull()
@@ -389,16 +399,6 @@ describe("Calendar & Timetable BFF routes", () => {
     expect(res.headers.get("X-Aura-Shed-By")).toBe("backend")
     expect(await res.json()).toEqual({ code: "ADMISSION_OVERLOADED" })
   })
-
-  it.each([["FAC_ABHIJIT.M", 200], ["FAC_AG1", 200], ["..", 400], ["A..B", 400], ["a/b", 400], ["x".repeat(65), 400]])(
-    "answers free times for professor %s with %i", async (facultyId, status) => {
-      vi.mocked(global.fetch).mockImplementation(async () => jsonResponse({ slots: [] }))
-      const response = await facultyAvailGet(new Request("https://aura.example/x?date=2027-01-20"), { params: Promise.resolve({ facultyId }) })
-      expect(response.status).toBe(status)
-      if (status === 200) expect(String(vi.mocked(global.fetch).mock.calls[0][0])).toContain(`/calendar/availability/faculty/${facultyId}?date=2027-01-20`)
-      else expect(global.fetch).not.toHaveBeenCalled()
-    },
-  )
 
   it("forwards calendarAction across confirm, approve, and booking-only reschedule in /api/chat", async () => {
     vi.mocked(global.fetch).mockImplementation(async () =>
