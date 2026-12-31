@@ -64,6 +64,15 @@ jobs:
         env:
           INTERNAL_JWT_SECRET: test-internal-secret-for-auth-middleware
           INTERNAL_RESOLVE_SECRET: test-resolve-secret
+      - name: Take the settings of the live service from render.yaml
+        run: |
+          python - <<'EOF' > render.env
+          import yaml
+          (service,) = yaml.safe_load(open("render.yaml"))["services"]
+          for setting in service["envVars"]:
+              if "value" in setting:
+                  print(f"{setting['key']}={setting['value']}")
+          EOF
       - name: Prepare committed memory metadata (no embeddings or uploads)
         run: >-
           python .github/scripts/prepare_memory_metadata.py
@@ -74,15 +83,6 @@ jobs:
         run: >-
           docker run --rm --network none --entrypoint python aura-memory-test
           -c "import os; assert os.environ['AURA_UNIFIED_PLANNER'] == 'false'"
-      - name: Take the settings of the live service from render.yaml
-        run: |
-          python - <<'EOF' > render.env
-          import yaml
-          (service,) = yaml.safe_load(open("render.yaml"))["services"]
-          for setting in service["envVars"]:
-              if "value" in setting:
-                  print(f"{setting['key']}={setting['value']}")
-          EOF
       - name: Isolate the probe and its disposable services
         run: |
           docker network create --internal aura-memory-ci
