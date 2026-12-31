@@ -141,9 +141,9 @@ def run_prechecks(request: PreCheckRequest) -> PreCheckResult:
                               reason_codes=("EMPTY_OR_INVALID_INPUT",))
 
     actions = _constraints(request)
-    from pipeline.retrieval.academic_guidance import attendance_answer
+    from pipeline.retrieval.academic_guidance import attendance_request
     # "How many classes do I need" can produce a spurious require action.
-    attendance_math = attendance_answer(query) is not None
+    attendance_math = attendance_request(query)
     if attendance_math:
         actions = tuple(a for a in actions if a.action != "require")
     if _STUDY_PLAN_REQUEST.search(query) and not study_plan_optout(query) and not any(

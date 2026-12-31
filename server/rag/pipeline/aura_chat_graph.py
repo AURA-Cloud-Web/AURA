@@ -1484,17 +1484,18 @@ class AuraChatGraph:
                 state.update(calculation_only=True, folder_plan={"intent": "public_rag"},
                              safety_verdict=Verdict.SAFE, query_type="PUBLIC")
                 return state
-            from pipeline.retrieval.academic_guidance import attendance_answer, elective_topics
+            from pipeline.retrieval.academic_guidance import (
+                ATTENDANCE_RULE_SEARCH, attendance_policy, attendance_request, elective_topics)
             from pipeline.retrieval.meal_combinations import meal_request
             from pipeline.retrieval.menu_prices import menu_price_request
             from pipeline.retrieval.semester_evidence import requested_terms
             from pipeline.retrieval.registration_evidence import registration_request
             searches = reasoning_searches(state["query"], parts)
             if not q_hist and not state.get("summary") and (
-                elective_topics(q_text) or attendance_answer(q_text) or meal_request(q_text) or menu_price_request(q_text)
+                elective_topics(q_text) or attendance_request(q_text) or meal_request(q_text) or menu_price_request(q_text)
                 or requested_terms(q_text) or registration_request(q_text)
             ):
-                searches = [q_text]
+                searches = [q_text, *([ATTENDANCE_RULE_SEARCH] if attendance_policy(q_text) else [])]
             _guardrail_verdict = []
 
             def _guardrail_is_safe() -> bool:
@@ -3800,10 +3801,10 @@ class AuraChatGraph:
         questions = [q for q in (state.get("questions") or []) if q]
         history = state.get("history")
 
-        from pipeline.retrieval.academic_guidance import attendance_answer
+        from pipeline.retrieval.academic_guidance import attendance_request
         plan = state.get("intent_plan")
         approved_math = (plan and not plan.excluded_questions and len(plan.questions) == 1
-                         and plan.questions[0].route == "public_rag" and attendance_answer(state["query"]))
+                         and plan.questions[0].route == "public_rag" and attendance_request(state["query"]))
         if approved_math or (plan and state.get("folder_plan", {}).get("intent") == "public_rag"
                              and is_public_calendar_document(state["query"])):
             state["classification"] = {"type": "PUBLIC", "target": None, "record_fields": [], "intent": "RAG"}
