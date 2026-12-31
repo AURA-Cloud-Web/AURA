@@ -47,6 +47,7 @@ from access_control import bindings_grant_admin
 from api import devices, two_factor
 from api.academic_scope_persist import programme_duration, upsert_student_academic_scope
 from pipeline.india_time import now_ist
+from pipeline.timetable.service import current_cohort
 
 logger = logging.getLogger(__name__)
 
@@ -194,6 +195,11 @@ def _infer_role_and_cohort(email: str) -> dict:
             year = study_year
             is_winter = (today.month - autumn) % 12 >= (winter - autumn) % 12
             sem = year * 2 - 1 + int(is_winter)
+            term = re.match(r"(autumn|winter)\s+(\d{4})", os.getenv("CURRENT_SEMESTER_LABEL", ""), re.IGNORECASE)
+            term_year = int(term[2]) - int(prefix[:4]) + 1 if term else 0
+            if 1 <= term_year <= duration:
+                # The classes shown are those of this term, whatever the date says.
+                year, sem = term_year, term_year * 2 - 1 + int(term[1].lower() == "winter")
             role = "student"
             erp_id = prefix
 
@@ -250,7 +256,7 @@ def _resolve_identity(email: str, allow_provision: bool = True, refresh: bool = 
 
     rows = db_conn.query(
         """SELECT erp_id, role, dept, full_name, current_year, current_sem, current_sec,
-                  current_lab_group, faculty_initials, is_active,
+                  current_lab_group, cohort_term, faculty_initials, is_active,
                   ARRAY(
                     SELECT rb.binding FROM role_bindings rb
                     WHERE rb.erp_id = user_identity_map.erp_id
@@ -265,7 +271,7 @@ def _resolve_identity(email: str, allow_provision: bool = True, refresh: bool = 
     )
 
     if rows:
-        row = rows[0]
+        row = current_cohort(rows[0])
         if row.get("is_active") is False:
             raise HTTPException(status_code=404 if refresh else 403, detail="This account is disabled.")
         yr = row.get("current_year")
