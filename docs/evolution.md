@@ -89,5 +89,5 @@ correct:
 - **Less control over the model.** A hosted model can change or be rate-limited, and Gemini's
   reasoning adds latency: in one recorded run a streamed Gemini answer took 27 s against Groq's 2 s
   ([evidence](../reports/phase5/live-validation/RESULTS.md)).
-- **Some features wait.** Google Calendar sync is built and tested but switched off in production.
-  Injecting saved user memory into every prompt is also off.
+- **Some features wait.** Injecting saved user memory into every prompt is built and tested but
+  switched off in production. Google Calendar sync is on.

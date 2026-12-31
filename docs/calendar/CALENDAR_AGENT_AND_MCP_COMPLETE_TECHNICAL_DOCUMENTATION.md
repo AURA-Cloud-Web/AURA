@@ -419,7 +419,7 @@ AURA follows a layered, BFF-mediated architecture where the browser never holds 
 | Path | Category | Responsibility |
 |---|---|---|
 | `docker-compose.yml` | Root Config | Spins up local PostgreSQL 15 (`postgres:15-alpine`, DB `aura_auth`, user `aura_app`, host port `5434`). |
-| `render.yaml` | Deploy Blueprint | Configures Render free-tier Docker web service `aura-backend` (`server/Dockerfile.render`, `/health` check, sets `AURA_CALENDAR_SYNC_ENABLED="false"`, `AURA_UNIFIED_PLANNER="false"`). |
+| `render.yaml` | Deploy Blueprint | Configures Render free-tier Docker web service `aura-backend` (`server/Dockerfile.render`, `/health/ready` check) and holds the live settings, `AURA_CALENDAR_SYNC_ENABLED` among them. |
 | `pyrightconfig.json` | Tooling Config | Adds `server/rag/pipeline/ingestion` and `chunking` to Pyright module search paths. |
 | `aura/next.config.mjs` | Frontend Config | Enables `output: "standalone"`, `@serwist/next` (`app/sw.ts` -> `public/sw.js`), and strict CSP/HSTS/Permissions-Policy security headers. |
 | `aura/proxy.ts` | Frontend Entry / Middleware | Enforces NextAuth JWT session gating for pages/APIs while permitting public/guest access to `/api/chat`, `/api/documents`, `/api/memory`, and static assets. |

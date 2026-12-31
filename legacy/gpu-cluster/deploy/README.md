@@ -307,7 +307,7 @@ Do **not** put `GITHUB_TOKEN` / PATs / `RUNNER_TOKEN` in `deploy/node1/.env`.
 
 ### 2. What CD runs
 
-Workflow: [`.github/workflows/cd-auto-deploy.yml`](../.github/workflows/cd-auto-deploy.yml)
+Workflow: `.github/workflows/cd-auto-deploy.yml`
 
 Single job `deploy-cluster` on `aura-node1`:
 

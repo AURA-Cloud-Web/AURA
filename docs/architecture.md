@@ -271,5 +271,5 @@ a while instead of being tried by every request.
   last hour. A route whose p95 passes its budget (3 s, or 30 s for chat) logs a warning.
 - Set `OTEL_EXPORTER_OTLP_ENDPOINT` to send each request and its chat stages to an OpenTelemetry
   collector. Without it nothing is exported.
-- `GET /health` serves Render's health check. OpenAPI, Swagger and ReDoc are switched off in
+- `GET /health/ready` serves Render's health check. `GET /health` only says that the process runs. OpenAPI, Swagger and ReDoc are switched off in
   production.

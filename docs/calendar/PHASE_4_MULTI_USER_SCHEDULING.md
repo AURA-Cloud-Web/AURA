@@ -6,7 +6,7 @@ This document details how Phase 4 resolves institutional identities, aggregates 
 
 ## 1. Identity Resolution & Relationship Access Control (`directory_service.py`)
 
-Institutional participant resolution lives in [`directory_service.py`](file:///Users/meetvirugama/AURA/server/rag/pipeline/timetable/directory_service.py#L67-L653).
+Institutional participant resolution lives in [`directory_service.py`](../../server/rag/pipeline/timetable/directory_service.py#L67-L653).
 
 ### 1.1 Trusted Data Sources & Resolution Hierarchy
 
@@ -18,17 +18,17 @@ Institutional participant resolution lives in [`directory_service.py`](file:///U
 
 ### 1.2 Scoring & Non-Guessing Ambiguity Rules
 
-- [`resolve_faculty`](file:///Users/meetvirugama/AURA/server/rag/pipeline/timetable/directory_service.py#L326-L390) rejects unauthenticated or `guest` callers (`403` `DirectoryError`), scores candidates cleanly via `_score_faculty_match`:
+- [`resolve_faculty`](../../server/rag/pipeline/timetable/directory_service.py#L326-L390) rejects unauthenticated or `guest` callers (`403` `DirectoryError`), scores candidates cleanly via `_score_faculty_match`:
   - `100`: exact `erp_id` or institutional email
   - `98`: exact `faculty_initials`
   - `95`: known alias/email prefix or exact `display_name`
   - `85`: word-boundary name token match; `75`: multi-token full-name match; `70`: substring; `60`: taught course code match
-- **Strict Non-Guessing Guarantee**: When `len(top_matches) > 1` (tied highest matches or multiple `>= 90` matches), `resolve_faculty` raises [`AmbiguousParticipantError`](file:///Users/meetvirugama/AURA/server/rag/pipeline/timetable/directory_service.py#L56-L64) (HTTP `409`) carrying structured candidates (`display_name`, `faculty_initials`, `erp_id`) rather than silently picking the first row. When `allow_ambiguous=True` yields exactly 1 top match, it returns that `DirectoryParticipant` directly; if `> 1`, it returns the candidate list for conversational disambiguation.
-- [`resolve_participant`](file:///Users/meetvirugama/AURA/server/rag/pipeline/timetable/directory_service.py#L521-L598) supports 9-digit student roll IDs (`^\d{9}$`), `@dau.ac.in` institutional emails, faculty lookups, and active student directory name searches with the same strict ambiguity guard.
+- **Strict Non-Guessing Guarantee**: When `len(top_matches) > 1` (tied highest matches or multiple `>= 90` matches), `resolve_faculty` raises [`AmbiguousParticipantError`](../../server/rag/pipeline/timetable/directory_service.py#L56-L64) (HTTP `409`) carrying structured candidates (`display_name`, `faculty_initials`, `erp_id`) rather than silently picking the first row. When `allow_ambiguous=True` yields exactly 1 top match, it returns that `DirectoryParticipant` directly; if `> 1`, it returns the candidate list for conversational disambiguation.
+- [`resolve_participant`](../../server/rag/pipeline/timetable/directory_service.py#L521-L598) supports 9-digit student roll IDs (`^\d{9}$`), `@dau.ac.in` institutional emails, faculty lookups, and active student directory name searches with the same strict ambiguity guard.
 
 ### 1.3 Student-to-Faculty Relationship & Access Gate
 
-[`verify_relationship_or_availability_access`](file:///Users/meetvirugama/AURA/server/rag/pipeline/timetable/directory_service.py#L434-L504) protects faculty schedules from arbitrary cross-user probing:
+[`verify_relationship_or_availability_access`](../../server/rag/pipeline/timetable/directory_service.py#L434-L504) protects faculty schedules from arbitrary cross-user probing:
 - **Guests / missing identity**: always denied (`False`).
 - **Faculty / admins**: allowed across faculty availability.
 - **Students**: allowed ONLY when at least one verified relationship or public availability signal exists:
@@ -42,7 +42,7 @@ Institutional participant resolution lives in [`directory_service.py`](file:///U
 
 ### 2.1 Google Calendar Free/Busy & `calendar.events` `403` Fallback
 
-External busy intervals are fetched through [`query_free_busy`](file:///Users/meetvirugama/AURA/server/rag/pipeline/google_calendar/client.py#L118-L159) and [`list_free_busy_normalized`](file:///Users/meetvirugama/AURA/server/rag/pipeline/google_calendar/reader.py#L396-L619):
+External busy intervals are fetched through [`query_free_busy`](../../server/rag/pipeline/google_calendar/client.py#L118-L159) and [`list_free_busy_normalized`](../../server/rag/pipeline/google_calendar/reader.py#L396-L619):
 
 ```mermaid
 flowchart TD
@@ -59,10 +59,10 @@ flowchart TD
     FilterEv --> Out
 ```
 
-- **Strict Privacy Stripping**: Both the `/freeBusy` path and the `_events_to_opaque_busy` fallback ([`reader.py`](file:///Users/meetvirugama/AURA/server/rag/pipeline/google_calendar/reader.py#L372-L393)) return ONLY `{start, end, availability_state}`. Private event `summary`, `description`, `location`, organizer, attendees, and event IDs are never propagated into `ParticipantAvailability` or cross-user responses.
+- **Strict Privacy Stripping**: Both the `/freeBusy` path and the `_events_to_opaque_busy` fallback ([`reader.py`](../../server/rag/pipeline/google_calendar/reader.py#L372-L393)) return ONLY `{start, end, availability_state}`. Private event `summary`, `description`, `location`, organizer, attendees, and event IDs are never propagated into `ParticipantAvailability` or cross-user responses.
 - **Honest Completeness Tracking**: Unlinked users, expired tokens, or vault key errors NEVER return `completeness="complete"`; they return `calendar_unlinked` or `unavailable` with user-facing warnings.
 
-### 2.2 Multi-Source Availability Assembly ([`availability_service.py`](file:///Users/meetvirugama/AURA/server/rag/pipeline/timetable/availability_service.py#L224-L348))
+### 2.2 Multi-Source Availability Assembly ([`availability_service.py`](../../server/rag/pipeline/timetable/availability_service.py#L224-L348))
 
 For every participant in a query window `[start_dt, end_dt]`, `get_participant_availability` merges four local/remote sources into opaque UTC `OpaqueBusySpan` items:
 1. **Google Calendar (`list_free_busy_normalized`)**: Appends `busy` / `tentative` spans clamped to the requested range.
@@ -79,7 +79,7 @@ For every participant in a query window `[start_dt, end_dt]`, `get_participant_a
 
 ## 3. Group Common-Slot Optimizer & Deterministic Scoring
 
-Multi-participant slot discovery is handled deterministically without LLM involvement by [`find_common_meeting_slots`](file:///Users/meetvirugama/AURA/server/rag/pipeline/timetable/availability_service.py#L510-L723) and [`score_group_candidate`](file:///Users/meetvirugama/AURA/server/rag/pipeline/timetable/availability_service.py#L430-L507).
+Multi-participant slot discovery is handled deterministically without LLM involvement by [`find_common_meeting_slots`](../../server/rag/pipeline/timetable/availability_service.py#L510-L723) and [`score_group_candidate`](../../server/rag/pipeline/timetable/availability_service.py#L430-L507).
 
 ### 3.1 Multi-User Availability & Booking Negotiation Flow
 
@@ -134,7 +134,7 @@ sequenceDiagram
 
 ## 4. Campus Shared Events & RSVPs (`shared_events_service.py`)
 
-[`shared_events_service.py`](file:///Users/meetvirugama/AURA/server/rag/pipeline/timetable/shared_events_service.py#L100-L496) manages university, department, cohort, and peer-group events:
+[`shared_events_service.py`](../../server/rag/pipeline/timetable/shared_events_service.py#L100-L496) manages university, department, cohort, and peer-group events:
 
 1. **Creation & RBAC**:
    - Privileged roles resolved via `access_control.resolve_effective_role` (when PostgreSQL is active) or verified session roles (`faculty`, `admin`, `dean_*`, `faculty_coord`, `faculty_convenor_*`, `registrar`, `admin_staff`, `superadmin`) may publish across all visibility scopes (`university`, `department`, `cohort`, `invite_only`) and all 8 `SharedEventType` values.

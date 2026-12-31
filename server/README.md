@@ -55,7 +55,7 @@ cd server/rag
 pytest pipeline/tests
 ```
 
-See [rag/README.md](rag/README.md) for RAG-specific notes. Database schema overview: [docs/database_schema.md](docs/database_schema.md).
+See [rag/README.md](rag/README.md) for RAG-specific notes. Database schema overview: docs/database_schema.md.
 
 ## Campus Pulse
 
