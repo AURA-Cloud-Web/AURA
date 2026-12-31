@@ -294,7 +294,7 @@ jobs:
           wait $legacy
           wait $render
 
-      - name: Check procedure evidence for campus situations
+      - name: Known campus situations still find their evidence
         working-directory: ${{ github.workspace }}
         run: python scripts/check_situation_retrieval.py
 
