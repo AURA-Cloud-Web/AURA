@@ -143,6 +143,8 @@ def draft(actor, model, entity_id, text, *, rating=None, dish="", issue_type="",
         data = moderator.validate(raw, category, message)
     except ValueError as exc:
         raise PulseError(422, str(exc)) from exc
+    if entities.names_someone_else(data["body"], found):
+        raise PulseError(422, nodes.NO_NAMES)
     kept = {**data, "category": category, "action": action, "entity": entity_id,
             "semester": store.semester(category, data.get("metrics", {}).get("dish"))}
     key = store.draft_key(actor, THREAD)

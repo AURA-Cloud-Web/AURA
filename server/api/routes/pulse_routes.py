@@ -6,7 +6,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field
 
 from api.auth import Identity, require_identity
-from pipeline.campus_pulse import author, board, enabled
+from pipeline.campus_pulse import author, board, enabled, reports
 from pipeline.inference_router import InferenceRouter
 
 router = APIRouter(prefix="/pulse", tags=["campus-pulse"])
@@ -35,6 +35,12 @@ class DraftIn(BaseModel):
     dish: str = Field("", max_length=60)
     issue_type: str = Field("", max_length=32)
     location: str = Field("", max_length=128)
+
+
+class ReportIn(BaseModel):
+    kind: Literal["review", "issue"]
+    id: int = Field(ge=1, le=2**62)
+    reason: Literal["person", "rude", "untrue"]
 
 
 class VoteIn(BaseModel):
@@ -79,3 +85,10 @@ def discard_draft(draft_id: UUID, actor: str = Depends(_student)):
 @router.post("/issues/{issue_id}/votes")
 def vote_on_issue(issue_id: int, body: VoteIn, actor: str = Depends(_student)):
     return _run(board.vote, actor, issue_id, body.vote + "_issue")
+
+
+@router.post("/reports")
+def report_entry(body: ReportIn, actor: str = Depends(_student)):
+    if not reports.report(actor, body.kind, body.id, body.reason):
+        raise HTTPException(404, "This isn't shown any more.")
+    return {"message": "Thanks. An admin will look at it."}

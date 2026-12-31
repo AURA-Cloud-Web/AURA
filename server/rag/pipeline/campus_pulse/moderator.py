@@ -27,6 +27,12 @@ BLOCK = re.compile(
     _ABUSE + r"|\b(?:roll|student\s*id|erp\s*id)\s*(?:no\.?|number|#|:)?\s*\d+|"
     r"[^\s@]+@[^\s@]+|(?:\+?\d[\s().-]*){8,}|https?://|www\.", re.I,
 )
+# Blame that needs people who can look into it. A review can't be answered by the person in it.
+_ACCUSATION = re.compile(
+    r"\b(?:harass\w*|molest\w*|grop(?:e[sd]?|ing)|rap(?:e[sd]?|ist)|sexual\w*|assault\w*|blackmail\w*|threaten\w*|"
+    r"brib\w*|corrupt(?:ion)?|steal(?:s|ing)?|stole|thie(?:f|ves)|drunk|casteist|racist|sexist)\b|"
+    r"\b(?:having|has|had) an affair\b|\btouch\w*\b.{0,40}\binappropriate\w*|\binappropriate\w*\b.{0,20}\b(?:touch\w*|messag\w*|comment\w*)|"
+    r"\b(?:takes?|took|taking|asks?|asked|asking) (?:for )?money\b", re.I)
 _NEGATED_WRITE = re.compile(r"\b(?:do\s+not|don['’]t|never)\s+(?:post|submit|publish|report)\b", re.I)
 _FOLLOWUP_WRITE = re.compile(r"\b(?:it|this|that|same|still|also|again)\b|\b[1-5]\s*/\s*5\b", re.I)
 ISSUES = {"wifi", "water", "electricity", "hygiene", "washing_machine", "other"}
@@ -57,6 +63,10 @@ def safe(text):
     return isinstance(text, str) and not BLOCK.search(_normalize(text))
 
 
+def accuses(text):
+    return bool(_ACCUSATION.search(_normalize(text)))
+
+
 def hostel_action(text):
     """Never let extraction turn a report of a fault into a resolution vote."""
     fixed = re.search(r"\b(fixed|restored|resolved|repaired|working again|back up)\b", text, re.I)
@@ -71,6 +81,10 @@ def hostel_action(text):
 
 
 def validate(raw, category, query):
+    # Also in what the student typed: the model may have turned it into something milder.
+    if accuses(query) or (isinstance(raw, dict) and accuses(str(raw.get("clean_summary")))):
+        raise ValueError("Campus Pulse can't publish this, because it blames someone for serious misconduct. "
+                         "The Dean of Students or the Internal Complaints Committee can look into it.")
     if not isinstance(raw, dict) or raw.get("missing_required_info"):
         raise ValueError("Please include the subject and the details you want to share.")
     if category == "professor" and raw.get("teaching_only") is not True:

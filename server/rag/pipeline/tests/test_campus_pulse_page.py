@@ -7,8 +7,9 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from api.auth import Identity, require_identity
+from api.routes import pulse_admin_routes
 from api.routes.pulse_routes import router
-from pipeline.campus_pulse import board, entities, nodes, store
+from pipeline.campus_pulse import board, entities, moderator, nodes, reports, retriever, store
 
 from .test_campus_pulse_chat import services  # noqa: F401  (needs AURA_TEST_* to run)
 
@@ -105,6 +106,26 @@ def test_model_trouble_and_too_many_drafts(api, one_course, monkeypatch):
     assert codes == [200] * 8 + [429]
 
 
+@pytest.mark.parametrize("said", [
+    "They harassed a girl in my batch", "Takes bribes for good grades", "He is having an affair with a TA",
+    "She touched a student inappropriately in the viva", "They asked for money before the exam", "Comes drunk to class",
+])
+@pytest.mark.parametrize("model_hides_it", [True, False])
+def test_serious_blame_is_sent_to_people_who_can_act(api, one_course, monkeypatch, said, model_hides_it):
+    model_says(monkeypatch, **({} if model_hides_it else {"clean_summary": said + "."}))
+    res = api.post("/pulse/drafts", json={"subject": "course:IT314", "rating": 1,
+                                          "text": said if model_hides_it else "The labs were not good."})
+    assert res.status_code == 422 and "Internal Complaints Committee" in res.json()["detail"] and not one_course
+
+
+@pytest.mark.parametrize("text", [
+    "Covers current affairs well", "Strict but fair grading", "The dataset we got was corrupted", "Too much money for this thali",
+    "Asks tough questions in the viva", "Comments on code are helpful",
+])
+def test_ordinary_words_are_not_blame(text):
+    assert not moderator.accuses(text)
+
+
 def test_expired_draft_is_not_published(api, one_course, monkeypatch):
     monkeypatch.setattr(store, "finish", lambda *a: pytest.fail("published"))
     res = api.post(f"/pulse/drafts/{uuid.uuid4()}/publish")
@@ -187,6 +208,81 @@ def test_hostel_problem_from_report_to_fixed(api, services, monkeypatch):
         assert len(as_student(n, "resolve").json()["issues"]) == 1
     assert as_student(4, "resolve").json()["issues"] == []
     assert as_student(5, "confirm").status_code == 409
+
+
+@pytest.fixture
+def as_admin(api, monkeypatch):
+    done = []
+    monkeypatch.setattr(pulse_admin_routes.admin_log, "record", lambda *entry: done.append(entry))
+    api.app.include_router(pulse_admin_routes.router)
+    api.app.dependency_overrides[pulse_admin_routes._require_admin] = lambda: Identity("ADM1", "admin")
+    return done
+
+
+def report_as(api, n, kind, item, reason="person"):
+    api.who.identity = Identity(f"S{n}", "student", email=f"s{n}@dau.ac.in")
+    return api.post("/pulse/reports", json={"kind": kind, "id": item, "reason": reason}).status_code
+
+
+def test_three_reports_hide_a_review_until_an_admin_reads_it(api, services, as_admin):
+    rows, _ = services
+    review(1, 1, body="Something that should not be here.")
+    (item,) = [r["review_id"] for r in rows("SELECT review_id FROM campus_reviews")]
+
+    def shown():
+        in_chat = retriever.document("course", "course:IT314", None, True)
+        return (len(api.get("/pulse/subject", params={"id": "course:IT314"}).json()["reviews"]),
+                len(api.get("/pulse").json()["course"]), "should not be here" in in_chat)
+
+    assert [report_as(api, n, "review", item) for n in (1, 1, 1, 2)] == [200] * 4
+    assert shown() == (1, 1, True)
+    assert report_as(api, 3, "review", item, "rude") == 200
+    assert shown() == (0, 0, False)
+    assert report_as(api, 4, "review", item) == 404
+    (entry,) = api.get("/admin/pulse").json()["entries"]
+    assert (entry["hidden"], entry["checked"], entry["reports"], sorted(entry["reasons"])) == (True, False, 3, ["person", "rude"])
+    assert not {"author_hash", "reporter_hash"} & set(entry)
+
+    # An admin finds it fine: it comes back, and reports alone don't hide it again.
+    assert api.post(f"/admin/pulse/review/{item}/show").json() == {"entries": []}
+    assert shown() == (1, 1, True)
+    assert [report_as(api, n, "review", item) for n in (2, 3, 4, 5)] == [200] * 4 and shown() == (1, 1, True)
+    api.post(f"/admin/pulse/review/{item}/hide")
+    assert shown() == (0, 0, False)
+    assert as_admin == [("ADM1", "showed", f"Campus Pulse review {item}"), ("ADM1", "hid", f"Campus Pulse review {item}")]
+
+    # The same student can't bring it back by posting again.
+    review(1, 5, body="The labs helped with the project.")
+    assert shown() == (0, 0, False)
+    assert [e["checked"] for e in api.get("/admin/pulse").json()["entries"]] == [False]
+
+
+def test_hostel_problems_can_be_hidden_too(api, services, as_admin):
+    rows, _ = services
+
+    def problem(who):
+        store.publish(str(who).zfill(64), {"id": str(uuid.uuid4()), "category": "hostel", "action": "new_issue",
+            "entity": "hostel:wing-b", "issue_type": "water", "location": "Second floor", "body": "The cooler is warm."})
+        return max(r["issue_id"] for r in rows("SELECT issue_id FROM campus_hostel_issues"))
+
+    first = problem(1)
+    api.post(f"/admin/pulse/issue/{first}/hide")
+    assert api.get("/pulse").json()["issues"] == [] and report_as(api, 2, "issue", first) == 404
+    second = problem(2)
+    # Only one problem of a kind can be open in a place.
+    assert api.post(f"/admin/pulse/issue/{first}/show").status_code == 200
+    assert [i["id"] for i in api.get("/pulse").json()["issues"]] == [second]
+    assert api.post("/admin/pulse/issue/999999/hide").status_code == 404
+
+
+@pytest.mark.parametrize("body, answer", [
+    ("Rahul Mehta helped more than the lectures.", 422), ("Better than Arpit Rana, honestly.", 422),
+    ("The labs helped with the project.", 200),
+])
+def test_other_peoples_names_are_kept_out(api, services, monkeypatch, body, answer):
+    model_says(monkeypatch, clean_summary=body)
+    res = api.post("/pulse/drafts", json={"subject": "course:IT314", "rating": 4, "text": "Labs helped a lot."})
+    assert res.status_code == answer
 
 
 def test_catalogue_has_the_food_vendors_and_hostel_wings():

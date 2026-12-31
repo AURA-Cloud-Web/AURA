@@ -34,6 +34,7 @@ import { WorkspaceShell } from "@/components/ui/workspace-shell"
 const loading = () => <CardsSkeleton label="Loading…" cardClassName="h-40" />
 const QueryTraceDashboard = dynamic(() => import("@/components/features/dashboard/QueryTraceDashboard").then(m => m.QueryTraceDashboard), { loading })
 const BugReportsDashboard = dynamic(() => import("@/components/features/dashboard/BugReportsDashboard").then(m => m.BugReportsDashboard), { loading })
+const PulseReportsPanel = dynamic(() => import("@/components/features/dashboard/PulseReportsPanel").then(m => m.PulseReportsPanel), { loading })
 const PlatformKeysManager = dynamic(() => import("@/components/features/dashboard/PlatformKeysManager").then(m => m.PlatformKeysManager), { loading })
 const UserActivityStats = dynamic(() => import("@/components/features/dashboard/UserActivityStats").then(m => m.UserActivityStats), { loading })
 const AdminAccessManager = dynamic(() => import("@/components/features/dashboard/AdminAccessManager").then(m => m.AdminAccessManager), { loading })
@@ -214,7 +215,12 @@ export default function AdminBindingsClient({ secondary = false, access }: Admin
     >
       {activeTab === "traces" && <QueryTraceDashboard />}
 
-      {activeTab === "bugs" && <BugReportsDashboard />}
+      {activeTab === "bugs" && (
+        <div className="space-y-5">
+          <PulseReportsPanel />
+          <BugReportsDashboard />
+        </div>
+      )}
 
       {activeTab === "keys" && <PlatformKeysManager />}
 
