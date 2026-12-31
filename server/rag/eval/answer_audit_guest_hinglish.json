@@ -1,0 +1,163 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "HI-01",
+      "category": "guest_hinglish",
+      "query": "Prof. Hemant Patil ne PhD kahan se ki?",
+      "outcomes": [
+        "answer"
+      ],
+      "facts": [
+        [
+          "iit kharagpur"
+        ]
+      ],
+      "sources": [
+        [
+          "faculty_hemant_patil"
+        ]
+      ]
+    },
+    {
+      "id": "HI-02",
+      "category": "guest_hinglish",
+      "query": "Prof. Maniklal Das ne apni PhD kis institute se ki?",
+      "outcomes": [
+        "answer"
+      ],
+      "facts": [
+        [
+          "iit bombay"
+        ]
+      ],
+      "sources": [
+        [
+          "faculty_maniklal_das"
+        ]
+      ]
+    },
+    {
+      "id": "HI-06",
+      "category": "guest_hinglish",
+      "query": "MSc Data Science ke liye DAU ki counselling fee kitni hai?",
+      "outcomes": [
+        "answer"
+      ],
+      "facts": [
+        [
+          "180000"
+        ],
+        [
+          "150000"
+        ],
+        [
+          "25000"
+        ]
+      ],
+      "sources": [
+        [
+          "msc_data_science"
+        ]
+      ]
+    },
+    {
+      "id": "HI-07",
+      "category": "guest_hinglish",
+      "query": "Autumn 2026-27 ke liye registration kab hai?",
+      "outcomes": [
+        "answer"
+      ],
+      "facts": [
+        [
+          "06-07-2026"
+        ],
+        [
+          "17-07-2026"
+        ]
+      ],
+      "sources": [
+        [
+          "academic_calendar"
+        ]
+      ]
+    },
+    {
+      "id": "HI-08",
+      "category": "guest_hinglish",
+      "query": "DAU ki Academic Integrity Policy ki overall zimmedari kiski hai?",
+      "outcomes": [
+        "answer"
+      ],
+      "facts": [
+        [
+          "re:dean,? ?\\(?(?:of )?academic programs?"
+        ]
+      ],
+      "sources": [
+        [
+          "academic_integrity_policy_plagiarism_prevention_framework",
+          "plagiarism_prevention_framework_rev"
+        ]
+      ]
+    },
+    {
+      "id": "HI-09",
+      "category": "guest_hinglish",
+      "query": "DAU ka vision kya hai?",
+      "outcomes": [
+        "answer"
+      ],
+      "facts": [
+        [
+          "intellectual competitiveness"
+        ]
+      ],
+      "sources": [
+        [
+          "about_us"
+        ]
+      ]
+    },
+    {
+      "id": "HI-10",
+      "category": "guest_hinglish",
+      "query": "DAU ka mission kya hai?",
+      "outcomes": [
+        "answer"
+      ],
+      "facts": [
+        [
+          "first choice academic institut",
+          "re:first choice academic institut"
+        ]
+      ],
+      "sources": [
+        [
+          "about_us"
+        ]
+      ]
+    },
+    {
+      "id": "HI-14",
+      "category": "guest_hinglish",
+      "query": "EL203 Embedded Hardware ka course objective kya hai?",
+      "outcomes": [
+        "answer"
+      ],
+      "facts": [
+        [
+          "verilog"
+        ],
+        [
+          "embedded c"
+        ]
+      ],
+      "sources": [
+        [
+          "btech_evd"
+        ]
+      ]
+    }
+  ]
+}

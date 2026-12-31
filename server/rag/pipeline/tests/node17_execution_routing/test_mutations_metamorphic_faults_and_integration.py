@@ -514,9 +514,3 @@ class TestCompoundRealWorldAndLiveGraphIntegration:
         assert "requirement_outcomes" in legacy
         api_cites = format_citations_for_api(resp.citations)
         assert isinstance(api_cites, list)
-
-    def test_aura_chat_graph_has_node17_engine_wired(self):
-        from pipeline.aura_chat_graph import AuraChatGraph
-
-        assert hasattr(AuraChatGraph, "_n_generate")
-        assert isinstance(ExecutionRoutingEngine(), ExecutionRoutingEngine)

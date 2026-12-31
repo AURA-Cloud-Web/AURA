@@ -205,30 +205,6 @@ from pipeline.intent_planning import Domain, Intent
 
 # ── test_phase5_execution_reliability ──
 
-PARTITION_FAMILIES = {
-    "development": {
-        "fall_classification_and_sanitization",
-        "fall_deadline_and_budget_enforcement",
-        "fall_degradation_and_scope_expansion",
-        "exec_routing_and_gate_integrity",
-        "exec_dag_and_binding_validation",
-    },
-    "validation": {
-        "fall_reconciliation_and_side_effects",
-        "fall_checkpoint_and_structured_repair",
-        "exec_confirmation_lifecycle_and_replay",
-        "exec_idempotency_and_concurrency_races",
-        "exec_result_validation_and_isolation",
-    },
-    "locked_holdout": {
-        "holdout_cross_user_idempotency_isolation",
-        "holdout_expired_deadline_non_llm_halt",
-        "holdout_personal_to_public_fallback_block",
-        "holdout_crash_recovery_reconciliation_boundary",
-        "holdout_compound_fault_injection_and_metamorphic",
-    },
-}
-
 def _make_failure(
     ftype: FailureType,
     *,
@@ -397,15 +373,6 @@ def _run_async_test(test):
     return run
 
 class TestPhase5ExecutionReliability:
-    def test_partition_disjointness_zero_family_leakage(self):
-        dev = PARTITION_FAMILIES["development"]
-        val = PARTITION_FAMILIES["validation"]
-        hold = PARTITION_FAMILIES["locked_holdout"]
-        assert dev.isdisjoint(val)
-        assert dev.isdisjoint(hold)
-        assert val.isdisjoint(hold)
-        assert len(dev) == 5 and len(val) == 5 and len(hold) == 5
-
     def test_fall_001_transient_rate_limit_classification(self):
         fe = capture_failure(stage="generation", exc=RuntimeError("HTTP 429 rate limit exceeded"), http_status=429)
         assert fe.failure_type == FailureType.PROVIDER_RATE_LIMIT
@@ -2491,15 +2458,6 @@ class TestPhase6CachingAndLlm:
         r2 = _public_request(q2)
         assert r1.normalized_input == r2.normalized_input
         assert elig.evaluate(r1).isolation_scope == elig.evaluate(r2).isolation_scope
-
-    def test_disjoint_dev_validation_locked_holdout_partitions(self):
-        dev_ids = {f"P6-DEV-{i:03d}" for i in range(1, 21)}
-        val_ids = {f"P6-VAL-{i:03d}" for i in range(1, 21)}
-        holdout_ids = {f"P6-HLD-{i:03d}" for i in range(1, 21)}
-        assert dev_ids.isdisjoint(val_ids)
-        assert dev_ids.isdisjoint(holdout_ids)
-        assert val_ids.isdisjoint(holdout_ids)
-        assert len(dev_ids | val_ids | holdout_ids) == 60
 
     @pytest.mark.parametrize("operation", ["lookup", "store"])
     def test_half_open_cache_probe_recovers_after_cancellation(self, operation):

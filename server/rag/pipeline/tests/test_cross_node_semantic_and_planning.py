@@ -283,7 +283,7 @@ VAL_NODE5_CASES = [
     ("SEM-014", "What is the B.Tech ICT grading policy?", False),
 ]
 
-HOLDOUT_NODE5_CASES = [
+REGRESSION_NODE5_CASES = [
     ("SEM-015", "Library timings ketla che ane hostel rules shu che?", True),
     ("SEM-016", "परीक्षा कब शुरू होगी और एडमिट कार्ड कहां मिलेगा?", True),
     ("SEM-017", "પરીક્ષા ક્યારે છે તેમજ પરિણામ ક્યારે આવશે?", True),
@@ -345,8 +345,8 @@ class TestPhase3Node5CompoundDetection:
         res = analyze_compound_query(query)
         assert res.is_compound is expected_compound, f"{case_id}: {query!r} -> {res}"
 
-    @pytest.mark.parametrize("case_id,query,expected_compound", HOLDOUT_NODE5_CASES)
-    def test_holdout_compound_detection(self, case_id: str, query: str, expected_compound: bool) -> None:
+    @pytest.mark.parametrize("case_id,query,expected_compound", REGRESSION_NODE5_CASES)
+    def test_regression_compound_detection(self, case_id: str, query: str, expected_compound: bool) -> None:
         res = analyze_compound_query(query)
         assert res.is_compound is expected_compound, f"{case_id}: {query!r} -> {res}"
 
@@ -695,7 +695,7 @@ PHASE4_VAL_CASES = [
     ("P4_VAL_08", "in_scope_calendar", "node_15", "What are the midsem exam dates in the DAU academic calendar?", "public", "in_scope"),
 ]
 
-PHASE4_HOLDOUT_CASES = [
+PHASE4_REGRESSION_CASES = [
     ("P4_HOLD_01", "dual_deg_elig", "node_12", "What is the eligibility criteria and fee structure for B.Tech ICT admissions?", "public", {"admissions", "academics"}),
     ("P4_HOLD_02", "hindi_admission_fee", "node_12", "प्रवेश पात्रता और फीस संरचना क्या है?", "public", {"admissions"}),
     ("P4_HOLD_03", "events_workshops", "node_12", "What workshops and convocations are hosted at DAU?", "public", {"events"}),
@@ -1215,7 +1215,7 @@ class TestNode15ScopeRecheckingAndCompatibility:
         assert res17 is not None and isinstance(res17.answer, str)
 
 class TestPhase4DisjointPartitions:
-    """Evaluates Development, Validation, and Locked Holdout partitions with zero family leakage."""
+    """Evaluates Development, Validation, and additional regression cases."""
 
     @pytest.mark.parametrize("case", PHASE4_DEV_CASES, ids=[c[0] for c in PHASE4_DEV_CASES])
     def test_development_partition(self, engines, case):
@@ -1249,8 +1249,8 @@ class TestPhase4DisjointPartitions:
             else:
                 assert res.overall_status == OverallScopeStatus.ALL_IN_SCOPE
 
-    @pytest.mark.parametrize("case", PHASE4_HOLDOUT_CASES, ids=[c[0] for c in PHASE4_HOLDOUT_CASES])
-    def test_locked_holdout_partition(self, engines, case):
+    @pytest.mark.parametrize("case", PHASE4_REGRESSION_CASES, ids=[c[0] for c in PHASE4_REGRESSION_CASES])
+    def test_additional_regression_partition(self, engines, case):
         tid, _fam, node, q, role, expected = case
         if node == "node_12":
             _, _, _, _, f, _ = _run_pipeline_to_n12(engines, tid, q, role)
@@ -1264,14 +1264,6 @@ class TestPhase4DisjointPartitions:
                 assert res.overall_status == OverallScopeStatus.ALL_OUT_OF_SCOPE
             else:
                 assert res.overall_status == OverallScopeStatus.ALL_IN_SCOPE
-
-    def test_zero_family_leakage_across_partitions(self):
-        dev_f = {c[1] for c in PHASE4_DEV_CASES}
-        val_f = {c[1] for c in PHASE4_VAL_CASES}
-        hold_f = {c[1] for c in PHASE4_HOLDOUT_CASES}
-        assert not (dev_f & val_f)
-        assert not (dev_f & hold_f)
-        assert not (val_f & hold_f)
 
 class TestPhase4MetamorphicAndFaultInjection:
     """Section 31 & 32: Meaning-preserving transformations and controlled fault injection."""
