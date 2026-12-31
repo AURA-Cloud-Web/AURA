@@ -151,7 +151,7 @@ def with_named_programmes(scope, text):
     """The student's scope, opened for the public pages of the other programmes in the question."""
     if scope is None:
         return None
-    own = (scope.programme_id, scope.branch_id)
+    own = (scope.programme_id, getattr(scope, "branch_id", None))
     named = tuple(sorted(
         {_INDEXED_AS.get(key, (key, None)) for key in programmes_in(text)} - {own, (scope.programme_id, None)},
         key=str))
