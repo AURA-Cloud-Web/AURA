@@ -36,6 +36,7 @@ def publication(tmp_path, monkeypatch):
     index = client.index.return_value
     ids = {"same", "edit", "gone"}
     index.list.side_effect = lambda **kw: [{"vectors": [{"id": i} for i in ids]}]
+    index.fetch.side_effect = lambda **kw: {"vectors": {i: {"values": [0.5] * 768} for i in kw["ids"]}}
     index.upsert.side_effect = lambda **kw: ids.update(v["id"] for v in kw["vectors"])
     index.delete.side_effect = lambda **kw: ids.difference_update(kw["ids"])
     index.describe_index_stats.return_value = {"total_vector_count": 3}
@@ -59,6 +60,58 @@ def test_failed_upload_does_not_retire_vectors(publication):
     with pytest.raises(RuntimeError, match="unavailable"):
         job.publish([previous])
     index.delete.assert_not_called()
+
+
+def test_same_text_with_new_labels_is_not_embedded_again(publication):
+    previous, index, _, embed = publication
+    rows = [{**row("same", "a"), "authorization": ["student"], "total_chunks": 9}, row("edit", "b"), row("gone", "c")]
+    job.sync.METADATA_FILE.write_text(json.dumps(rows))
+    job.publish([previous])
+    embed.assert_not_called()
+    (sent,) = index.upsert.call_args.kwargs["vectors"]
+    assert sent["id"] == "same" and sent["values"] == [0.5] * 768 and sent["metadata"]["authorization"] == ["student"]
+
+
+def test_a_stop_keeps_the_steps_before_it(publication, monkeypatch):
+    previous, index, ids, embed = publication
+    monkeypatch.setattr(job, "STEP", 1)
+    make = embed.side_effect
+    embed.side_effect = [make(["new"]), RuntimeError("monthly limit")]
+    with pytest.raises(RuntimeError, match="monthly"):
+        job.publish([previous])
+    assert [v["id"] for v in index.upsert.call_args.kwargs["vectors"]] == ["edit"]
+    index.delete.assert_not_called()
+
+
+def test_rebuild_fills_an_empty_index_and_goes_on_after_a_stop(publication, monkeypatch):
+    previous, index, ids, embed = publication
+    ids.clear()
+    with pytest.raises(ValueError, match="baseline"):
+        job.publish([previous])
+    monkeypatch.setattr(job, "STEP", 1)
+    monkeypatch.setattr(job, "TOKEN_BUDGET", 1)
+    make = embed.side_effect
+    embed.side_effect = [make(["a"]), RuntimeError("monthly limit")]
+    with pytest.raises(RuntimeError, match="monthly"):
+        job.publish([], rebuild=True)
+    assert ids == {"same"}
+    embed.side_effect = make
+    embed.reset_mock()
+    job.publish([], rebuild=True)
+    assert ids == {"same", "edit", "added"} and [call.args[0] for call in embed.call_args_list] == [["new"], ["d"]]
+    ids.add("unrelated")
+    with pytest.raises(ValueError, match="baseline"):
+        job.publish([], rebuild=True)
+
+
+def test_the_monthly_limit_is_not_tried_again(monkeypatch):
+    from pipeline.ingestion.embeddings import generate_embeddings as module
+
+    calls = Mock(side_effect=RuntimeError("429: token limit for the current month reached"))
+    monkeypatch.setattr(module, "embed_texts", calls)
+    with pytest.raises(RuntimeError):
+        module.generate_pinecone_embeddings(["a"])
+    calls.assert_called_once()
 
 
 def test_unrelated_index_stops_before_embeddings(publication):
