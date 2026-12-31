@@ -2070,7 +2070,6 @@ class NodeEvaluatorSuite:
             g.plan_correction_engine = self._get_corr_engine()
             g.scope_recheck_engine = self._get_scope_engine()
             g.recovery_engine = self._get_rec_engine()
-            g.execution_routing_engine = ExecutionRoutingEngine()
             g.cache_engine = CacheEngine(
                 config=CacheConfig(hmac_secret="mode-d-offline", ttl_jitter_ratio=0.0),
                 backend=InMemoryCacheBackend(),

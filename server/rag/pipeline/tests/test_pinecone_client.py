@@ -270,3 +270,17 @@ def test_ingestion_creates_the_index_when_missing_with_the_embedding_dimension(m
     monkeypatch.setattr(pc, "_client", lambda: FakeClient())
     pc.connect_for_ingestion(dimension=1024)
     assert created["name"] == "idx" and created["dimension"] == 1024 and created["metric"] == "cosine"
+
+
+def test_bundle_count_check_is_scoped_and_best_effort(caplog):
+    from unittest.mock import Mock
+    from pipeline.retrieval.pinecone_client import PineconeIndexAdapter
+    index = Mock()
+    index.describe_index_stats.return_value = {"namespaces": {"site": {"vector_count": 4}, "other": {"vector_count": 6}}}
+    adapter = PineconeIndexAdapter(index, namespace="site")
+    adapter.check_bundle_size(4)
+    assert "retrieval.index_mismatch" not in caplog.text
+    adapter.check_bundle_size(10)
+    assert "expected_chunks=10 namespace_vectors=4" in caplog.text
+    index.describe_index_stats.side_effect = TimeoutError()
+    adapter.check_bundle_size(4)

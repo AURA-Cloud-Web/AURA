@@ -226,6 +226,20 @@ class PineconeIndexAdapter:
         self._namespace = namespace
         self._timeout = timeout
 
+    def check_bundle_size(self, expected: int) -> None:
+        """Advisory only. Count the configured namespace, never other tenants."""
+        try:
+            stats = self._index.describe_index_stats(timeout=min(self._timeout, 3.0))
+            namespaces = _get(stats, "namespaces")
+            if namespaces is None:
+                return
+            entry = namespaces.get(self._namespace)
+            count = 0 if entry is None else int(_get(entry, "vector_count"))
+            if count != expected:
+                logger.warning("retrieval.index_mismatch expected_chunks=%d namespace_vectors=%d", expected, count)
+        except Exception as exc:
+            logger.info("Could not verify dense index size (%s)", type(exc).__name__)
+
     @profiled("vector_search")
     def query(
         self,

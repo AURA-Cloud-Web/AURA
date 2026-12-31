@@ -107,6 +107,8 @@ def run_hosted(ledger: Ledger, key: str) -> dict:
     pipeline = None
     try:
         with ExitStack() as stack:
+            # Keep this fixed-budget probe limited to query traffic.
+            stack.enter_context(patch.dict(os.environ, {"AURA_CHECK_INDEX_SIZE": "0"}))
             stack.enter_context(patch.object(pinecone, "Pinecone", no_retries))
             stack.enter_context(patch.object(planned_retrieval, "_pinecone_client", None))
             stack.enter_context(patch.object(planned_retrieval, "_rerank_retry_at", 0.0))

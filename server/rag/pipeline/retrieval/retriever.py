@@ -98,6 +98,14 @@ class Retriever:
         # build_index_adapter() returns None when Pinecone is not configured or
         # unreachable, in which case retrieval falls back to BM25 alone.
         self.index = build_index_adapter()
+        if self.index is not None and self.bm25 is not None and os.getenv("AURA_CHECK_INDEX_SIZE", "1") != "0":
+            from pipeline.retrieval.pinecone_client import PineconeIndexAdapter
+            if isinstance(self.index, PineconeIndexAdapter):
+                # One diagnostic per initialized retriever, outside request latency.
+                threading.Thread(
+                    target=self.index.check_bundle_size, args=(len(self.bm25.chunks),),
+                    name="retrieval-index-check", daemon=True,
+                ).start()
 
     # Fix LOAD-2: _local_model had no lock. A burst of concurrent requests
     # arriving while the remote embedding service is down (the only time this
