@@ -73,6 +73,8 @@ class Identity:
     current_sem:  Optional[int] = None
     current_sec:  Optional[str] = None
     current_lab_group: Optional[str] = None
+    # When this browser last went through Google, in seconds. Unknown for cookies from before it was kept.
+    signed_in_at: Optional[float] = None
     # Faculty counterpart of the cohort fields above — the short code (e.g.
     # "AM1") that timetable_master.faculty_name is matched against in
     # pipeline/timetable/service.get_faculty_rows(). Display/lookup only,
@@ -162,6 +164,7 @@ def require_identity(
         role=role,
         dept=dept,
         email=email,
+        signed_in_at=claims.get("signedInAt") if type(claims.get("signedInAt")) in (int, float) else None,
         full_name=claims.get("fullName") if isinstance(claims.get("fullName"), str) else None,
         current_year=claims.get("currentYear") if isinstance(claims.get("currentYear"), int) else None,
         current_sem=claims.get("currentSem") if isinstance(claims.get("currentSem"), int) else None,

@@ -38,6 +38,7 @@ const BugReportsDashboard = dynamic(() => import("@/components/features/dashboar
 const PulseReportsPanel = dynamic(() => import("@/components/features/dashboard/PulseReportsPanel").then(m => m.PulseReportsPanel), { loading })
 const PlatformKeysManager = dynamic(() => import("@/components/features/dashboard/PlatformKeysManager").then(m => m.PlatformKeysManager), { loading })
 const UserActivityStats = dynamic(() => import("@/components/features/dashboard/UserActivityStats").then(m => m.UserActivityStats), { loading })
+const TwoFactorReset = dynamic(() => import("@/components/features/dashboard/TwoFactorReset").then(m => m.TwoFactorReset), { loading })
 const AdminAccessManager = dynamic(() => import("@/components/features/dashboard/AdminAccessManager").then(m => m.AdminAccessManager), { loading })
 const AdminChangeLog = dynamic(() => import("@/components/features/dashboard/AdminChangeLog").then(m => m.AdminChangeLog), { loading })
 const SystemLatencyPanel = dynamic(() => import("@/components/features/dashboard/SystemLatencyPanel").then(m => m.SystemLatencyPanel), { loading })
@@ -231,6 +232,7 @@ export default function AdminBindingsClient({ secondary = false, access }: Admin
         <div className="space-y-5">
           <UserActivityStats />
           <AdminAccessManager />
+          <TwoFactorReset />
 
           <div className="rounded-2xl border border-border bg-card p-5">
             <SectionHeading title="Roles of one person" subtitle="Look someone up to see, add or remove their roles." className="mb-4" />
