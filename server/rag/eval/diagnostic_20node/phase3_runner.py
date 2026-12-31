@@ -109,7 +109,7 @@ def _evaluate_partition_cases() -> Dict[str, Any]:
     from pipeline.intent_planning.schemas import Domain, Intent
     from pipeline.tests.test_phase3_semantic import (
         DEV_NODE5_CASES,
-        HOLDOUT_NODE5_CASES,
+        REGRESSION_NODE5_CASES,
         VAL_NODE5_CASES,
         _make_index,
         _make_understanding_input,
@@ -136,7 +136,7 @@ def _evaluate_partition_cases() -> Dict[str, Any]:
 
     dev_n5 = _run_n5_list(DEV_NODE5_CASES)
     val_n5 = _run_n5_list(VAL_NODE5_CASES)
-    holdout_n5 = _run_n5_list(HOLDOUT_NODE5_CASES)
+    holdout_n5 = _run_n5_list(REGRESSION_NODE5_CASES)
 
     # Disjoint follow-up & rewriting cases per partition
     dev_n7 = [

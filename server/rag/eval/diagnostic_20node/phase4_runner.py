@@ -121,7 +121,7 @@ def _evaluate_phase4_partitions_and_metrics() -> Dict[str, Any]:
     from pipeline.scope_recheck.schemas import OverallScopeStatus, ScopeRecheckInput
     from pipeline.tests.test_phase4_planning import (
         PHASE4_DEV_CASES,
-        PHASE4_HOLDOUT_CASES,
+        PHASE4_REGRESSION_CASES,
         PHASE4_VAL_CASES,
         _auth,
         _run_pipeline_to_n12,
@@ -203,7 +203,7 @@ def _evaluate_phase4_partitions_and_metrics() -> Dict[str, Any]:
 
     dev = _run_partition(PHASE4_DEV_CASES)
     val = _run_partition(PHASE4_VAL_CASES)
-    holdout = _run_partition(PHASE4_HOLDOUT_CASES)
+    holdout = _run_partition(PHASE4_REGRESSION_CASES)
 
     # Controlled Node 13 mutation verification (valid, missing req, duplicate req, fabricated folder, unauthorized folder)
     pq, u, a, fs_in, f_valid, auth = _run_pipeline_to_n12(
