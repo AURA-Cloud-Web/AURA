@@ -461,6 +461,8 @@ def test_more_active_keys_mean_more_questions_and_a_spent_key_still_counts(multi
     assert (quota()["limit"], quota()["limits"]["nextKey"]) == (40, 60)
     vault.record_key_usage(ids[0], prompt_tokens=20)
     assert len(vault.load_keys("u1").keys_for("groq")) == 1 and quota()["limit"] == 40
+    vault.record_key_usage(ids[1], prompt_tokens=20)
+    assert not vault.load_keys("u1") and quota()["limit"] == 40
     c.patch(f"/user/llm-keys/groq/entries/{ids[0]}", json={"isActive": False})
     assert quota()["limit"] == 20
 

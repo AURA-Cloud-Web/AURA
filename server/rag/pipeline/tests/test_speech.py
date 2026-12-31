@@ -72,21 +72,6 @@ def test_speech_endpoint_unauthorized():
     response = client.post("/speech")
     assert response.status_code == 401
 
-def test_speech_endpoint_invalid_file_type():
-    """Verify rejection of invalid file extensions."""
-    # Create internal auth headers using test secrets from conftest.py
-    headers = {
-        "x-internal-user-id": "test-user-id",
-        "x-internal-role": "user"
-    }
-    # To pass require_identity without real NextAuth we need to mock or pass right headers.
-    # The deps.py `require_identity` looks for specific internal JWT headers.
-    
-    # We will let auth fail or pass based on deps.py, but actually deps.py requires JWT
-    # wait, the conftest sets up auth. Let's see if we can pass the auth. 
-    # If auth setup is complex, we can mock `require_identity` using `app.dependency_overrides`.
-    pass
-
 @pytest.fixture
 def override_dependency():
     from api.auth import require_identity, Identity
@@ -123,3 +108,27 @@ def test_speech_endpoint_payload_too_large(override_dependency, monkeypatch):
         )
         response = client.post("/speech", files=files, headers={"Authorization": f"Bearer {token}"})
         assert response.status_code == 413
+
+
+def test_voice_limit_is_separate_for_each_user(monkeypatch):
+    import asyncio
+    from api.auth import Identity
+    from api.deps import speech_slot
+    from fastapi import HTTPException
+    from pipeline import rate_limiter
+
+    store = rate_limiter.InMemoryQuotaStore()
+    monkeypatch.setattr(rate_limiter, "_get_store", lambda: store)
+
+    async def run():
+        async def request(user):
+            async with speech_slot(Identity(user, "student")):
+                return True
+        for _ in range(30):
+            await request("one")
+        with pytest.raises(HTTPException) as error:
+            await request("one")
+        assert error.value.status_code == 429
+        assert await request("two")
+
+    asyncio.run(run())

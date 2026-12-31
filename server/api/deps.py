@@ -1,5 +1,6 @@
 # Shared FastAPI dependencies (lazy AURA init, speech/chat concurrency).
 import asyncio
+from contextlib import asynccontextmanager
 import logging
 import os
 import threading
@@ -11,7 +12,31 @@ _aura = None
 _aura_lock = threading.Lock()
 
 # Serialize Whisper jobs — concurrent ffmpeg/transcription is expensive.
-speech_queue_lock = asyncio.Semaphore(1)
+speech_queue_lock = asyncio.Semaphore(3 if os.getenv("SPEECH_PROVIDER", "").strip().lower() == "groq" else 1)
+
+
+@asynccontextmanager
+async def speech_slot(identity):
+    """Keep local transcription serial and bound hosted work and queue waits."""
+    from fastapi import HTTPException
+    from fastapi.concurrency import run_in_threadpool
+    from pipeline.rate_limiter import QuotaExceeded, QuotaReservation
+
+    try:
+        await asyncio.wait_for(speech_queue_lock.acquire(), timeout=3)
+    except TimeoutError as exc:
+        raise HTTPException(503, "Voice input is busy. Try again shortly.", headers={"Retry-After": "3"}) from exc
+    try:
+        key = "voice:" + identity.erp_id
+        reservation = QuotaReservation(key, {key: 30})
+        try:
+            await run_in_threadpool(reservation.reserve)
+        except QuotaExceeded as exc:
+            raise HTTPException(429, "Daily voice input limit reached. You can still type your question.") from exc
+        yield
+    finally:
+        speech_queue_lock.release()
+
 
 # Cap concurrent RAG/LLM asks so a burst of authenticated users cannot pin
 # every worker on long-running inference. Override via CHAT_CONCURRENCY.

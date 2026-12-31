@@ -108,7 +108,7 @@ def reset_user_keys(token: contextvars.Token) -> None:
 
 
 def own_key_count(keys: UserLLMKeys | None) -> int:
-    return keys.count if keys else 0
+    return keys.count if keys is not None else 0
 
 
 def current_user_keys() -> UserLLMKeys | None:

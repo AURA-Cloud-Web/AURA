@@ -36,7 +36,7 @@ export async function POST(req: Request) {
   }
 
   // Reject before buffering multipart into memory when Content-Length is present.
-  const MAX_BYTES = 25 * 1024 * 1024
+  const MAX_BYTES = 4 * 1024 * 1024
   const contentLength = req.headers.get("content-length")
   if (contentLength) {
     const n = Number(contentLength)

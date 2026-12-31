@@ -7,7 +7,7 @@ import { signInternalJwt } from "@/lib/auth/internal-jwt"
 
 export const maxDuration = 30
 
-const MAX_BYTES = 5 * 1024 * 1024 // 5 MB — mirrors backend limit
+const MAX_BYTES = 4 * 1024 * 1024 // Leave space for multipart framing.
 
 export async function POST(req: Request) {
   const session = await getServerSession(authOptions)
@@ -45,6 +45,7 @@ export async function POST(req: Request) {
   )
 
   const image = formData.get("image")
+  if (image instanceof Blob && image.size > MAX_BYTES) return Response.json({ error: "Screenshot too large" }, { status: 413 })
   if (image instanceof Blob && image.size > 0) {
     const filename =
       image instanceof File && image.name ? image.name : "screenshot.png"

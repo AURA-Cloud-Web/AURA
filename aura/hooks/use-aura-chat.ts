@@ -1791,7 +1791,14 @@ export function useAuraChat() {
         }
       }
 
+      const recordingLimit = setTimeout(() => {
+        if (recorder.state === "recording") {
+          setIsRecording(false)
+          recorder.stop()
+        }
+      }, 120_000)
       recorder.onstop = () => {
+        clearTimeout(recordingLimit)
         stream.getTracks().forEach((t) => t.stop())
         streamRef.current = null
         if (animationFrameRef.current !== null) {
