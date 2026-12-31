@@ -37,6 +37,7 @@ from pipeline.campus_pulse.retriever import ttl as pulse_cache_ttl
 from pipeline.memory.cache_scope import shared_cache_scope
 from pipeline.query_diagnostics import QueryDiagnostics, collect_diagnostics
 from pipeline.llm_context import UserLLMKeys, bind_user_keys, own_key_count, reset_user_keys
+from pipeline.guardrails.wellness_guardrail import crisis_reply, with_support_line
 from pipeline.model_call_budget import (
     BUSY_MESSAGE, CHAT_DEADLINE_SECONDS, budget_snapshot, chat_call_limit, check_client_connected,
     model_call_budget, remaining_seconds,
@@ -619,6 +620,27 @@ def _capture_success(store, identity: dict, request, memory, result) -> None:
         store.merge(identity, capture, thread_id=request.threadId)
 
 
+def _crisis_answer(body: ChatRequest, identity: Identity, started: float) -> dict | None:
+    """The helplines, before limits, queues, saved keys or a database can refuse the message."""
+    result = crisis_reply(body.question)
+    if result:
+        record_query_trace_async(
+            query_text="", user_role=identity.role, status=result["status"],
+            failure_stage=result["failure_stage"], failure_reason=result["failure_reason"],
+            latency_total_ms=int((time.time() - started) * 1000), is_personal_data=True,
+        )
+    return result
+
+
+async def _start_answer(question, *args, **kwargs):
+    """Start the worker. A refusal, such as a used-up limit, still names the helplines where they may matter."""
+    try:
+        return await _start_worker(*args, **kwargs)
+    except HTTPException as exc:
+        exc.detail = with_support_line(question, exc.detail, error=True)
+        raise
+
+
 @router.post("/chat")
 @profile_http("chat")
 async def chat(
@@ -628,6 +650,8 @@ async def chat(
 ):
     deadline = time.monotonic() + CHAT_DEADLINE_SECONDS
     t0 = time.time()
+    if crisis := _crisis_answer(body, identity, t0):
+        return crisis
     with track("request_context_and_cache_eligibility"):
         resolved, cache_scope = await _prepare_request(body, identity, req, deadline)
     history, display_profile, request_context, quota_key, quota_limit, user_keys = resolved
@@ -660,8 +684,8 @@ async def chat(
     quota_lock = asyncio.Lock()
     cancelled = Event()
     try:
-        worker, _ = await _start_worker(
-            _ask_with_memory, reservation, quota_lock, identity, user_keys, deadline,
+        worker, _ = await _start_answer(
+            body.question, _ask_with_memory, reservation, quota_lock, identity, user_keys, deadline,
             body, identity, history, display_profile, request_context, user_keys,
             diagnostics=diagnostics, cancelled=cancelled,
         )
@@ -686,7 +710,9 @@ async def chat(
             latency_total_ms=int((time.time() - t0) * 1000), diagnostics=diagnostics.snapshot(),
             is_personal_data=_unclassified_is_private(identity),
         )
-        return JSONResponse({"detail": "AURA reached its time limit. Please try again."}, status_code=504)
+        detail = with_support_line(
+            body.question, "AURA reached its time limit. Please try again.", error=True)
+        return JSONResponse({"detail": detail}, status_code=504)
     except HTTPException:
         raise
     except Exception as exc:
@@ -760,6 +786,8 @@ async def chat(
             notice = _key_notice(user_keys, skip_provider_reason=limit_info)
         else:
             notice, limit_info = _answer_feedback(user_keys, diagnostics, limit_info)
+        if result.get("status") == "failed":
+            result["answer"] = with_support_line(body.question, result.get("answer"))
         if notice and isinstance(result.get("answer"), str):
             result["answer"] += notice
         if limit_info:
@@ -903,6 +931,15 @@ async def chat_stream(
     # proxy route can pipe the body through untouched. Quota and auth errors
     # are raised before streaming starts and reach the client as real HTTP
     # status codes.
+    if crisis := _crisis_answer(body, identity, t0):
+        async def crisis_stream():
+            yield _sse({"type": "text-delta", "delta": crisis["answer"]})
+            yield _sse({"type": "personal-data-flag"})
+            yield "data: [DONE]\n\n"
+
+        return StreamingResponse(crisis_stream(), media_type="text/event-stream", headers={
+            "Cache-Control": "no-cache, no-transform", "X-Accel-Buffering": "no",
+        })
     with track("request_context_and_cache_eligibility"):
         resolved, cache_scope = await _prepare_request(body, identity, req, deadline)
     history, display_profile, request_context, quota_key, quota_limit, user_keys = resolved
@@ -1133,6 +1170,7 @@ async def chat_stream(
                     )
 
                     final_remaining = await _quota_io(quota_lock, reservation.finish, False)
+                    user_msg = with_support_line(body.question, user_msg)
                     if not isinstance(exc, TimeoutError):
                         user_msg += _key_notice(user_keys, skip_provider_reason=limit_info)
                     yield _sse({"type": "quota", "remaining": final_remaining, "limit": quota_limit, "ownKey": bool(user_keys)})
@@ -1166,6 +1204,8 @@ async def chat_stream(
                     replaced_with_limit = True
                 elif not streamed_any and is_failed_result and (failure := _answer_failure_reason(diagnostics)):
                     answer = failure + " Please retry shortly."
+                if is_failed_result:
+                    answer = with_support_line(body.question, answer)
                 if not streamed_any and answer:
                     yield _sse({"type": "text-delta", "delta": answer})
                 if is_failed_result or is_ctx_answer:
@@ -1282,8 +1322,8 @@ async def chat_stream(
             cleanup.add_done_callback(_observe_task_result)
         return cleanup
 
-    worker, remaining = await _start_worker(
-        _run, reservation, quota_lock, identity, user_keys, deadline, diagnostics=diagnostics, cancelled=cancelled,
+    worker, remaining = await _start_answer(
+        body.question, _run, reservation, quota_lock, identity, user_keys, deadline, diagnostics=diagnostics, cancelled=cancelled,
     )
     headers = {
         "Cache-Control": "no-cache, no-transform",
