@@ -328,6 +328,18 @@ _ACADEMIC_YEAR_RE = re.compile(
 _CALENDAR_DATE_RE = re.compile(r"(?<!\d)(20\d{2}(?:-\d{2}(?:-\d{2})?)?)(?!\d)")
 
 
+# Whole words, so that "good" does not count as the language Go.
+_CODE_TOPIC = re.compile(
+    r"\b(?:python|java|javascript|js|typescript|ruby|golang|rust|kotlin|swift|php|sql|bash|shell\s+script|html|css|"
+    r"algorithm|fibonacci|palindrome|sort(?:ing)?\s+(?:algorithm|function|program|an?\s+(?:array|list))|(?:bubble|merge|quick)\s*sort|"
+    r"linked\s+list|binary\s+tree|recursion|dynamic\s+programming)\b|\bc(?:\+\+|#)|\bin\s+go\s*(?:$|[?.!])", re.I)
+_CODE_ACTION = re.compile(r"\b(?:write\s+an?|(?:code|program)\s+(?:for|to)|implement\s+an?|(?:function|script|program|code)\s+in)\b", re.I)
+
+
+def asks_for_code(query: str) -> bool:
+    return bool(_CODE_ACTION.search(query) and _CODE_TOPIC.search(query)) or "palindrome" in query.lower()
+
+
 def extract_cited_ids(answer: str) -> set[int]:
     # Doc ids the model actually cited, read back off the answer text.
     #
@@ -979,32 +991,13 @@ class AnswerGenerator:
                     _approx_token_count(effective_system_prompt),
                 )
 
-            # Fix #11: tighten code-request detection to require a
-            # programming language or construct keyword so that academic
-            # phrases like "What is the program for MnC?" or
-            # "How to write a thesis?" do NOT trigger the guardrail.
             # (Query-only predicate — computed BEFORE the LLM call so the
             # streaming path can fall back to buffered mode for code requests,
             # whose answers may need to be replaced wholesale after grounding
             # checks and therefore must never be streamed token-by-token.)
             out_of_scope_response = "I'm sorry, I can only help with questions about Dhirubhai Ambani University. Is there something else about DAU I can assist you with?"
 
-            PROG_LANG_INDICATORS = [
-                "python", "java", "c++", "javascript", "js", "typescript",
-                "c#", "ruby", "go", "rust", "kotlin", "swift", "php",
-                "sql", "bash", "shell", "html", "css",
-                "algorithm", "fibonacci", "palindrome", "sorting", "linked list",
-                "binary tree", "recursion", "dynamic programming",
-            ]
-            CODE_ACTION_PATTERNS = [
-                "write a", "code for", "implement a", "function in",
-                "script in", "program in",
-            ]
-            question_lower = query.lower()
-            is_code_request = (
-                any(kw in question_lower for kw in CODE_ACTION_PATTERNS)
-                and any(lang in question_lower for lang in PROG_LANG_INDICATORS)
-            ) or "palindrome" in question_lower
+            is_code_request = asks_for_code(query)
 
             messages_payload = (
                 [{"role": "system", "content": effective_system_prompt}]
@@ -1107,7 +1100,7 @@ class AnswerGenerator:
                     bool(re.search(r"\bdau\b", answer_lower))
                     or "dhirubhai ambani" in answer_lower
                     or "[source:" in answer_lower
-                    or bool(re.search(r"\[\d+\]", answer_lower))
+                    or bool(_extract_inline_cited_ids(answer))
                     or "could not find that information" in answer_lower
                     or "not available" in answer_lower
                 )

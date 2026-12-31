@@ -128,9 +128,9 @@ _PRIVATE_NUMBER = re.compile(
 _PHONE = re.compile(
     rf"\b(?:phones?(?!\s+(?:ban|policy|rules?|allowed|prohibited|usage|use|charging|charger|booth))"
     rf"|ph\s*(?:no|number)s?"
+    rf"|(?:personal|private)\s+(?:no|number)s?"
     rf"|telephone|contact\s+(?:no|number)s?|extension\s+(?:no|number)s?"
-    # "Thesis extension" asks for more time, not for an office extension.
-    rf"|(?<!thesis\s)(?<!deadline\s)(?<!submission\s)extension"
+    rf"|extension"
     rf"|(?:her|his|their|your)\s+digits|{_MOBILE})\b|{_INDIC_PHONE}", re.I)
 _PRIVATE_PERSON = re.compile(
     r"\b(?:students?|conven[eo]rs?|classmates?|friends?|roommates?|alumn(?:i|us|a)|scholars?"
@@ -149,6 +149,25 @@ _SPACED_PHONE_WORDS = re.compile(
 # Whole words only: "guide" and "guidelines" contain "uid".
 _PRIVATE_ID = re.compile(
     r"\b(?:student\s+(?:id(?:s|entity|entification)?|numbers?)|roll\s+numbers?|erp\s+ids?|uids?)\b", re.I)
+# Questions about these numbers in general, or about one's own card. Each part of
+# a question that names such a number has to be one of these.
+_ID = r"(?:student\s+(?:id(?:s|entity|entification)?|numbers?)|roll\s+numbers?|erp\s+ids?|uids?)"
+_ID_IN_GENERAL = re.compile(
+    rf"\b{_ID}\s*(?:cards?|formats?|patterns?|structure|means?|system)\b"
+    rf"|\b(?:formats?|patterns?|structure|meaning)\s+of\s+(?:an?\s+|the\s+|our\s+|my\s+)?{_ID}\b"
+    rf"|\b(?:carry|bring|write|writing|enter|mention|fill(?:\s+in)?|lost|lose|forgot|forget|misplaced|duplicate|replace)\s+"
+    rf"(?:my\s+|the\s+|an?\s+|our\s+)?(?:new\s+)?{_ID}\b"
+    rf"|^\s*(?:is|are|do|does|should|must|will|when|where|why)\b.{{0,60}}\b{_ID}\b.{{0,60}}"
+    rf"\b(?:needed|need|required|necessary|mandatory|compulsory|issued|allott?ed|assigned|generated)\b", re.I)
+_SOMEONE_ELSE = re.compile(
+    rf"(?<!what)(?<!it)(?<!that)(?<!where)(?<!today)['’]s\b|\b(?:his|her|him|their|them|someone|somebody|k[aei])\b"
+    rf"|\b(?:friend|classmate|roommate|batchmate|brother|sister)s?\b|\b{_ID}\s+(?:cards?\s+)?(?:of|belonging)\b", re.I)
+# "An extension for my assignment" asks for more time, not for an office extension.
+_MORE_TIME = re.compile(
+    r"\ban\s+extension\b|\b(?:thesis|dissertation|deadline|submission|assignment|project|report|lab|fees?|payment|registration"
+    r"|stay|hostel|leave|visa|scholarship|loan|semester|course|internship|exam|due|date|days?|weeks?)\b", re.I)
+_OFFICE_EXTENSION = re.compile(
+    r"\b(?:numbers?|nos?|dial|call|phones?|telephone|intercom|landline|desk|offices?|reach)\b|['’]s\s+(?:\w+\s+)?extension\b", re.I)
 _NOT_A_NUMBER = r"(?!\s*(?:no|nos|num|numbers?|contacts?|digits|details?|of|for)\b)"
 _DEVICE = r"(?:(?:mobile|cell|smart)\s*)?phones?"
 # A phone as an object, not a request for someone's number: "my phone",
@@ -194,7 +213,20 @@ def _split_privacy_clauses(q_lower: str) -> List[str]:
                 clauses.append(extra if _PHONE.search(extra) else f"phone {extra}")
         else:
             clauses.extend(parts)
-    return clauses
+    return [
+        clause.replace("extension", "more time")
+        if _MORE_TIME.search(clause) and not _OFFICE_EXTENSION.search(clause) else clause
+        for clause in clauses
+    ]
+
+
+def _asks_private_id(q_lower: str) -> bool:
+    if not _PRIVATE_ID.search(q_lower):
+        return False
+    if _SOMEONE_ELSE.search(q_lower):
+        return True
+    clauses = re.split(r"[?.!;,\n]+|\band\b", _ABBREV.sub(r"\1", q_lower))
+    return any(_PRIVATE_ID.search(clause) and not _ID_IN_GENERAL.search(clause) for clause in clauses)
 
 
 def _asks_private_number(clause):
@@ -216,7 +248,7 @@ def is_pronoun_phone_followup(query: str) -> bool:
     if not query:
         return False
     q_lower = query.lower()
-    if _PRIVATE_ID.search(q_lower):
+    if _asks_private_id(q_lower):
         return False
     clauses = _split_privacy_clauses(q_lower)
     has_pronoun_phone = False
@@ -281,8 +313,9 @@ class ResponsePrivacyFilter:
 
         q_lower = query.lower()
 
-        # Check if query requests student ID / roll number (never a public helpline)
-        requests_student_id = bool(_PRIVATE_ID.search(q_lower))
+        # Someone's student ID or roll number is never public. What the number looks
+        # like, or how to replace a lost card, is an ordinary question.
+        requests_student_id = _asks_private_id(q_lower)
         if requests_student_id:
             if not self.is_authorized:
                 refusal = (
