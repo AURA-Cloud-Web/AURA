@@ -7,12 +7,13 @@ export const MAX_SAVED_THREADS = 10
 
 export function prepareHistorySnapshot(threads: (ChatThread & { messages: ChatMessage[] })[]) {
   return threads.slice(0, MAX_SAVED_THREADS).map((thread) => {
-    const omitted = thread.messages.length - MAX_MESSAGES_PER_THREAD
-    if (omitted <= 0) return thread
+    const omitted = Math.max(0, thread.messages.length - MAX_MESSAGES_PER_THREAD)
     return {
       ...thread,
-      messages: thread.messages.slice(omitted),
-      summaryTurnCount: Math.max(0, (thread.summaryTurnCount ?? 0) - omitted),
+      messages: thread.messages.slice(omitted).map(message => message.content.length <= 20_000
+        ? message
+        : { ...message, content: message.content.slice(0, 19_970).replace(/[\uD800-\uDBFF]$/, "") + "… [shortened for sync]" }),
+      ...(omitted ? { summaryTurnCount: Math.max(0, (thread.summaryTurnCount ?? 0) - omitted) } : {}),
     }
   })
 }

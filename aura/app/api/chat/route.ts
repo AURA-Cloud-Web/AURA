@@ -1,3 +1,4 @@
+import { matchesExpectedAccount } from "@/lib/api/account-guard"
 import { getServerSession } from "next-auth"
 import { cookies } from "next/headers"
 import { z } from "zod"
@@ -149,6 +150,10 @@ export async function POST(req: Request) {
 
 async function handleChatPost(req: Request): Promise<Response> {
   const session = await getServerSession(authOptions)
+  const member = session?.user?.erpId && session.user.role && session.user.role !== "guest" ? session.user : null
+  if (!matchesExpectedAccount(req, member?.email)) {
+    return Response.json({ error: "Your session changed. Sign in again before sending." }, { status: member ? 409 : 401 })
+  }
 
   // Signed-in accounts use their real erpId/role. Everyone else is treated as
   // an anonymous guest identified by a long-lived cookie. Both are subject to

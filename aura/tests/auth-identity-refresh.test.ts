@@ -303,7 +303,7 @@ describe('the login-time lookup is unchanged', () => {
     const user = { email } as { email: string; role?: string }
     const ok = await authOptions.callbacks!.signIn!({
       user: user as never, account: { provider: 'google' } as never,
-      profile: undefined, email: undefined, credentials: undefined,
+      profile: { hd: 'dau.ac.in', email_verified: true } as never, email: undefined, credentials: undefined,
     })
     expect(ok).toBe(true)
     const [url, init] = fetchMock.mock.calls[0]
@@ -325,7 +325,7 @@ describe('the login-time lookup is unchanged', () => {
     expect(errSpy).not.toHaveBeenCalled()
   })
 
-  it('serves cached identity immediately via SWR while refreshing in background after interval', async () => {
+  it('waits for fresh identity after the cache expires', async () => {
     vi.useFakeTimers()
     vi.setSystemTime(new Date('2026-09-28T10:00:00Z'))
     const email = freshEmail()
@@ -338,16 +338,14 @@ describe('the login-time lookup is unchanged', () => {
     fetchMock.mockImplementationOnce(
       () => new Promise<Response>((resolve) => { resolvePending = resolve }),
     )
-    // Stale-while-revalidate must resolve immediately without waiting for the hanging 2nd lookup
-    const second = await callJwt(signedInToken(email, { role: 'student', erpId: 'S_SWR' }))
-    expect(second.currentSem).toBe(4)
+    const second = callJwt(signedInToken(email, { role: 'student', erpId: 'S_SWR' }))
+    await vi.waitFor(() => expect(resolvePending).toBeDefined())
     expect(fetchMock).toHaveBeenCalledTimes(2)
     resolvePending?.(new Response(JSON.stringify(body({ role: 'student', erp_id: 'S_SWR', current_sem: 5 })), { status: 200 }))
-    await Promise.resolve()
-    await Promise.resolve()
+    expect((await second).currentSem).toBe(5)
   })
 
-  it('SWR background 404 deactivation deletes cached entry so the next SSR call ends the session', async () => {
+  it('rejects a deactivated session on the first expired read', async () => {
     vi.useFakeTimers()
     vi.setSystemTime(new Date('2026-09-28T10:00:00Z'))
     const email = freshEmail()
@@ -356,14 +354,6 @@ describe('the login-time lookup is unchanged', () => {
     expect(first.currentSem).toBe(4)
 
     vi.setSystemTime(new Date('2026-09-28T10:01:05Z'))
-    fetchMock.mockImplementationOnce(() => json({ detail: 'No active account' }, 404))
-    // Current request receives cached claims while background refresh runs
-    const stale = await callJwt(signedInToken(email, { role: 'student', erpId: 'S_REV' }))
-    expect(stale.currentSem).toBe(4)
-    await Promise.resolve()
-    await Promise.resolve()
-
-    // Immediately subsequent SSR call sees cleared cache, hits 404, and terminates session
     fetchMock.mockImplementationOnce(() => json({ detail: 'No active account' }, 404))
     await expect(callJwt(signedInToken(email, { role: 'student', erpId: 'S_REV' }))).rejects.toThrow(/no longer active/i)
   })
@@ -374,7 +364,7 @@ describe('the login-time lookup is unchanged', () => {
     const result = await authOptions.callbacks!.signIn!({
       user: { email: `timeout${++seq}@dau.ac.in` } as never,
       account: { provider: 'google' } as never,
-      profile: undefined, email: undefined, credentials: undefined,
+      profile: { hd: 'dau.ac.in', email_verified: true } as never, email: undefined, credentials: undefined,
     })
     expect(String(result)).toContain('ServerError')
     expect(warnSpy).toHaveBeenCalled()
@@ -385,7 +375,7 @@ describe('the login-time lookup is unchanged', () => {
     const result = await authOptions.callbacks!.signIn!({
       user: { email: `nobody${++seq}@dau.ac.in` } as never,
       account: { provider: 'google' } as never,
-      profile: undefined, email: undefined, credentials: undefined,
+      profile: { hd: 'dau.ac.in', email_verified: true } as never, email: undefined, credentials: undefined,
     })
     expect(String(result)).toContain('NotRegistered')
   })
@@ -480,4 +470,11 @@ describe('two-factor login holds the session back until a code is accepted', () 
     fetchMock.mockImplementation(() => json(body()))
     expect(await readUser(await callJwt(signedInToken(email)))).toMatchObject({ role: 'admin', erpId: 'ADM9' })
   })
+})
+
+it.each([{ hd: 'other.edu', email_verified: true }, { hd: 'dau.ac.in', email_verified: false }, {}])('requires verified Google domain claims %j', async profile => {
+  const result = await authOptions.callbacks!.signIn!({
+    account: { provider: 'google' } as never, user: { email: 'test@dau.ac.in' } as never, profile: profile as never,
+  })
+  expect(result).toContain('DomainNotAllowed')
 })

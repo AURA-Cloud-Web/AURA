@@ -1,3 +1,4 @@
+import { backendDetail } from "@/lib/api/backend-detail"
 import { getServerSession } from "next-auth"
 import { NextResponse } from "next/server"
 import { z } from "zod"
@@ -146,13 +147,7 @@ export async function POST(request?: Request): Promise<Response> {
       signal,
     })
     if (!res.ok) {
-      let errDetail = "Failed to sync timetable"
-      try {
-        const errJson = await res.json()
-        if (errJson?.detail) errDetail = errJson.detail
-      } catch {
-        // ignore
-      }
+      const errDetail = await backendDetail(res, "Failed to sync timetable")
       return NextResponse.json({ error: errDetail }, { status: res.status })
     }
     return NextResponse.json(await res.json(), { status: res.status })

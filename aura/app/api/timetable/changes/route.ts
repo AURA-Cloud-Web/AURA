@@ -1,3 +1,4 @@
+import { backendDetail } from "@/lib/api/backend-detail"
 import { getServerSession } from "next-auth"
 import { NextRequest, NextResponse } from "next/server"
 
@@ -99,13 +100,7 @@ export async function POST(request: NextRequest) {
     })
 
     if (!res.ok) {
-      let errDetail = "Failed to save timetable change"
-      try {
-        const errJson = await res.json()
-        if (errJson?.detail) errDetail = errJson.detail
-      } catch {
-        // ignore parse failure
-      }
+      const errDetail = await backendDetail(res, "Failed to save timetable change")
       return NextResponse.json({ error: errDetail }, { status: res.status })
     }
 

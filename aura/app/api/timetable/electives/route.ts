@@ -1,3 +1,4 @@
+import { backendDetail } from "@/lib/api/backend-detail"
 import { getServerSession } from "next-auth"
 import { NextRequest, NextResponse } from "next/server"
 
@@ -33,13 +34,7 @@ export async function GET(request?: Request): Promise<Response> {
     })
 
     if (!res.ok) {
-      let errDetail = "Failed to fetch electives"
-      try {
-        const errJson = await res.json()
-        if (errJson?.detail) errDetail = errJson.detail
-      } catch {
-        // ignore parse failure
-      }
+      const errDetail = await backendDetail(res, "Failed to fetch electives")
       return NextResponse.json({ error: errDetail }, { status: res.status })
     }
 
@@ -88,13 +83,7 @@ export async function POST(request: NextRequest) {
     })
 
     if (!res.ok) {
-      let errDetail = "Failed to save elective selections"
-      try {
-        const errJson = await res.json()
-        if (errJson?.detail) errDetail = errJson.detail
-      } catch {
-        // ignore parse failure
-      }
+      const errDetail = await backendDetail(res, "Failed to save elective selections")
       return NextResponse.json({ error: errDetail }, { status: res.status })
     }
 

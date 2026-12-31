@@ -1,3 +1,4 @@
+import { backendDetail } from "@/lib/api/backend-detail"
 import { NextResponse } from "next/server"
 import { getServerSession } from "next-auth"
 import { z } from "zod"
@@ -47,8 +48,7 @@ export async function GET(
       if (res.status >= 500) {
         return NextResponse.json({ error: "Failed to fetch bindings" }, { status: res.status })
       }
-      const errText = await res.text().catch(() => "")
-      return NextResponse.json({ error: errText || "Failed to fetch bindings" }, { status: res.status })
+      return NextResponse.json({ error: await backendDetail(res, "Failed to fetch bindings") }, { status: res.status })
     }
 
     const data = await res.json()
@@ -109,8 +109,7 @@ export async function POST(
       if (res.status >= 500) {
         return NextResponse.json({ error: "Failed to add binding" }, { status: res.status })
       }
-      const errText = await res.text().catch(() => "")
-      return NextResponse.json({ error: errText || "Failed to add binding" }, { status: res.status })
+      return NextResponse.json({ error: await backendDetail(res, "Failed to add binding") }, { status: res.status })
     }
 
     const data = await res.json()

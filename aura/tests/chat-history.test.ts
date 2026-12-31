@@ -95,3 +95,10 @@ describe("computeHistoryTailStart (MEM-03)", () => {
     expect(computeHistoryTailStart(priorSummaryCount, totalMessages)).toBe(expected)
   })
 })
+
+it("bounds oversized replies in the sync copy only", () => {
+  const message = { role: "assistant" as const, content: "x".repeat(21000) }
+  const [copy] = prepareHistorySnapshot([{ id: "chat", title: "Chat", messages: [message] }])
+  expect(copy.messages[0].content.length).toBeLessThanOrEqual(20000)
+  expect(message.content).toHaveLength(21000)
+})

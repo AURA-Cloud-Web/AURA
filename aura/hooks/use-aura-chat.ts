@@ -274,6 +274,7 @@ export function computeHistoryTailStart(
 // Fire-and-forget — never blocks the UI. Coalesces concurrent saves so an
 // older in-flight POST cannot overwrite a newer snapshot on the server.
 let historySyncSeq = 0
+let lastRejectedAccount: string | undefined
 
 function saveHistoryToServer(
   email: string,
@@ -295,9 +296,11 @@ function saveHistoryToServer(
     }),
   })
     .then(async (res) => {
-      if (!res.ok && seq === historySyncSeq) {
-        /* ignore — next successful sync will catch up */
-      }
+      if (seq !== historySyncSeq) return
+      if (res.status === 400 || res.status === 413 || res.status === 422) {
+        if (lastRejectedAccount === email) toastError("Chat history could not sync. Your changes are only on this device.")
+        lastRejectedAccount = email
+      } else if (res.ok) lastRejectedAccount = undefined
     })
     .catch(() => { /* ignore network errors */ })
 }
@@ -1167,7 +1170,7 @@ export function useAuraChat() {
       try {
         const send = () => apiFetch("/api/chat", {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers: { "Content-Type": "application/json", ...expectedAccountHeaders(accountEmail) },
           body: JSON.stringify({
             question: trimmed,
             history: backendHistory.history,

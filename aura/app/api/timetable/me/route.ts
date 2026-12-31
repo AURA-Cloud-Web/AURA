@@ -1,3 +1,4 @@
+import { backendDetail } from "@/lib/api/backend-detail"
 import { getServerSession } from "next-auth"
 import { NextResponse } from "next/server"
 
@@ -37,13 +38,7 @@ export async function GET(request?: Request): Promise<Response> {
       if (res.status >= 500) {
         return NextResponse.json({ error: "Failed to fetch timetable" }, { status: res.status })
       }
-      let errDetail = "Failed to fetch timetable"
-      try {
-        const errJson = await res.json()
-        if (errJson?.detail) errDetail = errJson.detail
-      } catch {
-        // ignore parse failure, use default message
-      }
+      const errDetail = await backendDetail(res, "Failed to fetch timetable")
       return NextResponse.json({ error: errDetail }, { status: res.status })
     }
 
