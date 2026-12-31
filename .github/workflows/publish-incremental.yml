@@ -1,5 +1,7 @@
 name: Publish merged incremental retrieval bundle
 on:
+  # Retry the latest merged bundle with fixes that landed after its first run.
+  workflow_dispatch:
   workflow_call:
     inputs:
       bundle:
@@ -47,6 +49,10 @@ jobs:
           BEFORE: ${{ inputs.bundle && 'HEAD^' || github.event.before }}
           GH_TOKEN: ${{ github.token }}
         run: |
+          if [[ "$GITHUB_EVENT_NAME" == "workflow_dispatch" ]]; then
+            latest=$(git log -1 --first-parent --format=%H -- server/rag/pipeline/vector_store/metadata.json)
+            BEFORE=$(git rev-parse "$latest^1")
+          fi
           python scripts/published_versions.py "$GITHUB_REPOSITORY" "$BEFORE" "$RUNNER_TEMP/earlier"
           python -m pytest -q server/tests/test_ingested_corpus.py server/tests/test_incremental_bundle.py
       - name: Reject a superseded bundle on rerun
