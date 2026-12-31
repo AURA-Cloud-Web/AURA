@@ -6,7 +6,7 @@ from unittest.mock import Mock
 if os.environ.get("AURA_BROWSER_CHAT") != "1":
     raise RuntimeError("For isolated browser tests only")
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Header, HTTPException
 from api.routes import chat_routes
 from pipeline.rate_limiter import reset_store_for_tests
 
@@ -33,3 +33,13 @@ chat_routes.get_aura = lambda: NS(ask=ask)
 chat_routes.record_query_trace_async = lambda **kwargs: None
 app = FastAPI()
 app.include_router(chat_routes.router)
+
+
+@app.get("/internal/resolve-identity")
+def resolve_test_identity(email: str, refresh: bool = False, x_internal_secret: str = Header("")):
+    """Keep the signed-in Playwright fixture active during server-side session refresh."""
+    if x_internal_secret != "e2e-internal-resolve-secret":
+        raise HTTPException(status_code=403)
+    if not refresh or email != "202401001@dau.ac.in":
+        raise HTTPException(status_code=404)
+    return {"erp_id": "202401001", "role": "student", "is_admin": False, "department": "ICT"}
