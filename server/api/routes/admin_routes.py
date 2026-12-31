@@ -34,7 +34,7 @@ import math
 import os
 import re
 import uuid
-from fastapi import APIRouter, HTTPException, Depends
+from fastapi import APIRouter, BackgroundTasks, HTTPException, Depends
 from pydantic import BaseModel, Field, field_validator
 from typing import Literal, Optional
 
@@ -391,6 +391,32 @@ def revoke_dashboard_access(
         "bindings_revoked": bindings_revoked,
         "revoked_by": admin.erp_id,
     }
+
+
+@router.post("/users/two-factor/reset")
+def reset_two_factor(
+    body: RevokeDashboardAccessRequest, background: BackgroundTasks, admin: Identity = Depends(_require_admin),
+):
+    """For someone who lost their phone and their recovery codes. Google alone signs them in again."""
+    from api.routes.two_factor_routes import tell_owner
+
+    _validate_dau_email(body.email)
+    rows = db_conn.query("SELECT erp_id, role FROM user_identity_map WHERE email = %s", (body.email,))
+    if not rows or not two_factor.status(rows[0]["erp_id"])["enabled"]:
+        raise HTTPException(status_code=404, detail=f"{body.email} doesn't use two-factor login.")
+    target = Identity(erp_id=rows[0]["erp_id"], role=rows[0]["role"])
+    if target.erp_id == admin.erp_id:
+        raise HTTPException(status_code=400, detail="Turn off your own with a code, in Settings > Security.")
+    if resolve_effective_role(target) in ADMIN_LEVEL_ROLES and resolve_effective_role(admin) != "superadmin":
+        raise HTTPException(status_code=403, detail="Only a superadmin can do this for another admin.")
+
+    two_factor.turn_off(target.erp_id)
+    admin_log.record(admin.erp_id, "reset two-factor login", body.email)
+    background.add_task(
+        tell_owner, target.erp_id, "Two-factor login was reset",
+        "An admin turned it off for your account. Set it up again in Settings > Security.",
+    )
+    return {"status": "reset", "email": body.email}
 
 
 @router.get("/users/{erp_id}/bindings")

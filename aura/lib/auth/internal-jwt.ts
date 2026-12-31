@@ -36,6 +36,8 @@ export interface InternalJwtPayload {
   // backend's Identity dataclass purely to resolve which timetable_master
   // rows belong to this faculty member. Never used for authz.
   facultyInitials?: string
+  /** When this browser last went through Google, in seconds. Setting up two-factor login asks for a recent one. */
+  signedInAt?: number
   [key: string]: unknown
 }
 
@@ -50,6 +52,7 @@ export interface SessionIdentityUser {
   currentSec?: string | null
   currentLabGroup?: string | null
   facultyInitials?: string | null
+  signedInAt?: number | null
 }
 
 /**
@@ -69,6 +72,7 @@ export function signSessionInternalJwt(user: SessionIdentityUser | null | undefi
     currentSec: user.currentSec ?? undefined,
     currentLabGroup: user.currentLabGroup ?? undefined,
     facultyInitials: user.facultyInitials ?? undefined,
+    signedInAt: user.signedInAt ?? undefined,
   })
 }
 
@@ -90,6 +94,7 @@ export function signInternalJwt(payload: InternalJwtPayload): string {
       currentSec: payload.currentSec,
       currentLabGroup: payload.currentLabGroup,
       facultyInitials: payload.facultyInitials,
+      signedInAt: payload.signedInAt,
     },
     getJwtSecret(),
     {

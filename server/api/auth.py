@@ -78,6 +78,8 @@ class Identity:
     # pipeline/timetable/service.get_faculty_rows(). Display/lookup only,
     # never used for authz. Only populated when role == "faculty".
     faculty_initials: Optional[str] = None
+    # When this browser last went through Google, in seconds. Unknown for cookies from before it was kept.
+    signed_in_at: Optional[float] = None
 
     @property
     def user_id(self) -> str:
@@ -166,6 +168,7 @@ def require_identity(
         current_sec=claims.get("currentSec") if isinstance(claims.get("currentSec"), str) else None,
         current_lab_group=claims.get("currentLabGroup") if isinstance(claims.get("currentLabGroup"), str) else None,
         faculty_initials=claims.get("facultyInitials") if isinstance(claims.get("facultyInitials"), str) else None,
+        signed_in_at=claims.get("signedInAt") if type(claims.get("signedInAt")) in (int, float) else None,
     )
 
 

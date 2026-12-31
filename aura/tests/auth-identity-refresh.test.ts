@@ -20,7 +20,7 @@ vi.mock('@/lib/toast', () => ({ toastError: vi.fn() }))
 import { authOptions } from '../lib/auth/options'
 import { apiFetch } from '../lib/auth-client'
 import { shouldUseSecureAuthCookies } from '../lib/auth/guest-identity'
-import { signInternalJwt, signTwoFactorTicket } from '../lib/auth/internal-jwt'
+import { signInternalJwt, signSessionInternalJwt, signTwoFactorTicket, verifyInternalJwt } from '../lib/auth/internal-jwt'
 import { isTwoFactorPending } from '../lib/auth/two-factor'
 
 type JwtCb = NonNullable<NonNullable<typeof authOptions.callbacks>['jwt']>
@@ -461,6 +461,16 @@ describe('two-factor login holds the session back until a code is accepted', () 
     expect(await readUser(token)).toMatchObject({ role: 'admin', isAdmin: true, erpId: 'ADM9' })
     // Set up again since: what this session showed no longer counts.
     expect(isTwoFactorPending({ ...token, twoFactor: 'e2' })).toBe(true)
+  })
+
+  it('keeps the time of the Google sign-in, not of later visits', async () => {
+    const email = freshEmail()
+    fetchMock.mockImplementation(() => json(body()))
+    vi.useFakeTimers({ now: Date.UTC(2027, 0, 5, 10) })
+    const token = await jwt({ token: { email }, user: { email, role: 'admin', erpId: 'ADM9' }, account: null } as never)
+    vi.setSystemTime(Date.UTC(2027, 0, 5, 12))
+    expect((await readUser(await callJwt(token))).signedInAt).toBe(Date.UTC(2027, 0, 5, 10) / 1000)
+    expect(verifyInternalJwt(signSessionInternalJwt(await readUser(token) as never)!).signedInAt).toBe(Date.UTC(2027, 0, 5, 10) / 1000)
   })
 
   it('leaves accounts without it alone', async () => {
