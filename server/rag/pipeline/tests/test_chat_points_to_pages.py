@@ -11,7 +11,10 @@ STUDENT = {"erp_id": "202401030", "role": "student", "email": "202401030@dau.ac.
 
 
 @pytest.fixture
-def ask(monkeypatch):
+def ask(monkeypatch, tmp_path):
+    monkeypatch.setenv("AUTH_DB_URL", "")
+    monkeypatch.setenv("GOOGLE_CALENDAR_VAULT_DB", str(tmp_path / "vault.db"))
+
     def run(text, intent, mode="proposal", **fields):
         monkeypatch.setattr(intent_extractor, "extract_calendar_intent", lambda *_, **__: ExtractedIntent(
             intent=intent, objective=text, **fields))
