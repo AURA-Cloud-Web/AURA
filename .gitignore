@@ -177,3 +177,9 @@ server/rag/.venv/
 # Local UI mocks / chat state
 aura/db/
 
+
+# Local administrator input and generated evaluation artifacts
+/server/db/seeds/admin_access.csv
+/node*_coverage.json
+/node*_testing_report.md
+/reports/phase5/*.log

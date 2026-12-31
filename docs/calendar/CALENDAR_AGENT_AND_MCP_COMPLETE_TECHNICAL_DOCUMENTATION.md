@@ -371,7 +371,7 @@ AURA follows a layered, BFF-mediated architecture where the browser never holds 
 │   │   ├── import_timetable.py / seed_identity_map.py / chat_history.py
 │   │   ├── migrations/                 # 000_create_aura_app.sql .. 018_campus_pulse.sql (20 files)
 │   │   ├── scripts/                    # cleanup_legacy_timetable_rows.sql, grant_admin_access.sql
-│   │   └── seeds/                      # admin_access.csv, grant_admin_access.sql, seed_campus_entities.py
+│   │   └── seeds/                      # seed_campus_entities.py
 │   ├── pipeline/query_logger.py        # Legacy/shim logger path
 │   ├── rag/
 │   │   ├── .env.example / pytest.ini / rag.py / requirements.txt / README.md / 03_database_schema.md / retrieval_metrics.md

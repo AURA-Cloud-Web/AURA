@@ -1,39 +1,19 @@
--- Grant AURA admin dashboard access to team leads.
---
--- Requirements (see aura/app/dashboard/dashboard-shell.tsx, aura/app/api/admin/*,
--- server/api/routes/admin_routes.py, server/rag/access_control.py):
---   • user_identity_map.role = 'admin'  → NextAuth JWT role=admin (dashboard + BFF gates)
---   • resolve_effective_role maps broad role 'admin' → 'admin_staff' for backend /admin/*
---   • Explicit admin_staff bindings below are optional but kept for RBAC audit trail.
---
--- Apply on Node 1 Postgres (aura_auth):
---   psql "$AUTH_DB_URL" -f server/db/scripts/grant_admin_access.sql
---
--- Or via seed script (same outcome for identity map; bindings still need this SQL or admin UI):
---   python server/db/seed_identity_map.py server/db/seeds/admin_access.csv
---
--- Users must sign out and sign back in so NextAuth picks up the new role.
-
+-- Bootstrap a verified, active directory identity using psql 15 or later.
+-- Set AURA_ADMIN_EMAIL and AURA_ADMIN_ERP_ID privately before running
+-- psql "$AUTH_DB_URL" -X -f server/db/scripts/grant_admin_access.sql
+-- The person must sign out and sign back in after the grant.
+\set ON_ERROR_STOP on
+\getenv admin_email AURA_ADMIN_EMAIL
+\getenv admin_erp AURA_ADMIN_ERP_ID
 BEGIN;
-
-INSERT INTO user_identity_map (email, erp_id, role, dept, is_active)
-VALUES
-  ('202401226@dau.ac.in', '202401226', 'admin', 'ICT', TRUE)
-ON CONFLICT (email) DO UPDATE SET
-  erp_id    = EXCLUDED.erp_id,
-  role      = 'admin',
-  dept      = COALESCE(user_identity_map.dept, EXCLUDED.dept),
-  is_active = TRUE;
-
+-- RETURNING with gset requires exactly one match. On a mismatch psql stops
+-- and the open transaction rolls back. Never reassign a directory identity.
+UPDATE user_identity_map
+   SET role = 'admin'
+ WHERE email = lower(trim(:'admin_email')) AND erp_id = trim(:'admin_erp')
+   AND is_active AND trim(:'admin_email') <> '' AND trim(:'admin_erp') <> ''
+RETURNING erp_id AS verified_erp \gset
 INSERT INTO role_bindings (erp_id, binding, granted_by)
-SELECT v.erp_id, 'admin_staff', 'system'
-FROM (VALUES ('202401226')) AS v(erp_id)
-WHERE NOT EXISTS (
-  SELECT 1
-  FROM role_bindings rb
-  WHERE rb.erp_id = v.erp_id
-    AND rb.binding = 'admin_staff'
-    AND rb.revoked = FALSE
-);
-
+VALUES (:'verified_erp', 'admin_staff', 'bootstrap')
+ON CONFLICT DO NOTHING;
 COMMIT;

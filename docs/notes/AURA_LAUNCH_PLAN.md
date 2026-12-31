@@ -171,7 +171,7 @@ Generate all of these fresh. Do not reuse the values in the old `server/rag/.env
 |---|---|---|
 | Parth adds Madhav as a collaborator, and adds the Actions secrets | Pushing code, CI and deployment | Before Phase 1 |
 | University or project-lead approval | The license allows DAU members to deploy for University purposes; a campus launch should be approved | Before Phase 8 |
-| A few admin emails | Seeds in `server/db/seeds/admin_access.csv` | Phase 7 |
+| A few admin emails | Private environment values for `server/db/scripts/grant_admin_access.sql` | Phase 7 |
 | Current official timetable as CSV (year, sem, sec, day, start_time, end_time, course_code, course_name, session_type, room, faculty_name) | A fresh database has no timetable, and "my timetable" returns nothing without it | Phase 7 |
 | Value for `CURRENT_SEMESTER_LABEL` | Without it, timetable queries do not filter by semester | Phase 7 |
 | Real student email format and example IDs | Confirms `@dau.ac.in` and the 9-digit ID assumption (F-23) | Phase 6 |
