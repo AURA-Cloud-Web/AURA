@@ -184,7 +184,7 @@ export function useGoogleCalendarSync({
       setJustConnected(true)
     }
     if (takeCalendarFailedFlag()) {
-      setError("Google Calendar was not connected. Please connect again, and finish in the same browser.")
+      setError("Google Calendar was not connected. Grant calendar access in the same browser. To switch accounts or replace an older connection, disconnect it first.")
     }
     void checkStatus()
     return () => {

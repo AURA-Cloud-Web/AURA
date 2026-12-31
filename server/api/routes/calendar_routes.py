@@ -41,7 +41,7 @@ from api.auth import (
     require_identity,
 )
 from pipeline.google_calendar.token_vault import (
-    store_tokens, unlink_calendar, is_linked, has_write_scope, get_scope, CalendarNotLinked,
+    CalendarAccountMismatch, store_tokens, unlink_calendar, is_linked, has_write_scope, get_scope, CalendarNotLinked,
     CalendarVaultError, SCOPE_READONLY, SCOPE_EVENTS, get_preferences, update_preferences,
     get_status_summary, _ORIG_IS_LINKED, _ORIG_GET_SCOPE, _ORIG_HAS_WRITE_SCOPE,
 )
@@ -284,7 +284,7 @@ def start_calendar_oauth(
         "client_id":     client_id,
         "redirect_uri":  _google_redirect_uri(),
         "response_type": "code",
-        "scope":         oauth_scope,
+        "scope":         f"openid {oauth_scope}",
         "access_type":   "offline",
         "prompt":        "consent",
         "state":         state_token,
@@ -341,7 +341,7 @@ def finish_calendar_oauth(body: CalendarLink, identity: Identity = Depends(requi
         "grant_type":    "authorization_code",
     }, timeout=10)
     if not resp.ok:
-        logger.warning("Google Calendar token exchange failed (status %s): %s", resp.status_code, resp.text)
+        logger.warning("Google Calendar token exchange failed (status %s)", resp.status_code)
         raise HTTPException(status_code=400, detail="Google Calendar authorisation failed. Please try again.")
 
     data          = resp.json()
@@ -362,9 +362,23 @@ def finish_calendar_oauth(body: CalendarLink, identity: Identity = Depends(requi
         scope = SCOPE_EVENTS if req_scope == "events" else SCOPE_READONLY
     else:
         scope = SCOPE_EVENTS if role == "student" else SCOPE_READONLY
+    # OAuth permits an omitted scope only for an unchanged grant.
+    granted = data.get("scope", scope)
+    if not access_token or not isinstance(granted, str) or scope not in granted.split():
+        raise HTTPException(status_code=403, detail="Please grant the requested calendar permission.")
     try:
-        store_tokens(erp_id=erp_id, access_token=access_token,
+        info = _req.get("https://openidconnect.googleapis.com/v1/userinfo",
+                        headers={"Authorization": f"Bearer {access_token}"}, timeout=4)
+        subject = info.json().get("sub") if info.ok else None
+    except (_req.RequestException, ValueError, AttributeError):
+        subject = None
+    if not isinstance(subject, str) or not subject.strip():
+        raise HTTPException(status_code=502, detail="Could not verify the connected calendar. Try again.")
+    try:
+        store_tokens(erp_id=erp_id, access_token=access_token, google_subject=subject,
                      refresh_token=refresh_token, token_expiry=expiry, scope=scope)
+    except CalendarAccountMismatch as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
     except RuntimeError as exc:
         # Most often: GOOGLE_CALENDAR_VAULT_KEY unset — surface as config error,
         # not an opaque 500 after the user already completed Google consent.

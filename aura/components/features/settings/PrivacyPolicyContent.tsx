@@ -121,7 +121,7 @@ export function PrivacyPolicyContent() {
         </h2>
         <ul className="list-disc space-y-2 pl-5 text-base leading-relaxed text-aura-navy-soft">
           <li>
-            All Google Calendar OAuth access and refresh tokens are encrypted at rest
+            Google Calendar access and refresh tokens and a Google account identifier used to prevent calendar mix-ups are encrypted at rest
             using authenticated symmetric encryption (Fernet) and stored in access-controlled
             storage.
           </li>

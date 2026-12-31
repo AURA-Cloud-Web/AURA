@@ -63,6 +63,10 @@ class CalendarNotLinked(Exception):
     pass
 
 
+class CalendarAccountMismatch(RuntimeError):
+    """Disconnect the previous grant before replacing its calendar identity."""
+
+
 class CalendarVaultError(RuntimeError):
     """Vault key configuration or stored token decryption failed."""
 
@@ -392,16 +396,31 @@ def _add_column_if_missing(conn: sqlite3.Connection, table: str, column: str, de
 
 
 def store_tokens(erp_id: str, access_token: str, refresh_token: str,
-                  token_expiry: str, scope: str = SCOPE_READONLY, *, refresh_only: bool = False) -> None:
+                  token_expiry: str, scope: str = SCOPE_READONLY, *, refresh_only: bool = False,
+                  google_subject: str | None = None, prior_refresh: str | None = None) -> None:
     """Store a new OAuth grant or refresh one that is still linked."""
 
-    blob = json.dumps({
-        "access_token":  access_token,
-        "refresh_token": refresh_token,
-        "token_expiry":  token_expiry,
-    }).encode()
-    encrypted = _fernet().encrypt(blob)
-    with _connect() as conn:
+    vault = _fernet()
+    with _connect(immediate=True) as conn:
+        if google_subject or refresh_only:
+            if uses_postgres():
+                conn.execute("SELECT pg_advisory_xact_lock(hashtextextended(?, 4))", (erp_id,))
+            row = conn.execute("SELECT encrypted_blob FROM gcal_tokens WHERE erp_id = ?", (erp_id,)).fetchone()
+            if row:
+                previous = json.loads(vault.decrypt(bytes(row["encrypted_blob"])))
+                if refresh_only:
+                    if prior_refresh is not None and previous.get("refresh_token") != prior_refresh:
+                        raise CalendarNotLinked("The calendar grant changed while refreshing.")
+                    google_subject = previous.get("google_subject")
+                elif previous.get("google_subject") != google_subject:
+                    raise CalendarAccountMismatch("Disconnect the previous calendar before switching accounts.")
+        blob = json.dumps({
+            "access_token": access_token,
+            "refresh_token": refresh_token,
+            "token_expiry": token_expiry,
+            **({"google_subject": google_subject} if google_subject else {}),
+        }).encode()
+        encrypted = vault.encrypt(blob)
         if refresh_only:
             updated = conn.execute(
                 "UPDATE gcal_tokens SET encrypted_blob = ? WHERE erp_id = ? AND scope = ?",

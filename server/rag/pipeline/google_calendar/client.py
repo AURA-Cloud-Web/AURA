@@ -160,7 +160,7 @@ def _refresh_access_token(erp_id: str, refresh_token: str, current_scope: str) -
     # Persist the refreshed token — preserve the caller-supplied scope so a
     # student's SCOPE_EVENTS grant isn't silently downgraded to SCOPE_READONLY.
     store_tokens(erp_id, new_access, data.get("refresh_token") or refresh_token,
-                 expiry.isoformat(), scope=current_scope, refresh_only=True)
+                 expiry.isoformat(), scope=current_scope, refresh_only=True, prior_refresh=refresh_token)
     return new_access
 
 
