@@ -472,3 +472,32 @@ def test_moved_chunk_keeps_only_live_duplicate_references():
     sync.repair_duplicate_links(rows)
     assert rows[1]["duplicate_of_chunk_id"] == "new"
     assert not rows[2]["is_duplicate"] and "duplicate_of_chunk_id" not in rows[2]
+
+
+def test_text_before_the_first_label_or_question_is_kept():
+    from process_corpus import _split_bold_entity_blocks, _split_faqs
+
+    assert _split_bold_entity_blocks("Applies to all.\n**Day pass:** until 10\n**Night pass:** warden") == [
+        "Applies to all.", "**Day pass:** until 10", "**Night pass:** warden"]
+    assert _split_faqs("Read this first.\nQ1: Who?\nAll.\nQ2: When?\nNow.")[0] == "Read this first."
+    assert _split_faqs("Q1: Who?\nAll.\nQ2: When?\nNow.") == ["Question: Who?\nAll.", "Question: When?\nNow."]
+
+
+def test_a_passage_is_labelled_only_with_the_people_it_names(local_tokenizer, tmp_path):
+    from process_corpus import get_canonical_faculty_names, process_markdown_file
+
+    names = get_canonical_faculty_names()
+    assert not {"Faculty", "Staff List", "Teaching Fellows", "Adjunct Faculty", "Faculty Handbook"} & set(names)
+    first, second = [name for name in names if len(name.split()) == 2][:2]
+    words = "The committee met and discussed the plan for the coming year. " * 40
+    page = tmp_path / "data/reports/report.md"
+    page.parent.mkdir(parents=True)
+    page.write_text(f"---\ntitle: Annual report\ncategory: Reports\nscraped_date: \"2027-01-02\"\nauthorization: [\"public\"]\n---\n## Talks\n{first} gave a talk.\n{words}\n"
+                    f"{words}\n{second} gave another one.\n", encoding="utf-8")
+    passages = process_markdown_file(page)
+    assert len(passages) > 1
+    for passage in passages:
+        labels = passage.get("faculty_name") or []
+        for name in [labels] if isinstance(labels, str) else labels:
+            assert name.casefold() in passage["text"].casefold()
+    assert any(passage.get("faculty_name") == first for passage in passages)
