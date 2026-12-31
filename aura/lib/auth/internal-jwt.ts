@@ -36,6 +36,8 @@ export interface InternalJwtPayload {
   // backend's Identity dataclass purely to resolve which timetable_master
   // rows belong to this faculty member. Never used for authz.
   facultyInitials?: string
+  /** Guests only: a keyed hash of their network, see guestSource(). */
+  guestSource?: string
   [key: string]: unknown
 }
 
@@ -90,6 +92,7 @@ export function signInternalJwt(payload: InternalJwtPayload): string {
       currentSec: payload.currentSec,
       currentLabGroup: payload.currentLabGroup,
       facultyInitials: payload.facultyInitials,
+      guestSource: payload.guestSource,
     },
     getJwtSecret(),
     {

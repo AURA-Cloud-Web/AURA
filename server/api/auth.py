@@ -78,6 +78,8 @@ class Identity:
     # pipeline/timetable/service.get_faculty_rows(). Display/lookup only,
     # never used for authz. Only populated when role == "faculty".
     faculty_initials: Optional[str] = None
+    # Guests only: a keyed hash of the network they write from (see aura/lib/auth/guest-identity.ts).
+    guest_source: Optional[str] = None
 
     @property
     def user_id(self) -> str:
@@ -166,7 +168,12 @@ def require_identity(
         current_sec=claims.get("currentSec") if isinstance(claims.get("currentSec"), str) else None,
         current_lab_group=claims.get("currentLabGroup") if isinstance(claims.get("currentLabGroup"), str) else None,
         faculty_initials=claims.get("facultyInitials") if isinstance(claims.get("facultyInitials"), str) else None,
+        guest_source=_guest_source(role, claims.get("guestSource")),
     )
+
+
+def _guest_source(role: str, value) -> Optional[str]:
+    return value if role == "guest" and isinstance(value, str) and 0 < len(value) <= 64 else None
 
 
 get_current_identity = require_identity
