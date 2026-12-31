@@ -127,9 +127,9 @@ def test_malformed_hosted_response_is_not_partial_evidence(monkeypatch, rows):
 def test_reranker_wait_leaves_the_full_answer_budget(monkeypatch):
     from pipeline import model_call_budget
 
-    monkeypatch.setattr(model_call_budget, "remaining_seconds", lambda: 9.0)
-    assert pr._rerank_http_timeout() == 1.0
-    monkeypatch.setattr(model_call_budget, "remaining_seconds", lambda: 8.0)
+    monkeypatch.setattr(model_call_budget, "remaining_seconds", lambda: 12.0)
+    assert pr._rerank_http_timeout() == 4.0
+    monkeypatch.setattr(model_call_budget, "remaining_seconds", lambda: 10.5)
     assert pr._rerank_http_timeout() is None
 
 
