@@ -45,7 +45,7 @@ export function AutomationPolicySelector({
 
       <div role="radiogroup" aria-label="Automation level" className="space-y-2">
         {visible.map(({ level, detail }) => (
-          <OptionCard
+          <OptionCard name="AutomationPolicySelector"
             key={level}
             checked={policy.automation_level === level && !policy.automation_disabled}
             disabled={saving}

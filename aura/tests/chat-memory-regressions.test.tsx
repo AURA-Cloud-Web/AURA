@@ -83,6 +83,44 @@ describe("chat memory regressions", () => {
     ])
   })
 
+  it("does not authorize a cancelled calendar change on a later ok", async () => {
+    mockGuestSession()
+    vi.mocked(global.fetch)
+      .mockResolvedValueOnce(sse([{ type: "calendar-action", action: {
+        type: "confirmation_required", provider: "google_calendar", action: "unsync_timetable",
+      } }]))
+      .mockResolvedValueOnce(sse([{ type: "text-delta", delta: "No action" }]))
+    const { result } = renderHook(useAuraChat)
+    await act(async () => { await result.current.handleSendMessage("Remove my classes") })
+    expect(result.current.messages.at(-1)?.calendar_action).toBeDefined()
+    act(() => result.current.cancelCalendarAction())
+    expect(result.current.messages.at(-1)?.calendar_action).toBeUndefined()
+    await act(async () => { await result.current.handleSendMessage("ok") })
+    const sent = JSON.parse(vi.mocked(global.fetch).mock.calls[1][1]!.body as string)
+    expect(JSON.stringify(sent.history)).not.toContain("Confirm to remove")
+  })
+
+  it("keeps unclassified partial text out of browser storage when stopped", async () => {
+    mockGuestSession()
+    let finish!: () => void
+    const body = new ReadableStream({
+      start(controller) {
+        controller.enqueue(new TextEncoder().encode('data: {"type":"text-delta","delta":"private score"}\n\n'))
+        finish = () => controller.close()
+      },
+    })
+    vi.mocked(global.fetch).mockResolvedValueOnce(new Response(body, { headers: { "Content-Type": "text/event-stream" } }))
+    const { result } = renderHook(useAuraChat)
+    let pending!: Promise<void>
+    act(() => { pending = result.current.handleSendMessage("My result") })
+    await waitFor(() => expect(result.current.messages.at(-1)?.content).toBe("private score"))
+    act(() => result.current.stopGeneration())
+    finish()
+    await pending
+    expect(result.current.messages.at(-1)?.is_personal_data).toBe(true)
+    expect(JSON.stringify(localStorage)).not.toContain("private score")
+  })
+
   it.each(["sync_timetable", "unsync_timetable", "legacy_sync"])("retains only safe pending %s confirmation context", async (action) => {
     mockGuestSession()
     vi.mocked(global.fetch)

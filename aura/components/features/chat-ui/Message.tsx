@@ -31,6 +31,7 @@ interface MessageProps {
   onRegenerate?: () => void
   isStreaming?: boolean
   showActions?: boolean
+  onCalendarCancel?: () => void
   onCalendarSyncConfirm?: () => void
   onCalendarPlanDecision?: (decision: CalendarPlanDecision) => void
   onBookingPrompt?: (text: string) => void
@@ -45,6 +46,7 @@ export const Message = memo(function Message({
   isStreaming = false,
   showActions = false,
   onCalendarSyncConfirm,
+  onCalendarCancel,
   onCalendarPlanDecision,
   onBookingPrompt,
   calendarSync,
@@ -167,6 +169,7 @@ export const Message = memo(function Message({
             />
           ) : message.calendar_action.type === "confirmation_required" ? (
             <CalendarConfirmationCard
+              onCancel={onCalendarCancel}
               action={message.calendar_action}
               onConfirm={onCalendarSyncConfirm}
             />

@@ -17,6 +17,7 @@ interface MessageListProps {
   thinkingStep?: string
   activeCitations: Citation[]
   onRegenerate: () => void
+  onCalendarCancel?: () => void
   onCalendarSyncConfirm: () => void
   onCalendarPlanDecision?: (decision: CalendarPlanDecision) => void
   onBookingPrompt?: (text: string) => void
@@ -32,6 +33,7 @@ export function MessageList({
   activeCitations,
   onRegenerate,
   onCalendarSyncConfirm,
+  onCalendarCancel,
   onCalendarPlanDecision,
   onBookingPrompt,
   calendarSync,
@@ -135,6 +137,7 @@ export function MessageList({
               showActions={isLatestAssistant}
               citations={message.citations ?? (isStreaming ? activeCitations : undefined)}
               onRegenerate={isLatestAssistant ? onRegenerate : undefined}
+              onCalendarCancel={!loading && index === messages.length - 1 ? onCalendarCancel : undefined}
               onCalendarSyncConfirm={
                 !loading && index === messages.length - 1 ? onCalendarSyncConfirm : undefined
               }

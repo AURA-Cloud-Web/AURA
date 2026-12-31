@@ -101,7 +101,7 @@ function ProfileModalDialog({ onClose, profile, onSave }: ProfileModalDialogProp
           <Field
             id="name"
             label="Name"
-            value={draft.name}
+            value={draft.name} maxLength={200}
             onChange={(v) => setDraft((d) => ({ ...d, name: v }))}
           />
           {!isFacultyProfile ? (
@@ -110,7 +110,7 @@ function ProfileModalDialog({ onClose, profile, onSave }: ProfileModalDialogProp
                 id="program"
                 label="Program"
                 placeholder="B.Tech CSE"
-                value={draft.program}
+                value={draft.program} maxLength={200}
                 onChange={(v) => setDraft((d) => ({ ...d, program: v }))}
                 hint={session?.user ? "Filled in from your college record" : undefined}
               />
@@ -118,7 +118,7 @@ function ProfileModalDialog({ onClose, profile, onSave }: ProfileModalDialogProp
                 id="year"
                 label="Year"
                 placeholder="2nd year"
-                value={draft.year}
+                value={draft.year} maxLength={50}
                 onChange={(v) => setDraft((d) => ({ ...d, year: v }))}
                 hint={session?.user ? "Filled in from your college record" : undefined}
               />
@@ -128,7 +128,7 @@ function ProfileModalDialog({ onClose, profile, onSave }: ProfileModalDialogProp
             id="interests"
             label="Interests"
             placeholder={isFacultyProfile ? "Research, teaching, mentoring" : "AI, robotics, design"}
-            value={draft.interests}
+            value={draft.interests} maxLength={1000}
             onChange={(v) => setDraft((d) => ({ ...d, interests: v }))}
           />
           <div className="mt-1 flex items-center justify-end gap-2">
@@ -152,6 +152,7 @@ function ProfileModalDialog({ onClose, profile, onSave }: ProfileModalDialogProp
 }
 
 interface FieldProps {
+  maxLength: number
   id: string
   label: string
   value: string
@@ -160,7 +161,7 @@ interface FieldProps {
   hint?: string
 }
 
-function Field({ id, label, value, onChange, placeholder, hint }: FieldProps) {
+function Field({ maxLength, id, label, value, onChange, placeholder, hint }: FieldProps) {
   return (
     <div>
       <label htmlFor={id} className={labelClass}>
@@ -168,6 +169,7 @@ function Field({ id, label, value, onChange, placeholder, hint }: FieldProps) {
       </label>
       <input
         id={id}
+        maxLength={maxLength}
         type="text"
         value={value}
         placeholder={placeholder}

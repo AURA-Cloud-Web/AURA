@@ -452,7 +452,7 @@ describe("Goals, Preferences & Student Dashboard UI", () => {
       }
       if (url === "/api/calendar/scheduling-preferences" && (method === "PUT" || method === "DELETE")) return jsonResponse({ ok: true })
       if (url === "/api/calendar/scheduling-preferences/reset-learned") return jsonResponse({ ok: true })
-      if (url === "/api/calendar/automation-policy" && method === "PUT") return jsonResponse({ automation_level: 2, automation_disabled: false })
+      if (url === "/api/calendar/automation-policy" && method === "PUT") return jsonResponse({ automation_level: JSON.parse(String(init?.body)).automation_level, automation_disabled: false })
       if (url === "/api/calendar/automation-policy/disable") return jsonResponse({ automation_level: 0, automation_disabled: true })
       return jsonResponse({}, 404)
     })
