@@ -173,6 +173,9 @@ def record_query_trace_sync(
         return
 
     try:
+        if failure_stage == "wellness_guardrail":
+            # Counted, but nobody can see from the log which person needed help.
+            is_personal_data, erp_id, user_dept = True, None, None
         private = is_personal_data or query_type in {"PERSONAL", "MIXED"}
         clean_sources, sources_count = normalize_sources_for_trace([] if private else sources_fetched)
         sources_json = json.dumps(clean_sources)

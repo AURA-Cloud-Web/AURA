@@ -440,3 +440,22 @@ jobs:
           name: phase5-hosted-result
           path: reports/phase5/live-validation/*.json
           retention-days: 7
+
+  # One name for "everything that had to run has passed". The jobs above are left out when their
+  # files didn't change, and a required check that never runs would hold a pull request for ever.
+  # A rule for main can ask for this one instead.
+  result:
+    if: ${{ always() && github.event_name != 'workflow_dispatch' }}
+    needs: [changes, fresh-database, frontend, backend, integration, browser]
+    name: CI result
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Nothing failed or was cancelled
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+          CHANGES: ${{ needs.changes.result }}
+        run: |
+          echo "$RESULTS"
+          test "$CHANGES" = success
+          ! grep -qE 'failure|cancelled' <<< "$RESULTS"

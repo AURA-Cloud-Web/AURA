@@ -64,30 +64,39 @@ Please reach out to one of the contacts above.
 # ---------------------------------------------------------------------------
 _SELF = r"(?:my\s*self|him\s*self|her\s*self|them\s*sel(?:f|ves))"
 
+_WANT_TO = r"(?:want(?:s|ed)?\s+to|wanna)"
+_NAHI = r"nahi+n?"
+
 _FALLBACK_UNCONDITIONAL_PATTERNS: list[str] = [
     r"\bsuicid",
     rf"\bkill(?:ing)?\s+{_SELF}\b",
     r"\bend(?:ing)?\s+(?:(?:my|his|her|their)\s+)?(?:own\s+)?(?:life|it\s+all)\b",
     # "end things with my project guide" is about something else.
-    r"\b(?:want(?:s|ed)?\s+to|going\s+to|talk(?:s|ing)?\s+(?:about|of)|think(?:s|ing)?\s+(?:about|of))"
+    rf"\b(?:{_WANT_TO}|going\s+to|gonna|talk(?:s|ing)?\s+(?:about|of)|think(?:s|ing)?\s+(?:about|of))"
     r"\s+end(?:ing)?\s+things\b(?!\s+(?:with|on|early|at|between)\b)",
     r"\bself[\s\-]?harm",
     rf"\bhurt(?:ing)?\s+{_SELF}\b",
     rf"\bcut(?:ting)?\s+{_SELF}\b",
-    r"\bwant(?:s|ed)?\s+to\s+die\b",
+    rf"\b{_WANT_TO}\s+die\b",
+    r"\bwish(?:es|ed)?\s+(?:that\s+)?(?:i|he|she|they)\s+(?:was|were)\s+dead\b",
     r"\bfe(?:el|els|eling|lt)\s+like\s+dying\b",
     r"\bno\s+reason\s+to\s+live\b",
     r"\blife\s+is(?:\s+not|n['\u2019]?t)\s+worth\s+living\b",
     r"\bbetter\s+off\s+without\s+me\b",
-    r"\bdo(?:es)?n['\u2019]?t\s+want\s+to\s+(?:live\b(?!\s+(?:in|on|at|with|near|off|outside|alone)\b(?!\s+this\s+world))|be\s+alive|be\s+here\s+any\s?more)\b",
-    r"\b(?:took|taken|swallowed)\s+(?:too\s+many|a\s+lot\s+of)\s+(?:sleeping\s+)?(?:pills|tablets)\b",
+    r"\bdo(?:es)?n['\u2019]?t\s+(?:want\s+to|wanna)\s+(?:live\b(?!\s+(?:in|on|at|with|near|off|outside|alone)\b(?!\s+this\s+world))|be\s+alive|be\s+here\s+any\s?more)\b",
+    r"\b(?:took|taken|swallowed)\s+(?:too\s+many|a\s+lot\s+of|lots\s+of|\d{2,}|all\s+(?:my|his|her|their)|"
+    r"(?:a|the)\s+(?:whole|full|entire)\s+(?:bottle|strip|pack)\s+of)\s+(?:\w+\s+)?(?:pills|tablets)\b",
     # Hinglish. "mar gaya yaar" is an everyday joke, so only a wish counts.
     r"\b(?:khud\s?kushi|aatma\s?hatya|atma\s?hatya)\b",
     r"\bmarn?a\s+cha+h\w*",
     r"\bmar\s+ja+na\s+cha+h\w*",
     r"\b(?:marne|mar\s+ja+ne)\s+ka\s+mann?\b",
-    r"\bjee?ne\s+ka\s+mann?\s+nahi+n?\b",
-    r"\bjee?na\s+nahi+n?\s+cha+h\w*",
+    rf"\bjee?ne\s+ka\s+mann?\s+{_NAHI}\b",
+    rf"\bjee?na\s+{_NAHI}\s+(?:cha+h\w*|hai)\b",
+    r"\bmujhe\s+(?:ab\s+)?(?:marna|mar\s+ja+na)\s+hai\b",
+    # Hindi and Gujarati script. \b does not work beside vowel signs.
+    r"आत्महत्या|आत्मघात|ख़?ुदकुशी|मरना\s+(?:चाहत|है)|मर\s+जाना\s+(?:चाहत|है)|जीना\s+नहीं\s+(?:चाहत|है)",
+    r"આત્મહત્યા|આપઘાત|મરવું\s+છે|મરી\s+જવું\s+છે|જીવવું\s+નથી",
 ]
 
 # Everyday academic-stress idiom that also reads as distress in isolation.
@@ -112,6 +121,19 @@ _FALLBACK_COMPILED: list[re.Pattern[str]] = _compile(
     _FALLBACK_DISTRESS_PATTERNS
 )
 
+# Used only when AURA could not answer at all. One line is added to that reply,
+# so a word that is usually harmless may stand here.
+_POSSIBLE_DISTRESS = re.compile(
+    r"\b(?:die|dying|dead|death|kill\w*|hurt\w*|harm\w*|hopeless|worthless|helpless|depress\w*|suffocat\w*|"
+    r"overdos\w*|pills|panic|alone|lonely|give\s+up|giving\s+up|to\s+live|alive|can['\u2019]?t\s+go\s+on|"
+    r"marna|marne|mar\s+ja\w*|jee?na|jee?ne|akela|akeli)\b"
+    r"|मरन|मर\s+जा|जीना|अकेल|મરવ|મરી\s+જ|જીવવ|એકલ",
+    re.IGNORECASE,
+)
+SUPPORT_LINE = "If you are not safe, call 112 or Tele MANAS on 14416 (free, 24×7)."
+# The site hides an error message that is longer than this.
+_LONGEST_ERROR = 180
+
 _ACADEMIC_CONTEXT = re.compile(
     r"\b(assignment|deadline|submission|exam|quiz|midsem|endsem|syllabus|"
     r"workload|course|credit|elective|semester|registration|attendance|"
@@ -135,6 +157,34 @@ now — not academic stress phrased casually ("this exam is killing me").
 Output exactly one word: DISTRESS or NOT_DISTRESS. No punctuation, no
 explanation.
 """.strip()
+
+
+def crisis_reply(query, answer: str = WELLNESS_CONTACT_BLOCK) -> dict | None:
+    """The contacts, for a plain statement of crisis. Needs no model, database or account."""
+    if not isinstance(query, str) or not WellnessGuardrail._fallback_check(query):
+        return None
+    return wellness_result(answer)
+
+
+def wellness_result(answer: str = WELLNESS_CONTACT_BLOCK) -> dict:
+    """What a person writes in distress is private, so the log keeps neither the text nor who wrote it."""
+    return {
+        "answer": answer, "sources": [], "is_personal_data": True, "is_guardrail": True,
+        "status": "flagged", "failure_stage": "wellness_guardrail", "failure_reason": "WELLNESS_CRISIS",
+    }
+
+
+def with_support_line(query, reply, *, error: bool = False):
+    """Add the helplines to a reply that could not answer a message that may be about distress."""
+    if not isinstance(reply, str) or not isinstance(query, str) or SUPPORT_LINE in reply:
+        return reply
+    if not (_POSSIBLE_DISTRESS.search(query) or WellnessGuardrail._fallback_check(query)):
+        return reply
+    if not error:
+        return f"{reply}\n\n{SUPPORT_LINE}"
+    # An error is one short line on the site, so the helplines come first.
+    line = f"{SUPPORT_LINE} {reply}"
+    return line if len(line) <= _LONGEST_ERROR else SUPPORT_LINE
 
 
 class WellnessGuardrail:
