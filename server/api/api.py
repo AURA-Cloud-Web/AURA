@@ -55,6 +55,11 @@ from pipeline import feature_switches
 from api.middleware.public_api import cors_origins, create_public_api, is_production
 
 app = create_public_api()
+_database_startup = None
+if os.getenv("AURA_PREPARE_DATABASE") == "1":
+    from api.database_startup import DatabaseStartup, StartupGate
+    _database_startup = DatabaseStartup()
+    app.add_middleware(StartupGate, bootstrap=_database_startup)
 
 ALLOWED_ORIGINS = cors_origins()
 
@@ -176,6 +181,13 @@ async def _start_timetable_scheduler():
     from api.metrics_multiproc import status as _metrics_status
     logging.getLogger("aura.startup").info("[metrics] pid %s: %s", os.getpid(), _metrics_status())
 
+    if _database_startup is not None:
+        _database_startup.task = asyncio.create_task(_database_startup.start(_warm_and_start_services))
+        return
+    await _warm_and_start_services()
+
+
+async def _warm_and_start_services():
     if os.getenv("AURA_WARMUP", "1") != "0":
         await warm_aura()
 
@@ -185,6 +197,8 @@ async def _start_timetable_scheduler():
 
 @app.on_event("shutdown")
 async def _stop_timetable_scheduler():
+    if _database_startup is not None:
+        await _database_startup.stop()
     from api.deps import stop_background_services
     stop_background_services()
 

@@ -16,6 +16,10 @@ TRACKING_TABLE = "_migrations"
 MIGRATION_LOCK = 791342106
 
 
+class DatabaseUnavailable(psycopg2.OperationalError):
+    """No SQL has been run yet."""
+
+
 def _conn(db_url: str):
     if __package__:
         from .connection import connection_options
@@ -28,7 +32,7 @@ def _conn(db_url: str):
             return psycopg2.connect(db_url, **connection_options(db_url))
         except psycopg2.OperationalError:
             if delay is None:
-                raise
+                raise DatabaseUnavailable("Could not connect to the database")
             print(f"Database unavailable. Retrying in {delay}s.", file=sys.stderr)
             time.sleep(delay)
 
