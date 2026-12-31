@@ -63,6 +63,7 @@ def test_the_table_refuses_edits(client, statement):
 
 
 @pytest.mark.parametrize("statement, broken_at", [
+    ("UPDATE admin_changes SET key_name = 'other', actor = 'ADM2' WHERE id = 2", 2),
     ("UPDATE admin_changes SET actor = 'ADM2' WHERE id = 2", 2),
     ("UPDATE admin_changes SET at = at - interval '1 day' WHERE id = 3", 3),
     ("DELETE FROM admin_changes WHERE id = 2", 2),
@@ -78,9 +79,10 @@ def test_edits_past_the_triggers_are_found(client, statement, broken_at):
 
 def test_a_new_server_secret_is_not_taken_for_tampering(client, monkeypatch):
     admin_log.record("ADM1", "gave role", "A")
+    monkeypatch.setenv("AURA_ADMIN_LOG_PREVIOUS_SECRET", DEFAULT_TEST_JWT_SECRET)
     monkeypatch.setenv("INTERNAL_JWT_SECRET", "another-secret-that-is-long-enough-to-use")
     admin_log.record("ADM1", "gave role", "B")
-    assert admin_log.check() == {"intact": True, "broken_at": None, "total": 2, "unchecked": 1}
+    assert admin_log.check() == {"intact": True, "broken_at": None, "total": 2, "unchecked": 0}
 
 
 def test_a_failed_record_does_not_fail_the_change(client, monkeypatch, caplog):

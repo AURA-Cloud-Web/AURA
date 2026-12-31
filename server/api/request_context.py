@@ -5,8 +5,6 @@ from __future__ import annotations
 import logging
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
-from threading import Lock
-from concurrent.futures import ThreadPoolExecutor
 from typing import TYPE_CHECKING, Optional
 
 if TYPE_CHECKING:
@@ -16,9 +14,6 @@ if TYPE_CHECKING:
 PROFILE_STALE_AFTER = timedelta(hours=24)
 ENROLLMENT_STALE_AFTER = timedelta(hours=6)
 
-_SCOPE_REFRESH_LOCK = Lock()
-_SCOPE_REFRESH_QUEUE: set[str] = set()
-_SCOPE_REFRESH_EXECUTOR = ThreadPoolExecutor(max_workers=2, thread_name_prefix="academic-scope-refresh")
 logger = logging.getLogger(__name__)
 
 _SCOPE_LOOKUP_SQL = """
@@ -133,60 +128,6 @@ class RequestContext:
     session_history: tuple[dict, ...] = field(default=(), repr=False, compare=False)
 
 
-def _sync_scope_snapshot(erp_id: str) -> None:
-    """Best-effort background synchronization hook for stale scope reads."""
-    try:
-        import db.connection as db_conn
-
-        db_conn.execute(
-            """
-            INSERT INTO student_academic_profile (
-                erp_id, profile_version, synced_at, academic_status, source_system
-            )
-            VALUES (%s, 1, NOW(), 'active', 'aura_scope_refresh')
-            ON CONFLICT (erp_id) DO UPDATE SET
-               profile_version = COALESCE(student_academic_profile.profile_version, 0) + 1,
-               synced_at = NOW(),
-               updated_at = NOW(),
-               academic_status = COALESCE(student_academic_profile.academic_status, 'active')
-            """,
-            (erp_id,),
-        )
-        # Update existing current snapshot timestamp only; creating a brand-new
-        # enrollment snapshot requires NOT NULL academic_term & source_system
-        # from the ERP sync job and targets the partial unique index WHERE is_current.
-        db_conn.execute(
-            """
-            UPDATE student_enrollment_snapshot
-            SET captured_at = NOW()
-            WHERE erp_id = %s AND is_current = TRUE
-            """,
-            (erp_id,),
-        )
-    except Exception as exc:
-        # Background refresh is best-effort; failures must not break the request.
-        logger.warning("Academic scope background refresh failed for %s: %s", erp_id, exc)
-        return
-
-
-def _enqueue_scope_refresh(erp_id: str) -> None:
-    if not erp_id:
-        return
-    with _SCOPE_REFRESH_LOCK:
-        if erp_id in _SCOPE_REFRESH_QUEUE:
-            return
-        _SCOPE_REFRESH_QUEUE.add(erp_id)
-
-    def _run() -> None:
-        try:
-            _sync_scope_snapshot(erp_id)
-        finally:
-            with _SCOPE_REFRESH_LOCK:
-               _SCOPE_REFRESH_QUEUE.discard(erp_id)
-
-    _SCOPE_REFRESH_EXECUTOR.submit(_run)
-
-
 class AcademicScopeResolver:
     """Resolves the canonical student context once for a request."""
 
@@ -270,8 +211,7 @@ class AcademicScopeResolver:
                profile_stale=profile_stale,
                enrollment_stale=enrollment_stale,
             )
-            if profile_stale or enrollment_stale:
-               _enqueue_scope_refresh(identity.erp_id)
+            # Only an actual source sync may advance the freshness timestamps.
             return RequestContext(identity=identity, effective_role=effective_role, academic_scope=scope, tracking_flags=tracking_flags)
         except Exception as exc:
             logger.warning("Academic scope resolution failed for %s: %s", identity.erp_id, exc)

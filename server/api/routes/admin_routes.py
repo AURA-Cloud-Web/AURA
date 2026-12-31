@@ -576,9 +576,7 @@ def get_user_stats(days: int = 7, admin: Identity = Depends(_require_admin)):
     User counts for the admin dashboard, split by role.
 
     registered       — active accounts in user_identity_map (is_active = TRUE)
-    recently_active  — distinct users seen in audit_log within the window.
-                       audit_log only records personal-data queries, so this
-                       undercounts users who exclusively ask public questions.
+    recently_active  — distinct users with a recorded chat trace in the window.
     """
     if days <= 0 or days > 90:
         raise HTTPException(
@@ -594,10 +592,10 @@ def get_user_stats(days: int = 7, admin: Identity = Depends(_require_admin)):
         (),
     )
     active_rows = db_conn.query(
-        """SELECT role, COUNT(DISTINCT erp_id) AS count
-           FROM audit_log
-           WHERE ts >= NOW() - %s * INTERVAL '1 day'
-           GROUP BY role""",
+        """SELECT user_role AS role, COUNT(DISTINCT erp_id) AS count
+           FROM query_trace_logs
+           WHERE created_at >= NOW() - %s * INTERVAL '1 day'
+           GROUP BY user_role""",
         (days,),
     )
 

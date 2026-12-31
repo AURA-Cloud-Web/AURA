@@ -14,7 +14,7 @@ from fastapi.testclient import TestClient
 
 import access_control
 from api import api as production_api
-from api import document_access, request_context
+from api import document_access
 from api.auth import (
     INTERNAL_JWT_AUDIENCE,
     INTERNAL_JWT_ISSUER,
@@ -554,14 +554,7 @@ class TestSecurityRegressions:
         assert exc.value.status_code == 500
         assert list(tmp_path.iterdir()) == []
 
-    def test_sync_scope_snapshot_db_sslmode_and_api_exports(self, monkeypatch):
-        executed = []
-        monkeypatch.setattr("db.connection.execute", lambda sql, params=None: executed.append((sql, params)))
-        request_context._sync_scope_snapshot("202401001")
-        assert len(executed) == 2
-        assert "source_system" in executed[0][0] and "updated_at = NOW()" in executed[0][0]
-        assert "UPDATE student_enrollment_snapshot" in executed[1][0] and "is_current = TRUE" in executed[1][0]
-
+    def test_db_sslmode_and_api_exports(self, monkeypatch):
         captured = {}
 
         class FakePool:

@@ -114,3 +114,12 @@ def test_a_database_outage_is_survived(tracker, monkeypatch, caplog):
     logging.getLogger("aura").error("broken")
     tracker.write()
     assert "1 kinds of error were not saved: OSError" in caplog.text
+
+
+def test_browser_rows_cannot_evict_server_errors(client, tracker, monkeypatch):
+    monkeypatch.setattr(error_tracking, "MAX_ROWS", 2)
+    tracker.add("server", "BackendError", "", "", "", None)
+    for n in range(6):
+        tracker.add("browser", f"Error {n}", "", "", "", None)
+    sources = [row["source"] for row in saved(client, tracker)]
+    assert sources.count("server") == 1 and sources.count("browser") == 2

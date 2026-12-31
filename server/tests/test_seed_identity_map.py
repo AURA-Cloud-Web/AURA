@@ -63,3 +63,14 @@ def test_sync_academic_scope_skips_non_students(monkeypatch):
     monkeypatch.setattr(seed_identity_map.db_conn, "query", query)
 
     assert seed_identity_map.sync_academic_scope(faculty, dry_run=False) == "SKIP"
+
+
+def test_migration_connection_retries_without_replaying_sql(monkeypatch):
+    from db import migrate
+    from unittest.mock import Mock
+
+    connect = Mock(side_effect=[migrate.psycopg2.OperationalError(), "connected"])
+    monkeypatch.setattr(migrate.psycopg2, "connect", connect)
+    monkeypatch.setattr(migrate.time, "sleep", Mock())
+    assert migrate._conn("postgresql://localhost/sample") == "connected"
+    assert connect.call_count == 2 and "connect_timeout" in connect.call_args.kwargs

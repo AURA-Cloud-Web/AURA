@@ -27,26 +27,31 @@ export function UserActivityStats() {
   const [days, setDays] = useState(7)
 
   useEffect(() => {
+    const controller = new AbortController()
+    const { signal } = controller
+    setStats(null)
     async function fetchStats() {
       setLoading(true)
       setError(null)
       try {
-        const res = await fetch(`/api/admin/stats/users?days=${days}`)
+        const res = await fetch(`/api/admin/stats/users?days=${days}`, { signal })
         if (!res.ok) {
           const errData = await res.json()
           throw new Error(errData.error || "Failed to fetch user stats")
         }
         const data = await res.json()
-        setStats(data)
+        if (!signal.aborted) setStats(data)
       } catch (err) {
+        if (signal.aborted) return
         const msg = getErrorMessage(err, "Failed to load user activity data.")
         setError(msg)
         toastError(msg)
       } finally {
-        setLoading(false)
+        if (!signal.aborted) setLoading(false)
       }
     }
     fetchStats()
+    return () => controller.abort()
   }, [days])
 
   const chartData = stats

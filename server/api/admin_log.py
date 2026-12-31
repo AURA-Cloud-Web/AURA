@@ -25,15 +25,19 @@ logger = logging.getLogger(__name__)
 _LOCK = 791342107   # any fixed number: one row is added at a time
 
 
-def _key() -> tuple[str, bytes]:
+def _key(secret: str | None = None) -> tuple[str, bytes]:
     """The key, and a name for it that gives nothing away. A new secret starts a new name."""
-    key = hashlib.sha256(b"aura-admin-log:" + os.environ["INTERNAL_JWT_SECRET"].encode()).digest()
+    secret = secret or os.getenv("AURA_ADMIN_LOG_SECRET") or os.environ["INTERNAL_JWT_SECRET"]
+    key = hashlib.sha256(b"aura-admin-log:" + secret.encode()).digest()
     return hashlib.sha256(key).hexdigest()[:8], key
 
 
 def _hash(key: bytes, before: str, row: dict) -> str:
     at = row["at"].astimezone(datetime.timezone.utc).isoformat(timespec="microseconds")
-    text = json.dumps([before, row["id"], at, row["actor"], row["action"], row["target"], row["detail"]])
+    fields = [before, row["id"], at, row["actor"], row["action"], row["target"], row["detail"]]
+    if row["key_name"].startswith("v2:"):
+        fields.append(row["key_name"])
+    text = json.dumps(fields)
     return hmac.new(key, text.encode(), hashlib.sha256).hexdigest()
 
 
@@ -46,14 +50,14 @@ def record(actor: str, action: str, target: str, detail: str = "") -> None:
             cur.execute("SELECT id, hash FROM admin_changes ORDER BY id DESC LIMIT 1")
             last = cur.fetchone() or {"id": 0, "hash": ""}
             row = {
-                "id": last["id"] + 1, "at": datetime.datetime.now(datetime.timezone.utc),
+                "key_name": "v2:" + name, "id": last["id"] + 1, "at": datetime.datetime.now(datetime.timezone.utc),
                 "actor": actor, "action": action, "target": target, "detail": detail[:500],
             }
             row["hash"] = _hash(key, last["hash"], row)
             cur.execute(
                 """INSERT INTO admin_changes (id, at, actor, action, target, detail, key_name, hash)
                    VALUES (%(id)s, %(at)s, %(actor)s, %(action)s, %(target)s, %(detail)s, %(key_name)s, %(hash)s)""",
-                {**row, "key_name": name},
+                row,
             )
         logger.info("[admin-log] #%d %s %s %s %s", row["id"], actor, action, target, row["hash"])
     except Exception as exc:
@@ -71,14 +75,22 @@ def recent(before: int | None = None, limit: int = 30) -> list[dict]:
 def check() -> dict:
     """Whether every row still fits. `broken_at` is the first that doesn't."""
     name, key = _key()
+    # Verify old rows only with explicitly available keys. An unknown
+    # key cannot justify skipping verification of a changed record.
+    keys = {name: key}
+    for secret in (os.getenv("INTERNAL_JWT_SECRET"), os.getenv("AURA_ADMIN_LOG_PREVIOUS_SECRET")):
+        if secret:
+            old_name, old_key = _key(secret)
+            keys[old_name] = old_key
     previous, count, unknown = "", 0, 0
     for row in db_conn.query("SELECT * FROM admin_changes ORDER BY id"):
         count += 1
         if row["id"] != count:
             return {"intact": False, "broken_at": count, "total": count - 1, "unchecked": unknown}
-        if row["key_name"] != name:
-            unknown += 1    # made with an earlier secret, which is gone
-        elif not hmac.compare_digest(row["hash"], _hash(key, previous, row)):
+        row_key = keys.get(row["key_name"].removeprefix("v2:"))
+        if row_key is None:
+            return {"intact": False, "broken_at": count, "total": count, "unchecked": 1}
+        if not hmac.compare_digest(row["hash"], _hash(row_key, previous, row)):
             return {"intact": False, "broken_at": row["id"], "total": count, "unchecked": unknown}
         previous = row["hash"]
     return {"intact": True, "broken_at": None, "total": count, "unchecked": unknown}

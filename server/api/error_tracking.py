@@ -70,7 +70,7 @@ class ErrorTracker(logging.Handler):
         self._guard = threading.Lock()
         self._timer: Optional[threading.Timer] = None
         self._minute = 0
-        self._posts = 0
+        self._posts: dict[str, int] = {}
 
     # ── In ───────────────────────────────────────────────────────────────
 
@@ -90,9 +90,9 @@ class ErrorTracker(logging.Handler):
         minute = int(time.monotonic() // 60)
         with self._guard:
             if minute != self._minute:
-                self._minute, self._posts = minute, 0
-            self._posts += 1
-            if self._posts > MAX_POSTS_A_MINUTE:
+                self._minute, self._posts = minute, {}
+            self._posts[source] = self._posts.get(source, 0) + 1
+            if self._posts[source] > MAX_POSTS_A_MINUTE:
                 return False
         self.add(source, scrub(kind), scrub(message), scrub(location), _scrub_stack(stack), None)
         return True
@@ -105,7 +105,7 @@ class ErrorTracker(logging.Handler):
             if known:
                 known.occurrences += 1
                 known.stack, known.request_id = stack, request_id
-            elif len(self._waiting) < MAX_WAITING:
+            elif sum(r.source == source for r in self._waiting.values()) < MAX_WAITING:
                 self._waiting[fingerprint] = Report(
                     source, kind[:200], message[:500], location[:300], stack[:4000], request_id)
             if self._timer is None and self._waiting:
@@ -139,9 +139,14 @@ class ErrorTracker(logging.Handler):
                 cur.execute(
                     """DELETE FROM error_reports
                        WHERE last_seen < now() - make_interval(days => %s)
-                          OR fingerprint IN (SELECT fingerprint FROM error_reports
-                                             ORDER BY last_seen DESC OFFSET %s)""",
-                    (KEEP_DAYS, MAX_ROWS),
+                          OR fingerprint IN (
+                              SELECT fingerprint FROM (
+                                  SELECT fingerprint, source, row_number() OVER (
+                                      PARTITION BY source ORDER BY last_seen DESC, fingerprint
+                                  ) AS position FROM error_reports
+                              ) ranked WHERE position > CASE WHEN source = 'server' THEN %s ELSE %s END
+                          )""",
+                    (KEEP_DAYS, min(MAX_ROWS, 300), min(MAX_ROWS, 100)),
                 )
         except Exception as exc:
             # Often the database is the very thing that is failing. The log has them too.
