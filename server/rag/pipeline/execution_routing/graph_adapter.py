@@ -238,12 +238,6 @@ def verify_graph_dispatch(
             expiry = _parse_dt(binding.expires_at) if binding else None
             if not expiry or expiry <= datetime.now(timezone.utc):
                 return False
-    # Proposals can only start a confirmation flow. Their domain service
-    # owns the actual mutation and revalidates the persisted revision.
-    if gate is None and not gate_scope and not state.get("dispatch_gate_scope") and not any(
-        op.operation_type is OperationType.TASK_DECISION for op in operations
-    ):
-        return True
     # The graph's handoff checks have already resolved any ready dependencies.
     # The delegated executor rechecks ownership, revisions, and its idempotency store.
     request = _execution_input(state, operations)

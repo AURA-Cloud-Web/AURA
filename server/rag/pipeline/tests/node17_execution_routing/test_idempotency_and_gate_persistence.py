@@ -936,3 +936,19 @@ def test_public_retrieval_requires_folder_grants_and_document_provenance():
         result = asyncio.run(PublicRAGExecutor(retriever_fn=retrieve).execute(unit, context))
         assert not result.evidence_records
     assert calls == [["academics"]]
+
+
+def test_default_gate_can_reject_a_read(monkeypatch):
+    from dataclasses import replace
+    from unittest.mock import Mock
+    from pipeline.execution_routing import graph_adapter
+
+    state, op = _make_task_dispatch_state(turn_id="read-check")
+    read = replace(op, operation_type=OperationType.READ, requires_confirmation=False,
+                   confirmation=None, query="Show my schedule")
+    state["execution_handoff"] = replace(state["execution_handoff"], operations=(read,))
+    gate = Mock()
+    gate.verify.return_value.approved = False
+    monkeypatch.setattr(graph_adapter, "get_dispatch_gate", lambda scope: gate)
+    assert not verify_graph_dispatch(state, (read,))
+    gate.verify.assert_called_once()
