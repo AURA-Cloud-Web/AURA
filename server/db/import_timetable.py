@@ -10,7 +10,9 @@ course_type, lab_group.
 CURRENT_SEMESTER_LABEL supplies the default semester. An exact re-import skips
 existing slots. --replace-cohort explicitly replaces the listed year, semester,
 section, programme and branch combinations within the selected term, in one
-transaction. Blank programme or branch values match only unlabelled rows.
+transaction. A class keeps its id when its time, room or teacher changes, so
+students keep their electives and changes. Classes that students chose and that
+are missing from the file are deleted only with --force. Blank programme or branch values match only unlabelled rows.
 """
 import argparse
 import csv
@@ -24,6 +26,7 @@ from psycopg2 import sql
 server = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(server), str(server / "rag")]
 from db.connection import get_conn
+from db.timetable_rows import replace_rows
 from pipeline.timetable.service import parse_day, TimetableError, VALID_SESSION_TYPES
 
 _REQUIRED = ("year", "sem", "sec", "day", "start_time", "end_time", "course_code", "course_name")
@@ -44,7 +47,7 @@ def _slot(row, semester):
             *(row.get(key) or None for key in _OPTIONAL), semester)
 
 
-def import_csv(path: str, replace_cohort: bool = False, semester: str | None = None) -> int:
+def import_csv(path: str, replace_cohort: bool = False, semester: str | None = None, force: bool = False) -> int:
     semester = (semester or os.getenv("CURRENT_SEMESTER_LABEL") or "").strip() or None
     slots = []
     with open(path, newline="", encoding="utf-8-sig") as source:
@@ -76,11 +79,15 @@ def import_csv(path: str, replace_cohort: bool = False, semester: str | None = N
         if replace_cohort:
             cohort_indexes = [_COLUMNS.index(name) for name in ("year", "sem", "sec", "program", "branch")]
             for cohort in {tuple(slot[index] for index in cohort_indexes) for slot in slots}:
-                cur.execute("""
-                    DELETE FROM timetable_master WHERE year=%s AND sem=%s AND sec=%s
+                inserted += replace_rows(cur, sql.SQL("""
+                    year=%s AND sem=%s AND sec=%s
                     AND program IS NOT DISTINCT FROM %s AND branch IS NOT DISTINCT FROM %s
                     AND semester_label IS NOT DISTINCT FROM %s
-                """, (*cohort, semester))
+                """), (*cohort, semester), [
+                    dict(zip(_COLUMNS, slot)) for slot in slots
+                    if tuple(slot[index] for index in cohort_indexes) == cohort
+                ], force=force)[0]
+            return inserted
         for slot in slots:
             cur.execute(insert, slot + slot)
             inserted += cur.rowcount
@@ -91,10 +98,12 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("csv_path")
     parser.add_argument("--replace-cohort", action="store_true")
+    parser.add_argument("--force", action="store_true",
+                        help="with --replace-cohort: also delete classes that students chose or changed")
     parser.add_argument("--semester", help="Semester label used by AURA's timetable queries")
     args = parser.parse_args()
     try:
-        count = import_csv(args.csv_path, args.replace_cohort, args.semester)
+        count = import_csv(args.csv_path, args.replace_cohort, args.semester, args.force)
     except ValueError as exc:
         parser.exit(2, f"{exc}\n")
     print(f"Imported {count} timetable slots.")
