@@ -94,7 +94,7 @@ jobs:
           docker run --name aura-memory --memory=512m --memory-swap=512m --cpus=0.1 \
             --network aura-memory-ci --env-file render.env \
             --mount type=bind,src="$GITHUB_WORKSPACE/.github/scripts/render_memory_probe.py",dst=/tmp/render_memory_probe.py,readonly \
-            -e ENV=production -e PROD_FRONTEND_ORIGIN=http://127.0.0.1:3000 \
+            -e ENV=production -e PROD_FRONTEND_ORIGIN=https://aura.example.org \
             -e AUTH_DB_URL=postgresql://postgres:test-only-password@postgres:5432/aura_memory_test \
             -e REDIS_URL=redis://redis:6379/0 \
             -e INTERNAL_JWT_SECRET=test-internal-secret-for-auth-middleware \
