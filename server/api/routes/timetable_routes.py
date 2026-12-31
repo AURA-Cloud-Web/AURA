@@ -293,7 +293,7 @@ def get_cohort_profile(identity: Identity = Depends(require_identity)):
         raise HTTPException(status_code=403, detail="Only students have a cohort profile.")
     
     rows = db_conn.query(
-        "SELECT current_year, current_sem, current_sec, current_lab_group, COALESCE(timetable_dept, dept) AS dept "
+        "SELECT current_year, current_sem, current_sec, current_lab_group, cohort_term, COALESCE(timetable_dept, dept) AS dept "
         "FROM user_identity_map WHERE erp_id = %s AND is_active = TRUE",
         (identity.erp_id,),
     )
@@ -308,7 +308,7 @@ def get_cohort_profile(identity: Identity = Depends(require_identity)):
             "is_configured": False
         }
         
-    row = rows[0]
+    row = service.current_cohort(rows[0])
     year = row.get("current_year")
     sem = row.get("current_sem")
     sec = row.get("current_sec")
