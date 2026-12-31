@@ -304,16 +304,35 @@ def validate_draft(draft, u, role):
     return clean
 
 
+# Words that point back at the part before: "find my next exam, then add a reminder for it".
+_POINTS_BACK = re.compile(
+    r"\b(?:it|its|that|those|these|them|their|they|there|one|ones|same|accordingly|result|above)\b"
+    r"|\bthis(?!\s+(?:week|weekend|month|semester|sem|term|year|morning|afternoon|evening|\w+day)\b)"
+    r"|\b(?:based on|according to|using) (?:this|that|it)\b|\bbefore\b|\bafter\b", re.IGNORECASE)
+
+
+def stands_alone(question):
+    """Whether a part can be done without the one before, although "then" joins them."""
+    return question.standalone_resolved and not question.unresolved_references and not _POINTS_BACK.search(
+        f"{question.original_text} {question.standalone_query}")
+
+
 def dependencies(u, compound):
     owner = {}
     for q in u.question_records:
         for k in q.source_clause_ids:
             owner.setdefault(k, []).append(q.question_id)
     deps, alternatives, conditions = {}, {}, {}
+    # "Show my timetable, then tell me the hostel fees" is an order of telling, not a dependency.
+    alone = {q.question_id for q in u.question_records if stands_alone(q)}
+    only_order = {(source, key) for edge in compound.relationships if edge.relationship == "SEQUENCE"
+                  for source in (edge.source_id, *owner.get(edge.source_id, ()))
+                  for key in owner.get(edge.target_id, ()) if key in alone}
     for q in u.question_records:
         refs = []
         for ref in q.depends_on:
-            refs.extend(owner.get(ref, [ref]))
+            if (ref, q.question_id) not in only_order:
+                refs.extend(owner.get(ref, [ref]))
         deps[q.question_id] = refs
         conditions[q.question_id] = []
     for edge in compound.relationships:
@@ -328,7 +347,7 @@ def dependencies(u, compound):
             group = alternatives.setdefault(source, "alt:" + source)
             alternatives[target] = group
         for key in owner[target]:
-            if edge.relationship in {"CONDITION", "DEPENDS_ON", "SEQUENCE"}:
+            if edge.relationship in {"CONDITION", "DEPENDS_ON", "SEQUENCE"} and (source, key) not in only_order:
                 deps[key].extend(owner[source])
             if edge.relationship == "CONDITION":
                 conditions[key].append(source)
