@@ -6,11 +6,27 @@ Publish this directory together with vectors generated from its metadata.json.
 """
 import argparse
 import hashlib
+import os
 import json
 import re
 import sys
 from collections import Counter, defaultdict
 from pathlib import Path
+
+
+def chunking_fingerprint(data, *, code=None):
+    """Track shared inputs even when an individual document has not changed."""
+    root = code or Path(__file__).with_name("chunking")
+    inputs = {p.name: source_file_hash(p.read_text(encoding="utf-8")) for p in root.glob("*.py")}
+    for key in ("AURA_HIERARCHICAL_CHUNK_IDS", "EMBEDDING_PROVIDER"):
+        inputs[key] = os.getenv(key, "").strip().lower()
+    faculty = data / "faculty"
+    for path in sorted(faculty.rglob("*.md")):
+        if path.parent == faculty or path.stem.endswith("_list") or path.stem == "adjunct_faculty":
+            continue
+        match = re.search(r"^title:[ \t]*([^\r\n]+)", path.read_text(encoding="utf-8"), re.M)
+        inputs[path.relative_to(data).as_posix()] = match.group(1).strip() if match else path.stem
+    return hashlib.sha256(json.dumps(inputs, sort_keys=True).encode()).hexdigest()
 
 
 def source_file_hash(text):
@@ -155,7 +171,7 @@ def build(data, output):
     chunks, duplicate_rows = deduplicate_chunks(chunks)
     counts = Counter(c['relative_path'].removeprefix('data/') for c in chunks)
     coverage.update(counts)
-    manifest = {'coverage': coverage, 'aliases': aliases, 'errors': errors,
+    manifest = {'chunking_sha256': chunking_fingerprint(data), 'coverage': coverage, 'aliases': aliases, 'errors': errors,
                 'duplicate_chunk_rows_removed': duplicate_rows, 'chunk_count': len(chunks)}
     (output / 'coverage.json').write_text(json.dumps(manifest, indent=2), encoding='utf-8', newline='\n')
     if errors:

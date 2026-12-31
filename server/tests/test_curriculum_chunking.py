@@ -21,7 +21,7 @@ def processor(monkeypatch):
 
     monkeypatch.setitem(sys.modules, "chunker", SimpleNamespace(
         tokenizer=tokenize, split_section=lambda text: [text]))
-    for name in ("parser", "section_extracter", "markdown_tables", "chunk_id_generator", "metadata_extractors",
+    for name in ("chunk_quality", "parser", "section_extracter", "markdown_tables", "chunk_id_generator", "metadata_extractors",
                  "program_names", "line_splitter", "process_corpus"):
         spec = importlib.util.spec_from_file_location(name, CHUNKING / f"{name}.py")
         module = importlib.util.module_from_spec(spec)
