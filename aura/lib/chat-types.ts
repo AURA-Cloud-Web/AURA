@@ -549,6 +549,8 @@ export interface AppointmentRecord {
   participants: BookingParticipantRecord[]
   created_at?: string | null
   updated_at?: string | null
+  /** What the viewer can do with this booking. */
+  actions?: string[]
 }
 
 export interface BookingAuditEntry {

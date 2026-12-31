@@ -742,17 +742,16 @@ class TestCalendarPhase4McpChat:
         )
         assert stat["booking"]["status"].lower() == "confirmed"
 
-        resched = calendar_mcp_client.execute_phase4_mcp_tool(
-            "reschedule_appointment",
-            {
-                "booking_id": bid,
-                "new_start_at": f"{FUTURE_WED.isoformat()}T15:00:00+05:30",
-                "new_end_at": f"{FUTURE_WED.isoformat()}T15:30:00+05:30",
-                "reason": "Lab extended",
-            },
-            _student(),
-            confirm=True,
-        )
+        new_time = {
+            "booking_id": bid,
+            "new_start_at": f"{FUTURE_WED.isoformat()}T15:00:00+05:30",
+            "new_end_at": f"{FUTURE_WED.isoformat()}T15:30:00+05:30",
+            "reason": "Lab extended",
+        }
+        # The professor agreed to this time, so only the professor moves it.
+        by_student = calendar_mcp_client.execute_phase4_mcp_tool("reschedule_appointment", new_time, _student(), confirm=True)
+        assert by_student["status"] == "forbidden"
+        resched = calendar_mcp_client.execute_phase4_mcp_tool("reschedule_appointment", new_time, _faculty(), confirm=True)
         assert resched["status"] in ("rescheduled", "confirmed")
 
         canc = calendar_mcp_client.execute_phase4_mcp_tool(
@@ -1239,7 +1238,7 @@ class TestCalendarPhase4McpChat:
                 requires_confirmation=True,
                 verification_method="booking_record_check",
             ),
-            stu,
+            fac,
             CalendarIntentType.MANAGE_APPOINTMENT,
         )
         assert r_resch.overall_status == PlanStatus.COMPLETED

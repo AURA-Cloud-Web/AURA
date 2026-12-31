@@ -3089,6 +3089,14 @@ class TestCalendarPhase4ApiSecurity:
         )
         assert b_dup.status_code == 409
 
+        # The student cannot move the time the faculty member agreed to
+        moved_alone = client.post(
+            f"/calendar/bookings/{bid}/reschedule",
+            json={"revision": rev2, "start_at": f"{FUTURE_WED.isoformat()}T15:30:00+05:30", "duration_minutes": 30},
+            headers=stu_hdrs,
+        )
+        assert moved_alone.status_code == 403 and "send a new request" in moved_alone.json()["detail"]
+
         # Reschedule via /reschedule and audit log lookup
         b_resch = client.post(
             f"/calendar/bookings/{bid}/reschedule",
@@ -3098,7 +3106,7 @@ class TestCalendarPhase4ApiSecurity:
                 "duration_minutes": 30,
                 "reason": "Updated slot",
             },
-            headers=stu_hdrs,
+            headers=fac_hdrs,
         )
         assert b_resch.status_code == 200 and b_resch.json()["status"] in ("rescheduled", "confirmed")
 
@@ -3255,7 +3263,7 @@ class TestCalendarPhase4ApiSecurity:
         assert client.patch(
             f"/calendar/bookings/{bid}",
             json={"start_at": f"{FUTURE_WED.isoformat()}T10:30:00+05:30", "duration_minutes": 30},
-            headers=stu_hdrs,
+            headers=fac_hdrs,
         ).status_code == 200
         p_patch1 = client.patch(
             f"/calendar/bookings/{bid}",

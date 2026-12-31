@@ -27,6 +27,8 @@ import db.connection as db_conn
 from .. import redis_client
 from ..google_calendar import audit_log, token_vault
 from . import (
+    booking_service,
+    booking_store,
     context_retriever,
     goal_engine,
     goal_store,
@@ -927,6 +929,12 @@ def run_monitoring_tick(
                     summary["failed"] += 1
             except Exception:
                 summary["failed"] += 1
+
+    try:
+        summary["bookings_expired"] = booking_store.expire_due_bookings(now_utc)
+        summary["bookings_recovered"] = booking_service.recover_stuck_bookings(now=now_utc)
+    except Exception as exc:
+        logger.warning("Booking clean-up failed (%s): %s", type(exc).__name__, exc)
 
     try:
         retry_res = notification_coordinator.process_due_notification_retries(limit=25)
