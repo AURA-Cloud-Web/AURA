@@ -159,7 +159,7 @@ def test_delete_memory_helper_filters_by_thread_id():
     existing = _merge_memory(existing, "Beta.", thread_id="b")
 
     remaining, removed = _delete_memory(existing, "a")
-    assert removed is True and "Alpha." not in remaining and "Beta." in remaining and "(tid: b)" in remaining
+    assert removed is True and "Alpha." not in remaining and "Beta." in remaining and "(tid: b;" in remaining
 
     remaining2, removed2 = _delete_memory(remaining, "missing")
     assert removed2 is False and remaining2 == remaining
@@ -379,3 +379,16 @@ def test_academic_scope_resolver_includes_tracking_flags(mock_get_tracking_flags
     assert resolver.resolve(Identity(erp_id="fac1", role="faculty"), "faculty").tracking_flags == {"dob": "2000-01-01"}
     with patch("db.connection.query", return_value=[]):
         assert resolver.resolve(Identity(erp_id="stu1", role="student"), "student").tracking_flags == {"dob": "2000-01-01"}
+
+
+def test_a_new_chat_does_not_keep_the_old_ones_for_longer(monkeypatch):
+    from pipeline.memory import user_memory
+
+    monkeypatch.setattr(user_memory, "_today", lambda: "2026-01-01")
+    old = _merge_memory("", "Asked about hostels.", thread_id="a")
+    assert "day: 2026-01-01" in old
+    monkeypatch.undo()
+    assert user_memory._display_from_storage(old) == ""
+    assert "hostels" not in _merge_memory(old, "Asked about fees.", thread_id="b")
+    undated = "## Prior Thread Memory (tid: a)\nAsked about buses."
+    assert "buses" in _merge_memory(undated, "Asked about fees.", thread_id="b")

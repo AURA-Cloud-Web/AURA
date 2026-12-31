@@ -1,5 +1,6 @@
 """Old log rows are deleted from a real PostgreSQL, and nothing else is."""
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -47,9 +48,18 @@ def test_a_wrong_setting_never_deletes(monkeypatch, raw, days):
     assert log_retention.retention_days() == days
 
 
-def test_zero_days_starts_nothing(monkeypatch):
-    monkeypatch.setenv("AUTH_DB_URL", "postgresql://unused")
-    monkeypatch.setenv("AURA_LOG_RETENTION_DAYS", "0")
-    monkeypatch.setattr(log_retention, "_thread", None)
-    log_retention.start()
-    assert log_retention._thread is None
+def test_zero_days_keeps_the_logs_and_still_deletes_expired_memory(monkeypatch):
+    done = []
+    monkeypatch.setattr(log_retention, "_stop", SimpleNamespace(wait=lambda _: bool(done)))
+    monkeypatch.setattr(log_retention, "delete_expired_memories", lambda: done.append("memory") or 1)
+    monkeypatch.setattr(log_retention, "delete_old_rows", lambda _: done.append("logs"))
+    log_retention._loop(0)
+    assert done == ["memory"]
+
+
+def test_only_expired_memory_is_deleted(postgres_db):
+    connection.execute((Path(connection.__file__).parent / "migrations/016_chat_memory.sql").read_text(encoding="utf-8"))
+    connection.execute("""INSERT INTO user_memories VALUES
+        ('old', 'a', now() - interval '1 hour'), ('new', 'b', now() + interval '1 hour')""")
+    assert log_retention.delete_expired_memories() == 1
+    assert [row["account"] for row in connection.query("SELECT account FROM user_memories")] == ["new"]

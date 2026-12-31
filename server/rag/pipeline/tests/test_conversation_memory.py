@@ -390,6 +390,10 @@ def test_other_chats_are_not_read_or_injected_by_default(monkeypatch):
     store.get.assert_not_called()
     assert "OTHER CHAT" not in aura.ask.call_args.kwargs["summary"]
     assert "this chat" in aura.ask.call_args.kwargs["summary"]
+    store.merge.assert_not_called()
+
+    monkeypatch.setenv("AURA_INJECT_USER_MEMORY", "true")
+    chat_routes._ask_with_memory_inner(request, identity, [], None, None)
     store.merge.assert_called_once()
 
 
