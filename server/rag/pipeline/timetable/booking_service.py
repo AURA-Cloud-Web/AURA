@@ -475,8 +475,8 @@ def _resolve_participant_entries(
             prole = ParticipantRole.REQUIRED
             is_req = True
 
-        if not query:
-            continue
+        if not query or item is None:
+            raise ValueError("Each participant needs an identifier.")
         dp = directory_service.resolve_participant(query, requester_identity=requester_identity)
         if dp.erp_id not in resolved_map:
             resolved_map[dp.erp_id] = dp
@@ -538,6 +538,8 @@ def propose_booking(
 ) -> AppointmentRecord:
     """Validate, conflict-check, and persist a new booking proposal or pending request."""
     uid, role = _actor_erp_and_role(requester_identity)
+    from .booking_schemas import _validate_tz
+    timezone_str = _validate_tz(timezone_str)
     btype = booking_type if isinstance(booking_type, BookingType) else BookingType(str(booking_type).lower())
 
     if idempotency_key:

@@ -242,6 +242,8 @@ def get_participant_availability(
     end_utc = _now_utc(end_dt)
     if start_utc >= end_utc:
         raise ValueError("start_dt must be strictly before end_dt.")
+    if end_utc - start_utc > datetime.timedelta(days=31):
+        raise ValueError("Availability searches cover at most 31 days.")
 
     holiday_set = set(holidays if holidays is not None else context_retriever.parse_academic_holidays())
     tz_name = _DEFAULT_TZ
@@ -546,11 +548,15 @@ def find_common_meeting_slots(
     end_utc = _now_utc(end_dt)
     if start_utc >= end_utc:
         raise ValueError("start_dt must be strictly before end_dt.")
+    if end_utc - start_utc > datetime.timedelta(days=31):
+        raise ValueError("Availability searches cover at most 31 days.")
 
     min_notice_cutoff = now_utc + datetime.timedelta(minutes=eff_policy.min_notice_minutes)
     max_horizon_cutoff = now_utc + datetime.timedelta(days=eff_policy.max_horizon_days)
     holiday_set = set(holidays if holidays is not None else context_retriever.parse_academic_holidays())
 
+    if len(availabilities) > 30:
+        raise ValueError("Choose at most 30 participants.")
     all_ids = [a.erp_id for a in availabilities]
     req_set = set(required_erp_ids) if required_erp_ids is not None else set(all_ids)
     opt_set = set(optional_erp_ids or []) - req_set
@@ -785,6 +791,12 @@ def get_faculty_availability(
     if isinstance(end_date, str):
         end_date = datetime.date.fromisoformat(end_date.strip())
 
+    eff_end_date = end_date or start_date
+    if (eff_end_date - start_date).days >= 31:
+        raise ValueError("Availability searches cover at most 31 days.")
+    if eff_end_date < start_date:
+        raise ValueError("end_date cannot be earlier than start_date.")
+
     try:
         fac = directory_service.resolve_faculty(
             faculty_query_or_erp_id, requester_identity=requester_identity
@@ -815,10 +827,6 @@ def get_faculty_availability(
         )
 
     tz = ZoneInfo(policy.timezone or _DEFAULT_TZ)
-    eff_end_date = end_date or start_date
-    if eff_end_date < start_date:
-        raise ValueError("end_date cannot be earlier than start_date.")
-
     start_dt = datetime.datetime.combine(start_date, datetime.time.min, tzinfo=tz)
     end_dt = datetime.datetime.combine(eff_end_date + datetime.timedelta(days=1), datetime.time.min, tzinfo=tz)
     holidays = context_retriever.parse_academic_holidays()

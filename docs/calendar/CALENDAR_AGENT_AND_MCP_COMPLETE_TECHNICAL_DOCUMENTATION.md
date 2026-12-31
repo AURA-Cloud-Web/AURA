@@ -395,7 +395,7 @@ AURA follows a layered, BFF-mediated architecture where the browser never holds 
 │   │       ├── timetable/              # agent.py, calendar_mcp_client.py, notifier.py, service.py, tool_registry.py, xlsx_parser.py
 │   │       ├── vector_store/           # entity_index.json, manifest.json, metadata.json
 │   │       └── tests/                  # 80+ unit test modules
-│   ├── scripts/                        # import_timetable_xlsx.py, import_lab_timetable.py, import_timetable_from_json.py, generate_timetables.py, build_faculty_initials.py, load_timetable.sql, benchmark_stt.py, validate_auth.py, etc.
+│   ├── scripts/                        # import_timetable_xlsx.py, import_lab_timetable.py, generate_timetables.py, build_faculty_initials.py, load_timetable.sql, benchmark_stt.py, validate_auth.py, etc.
 │   └── tests/                          # API, DB migration, launch, ingestion & probe tests
 │
 ├── services/

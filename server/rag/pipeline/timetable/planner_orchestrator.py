@@ -2555,10 +2555,11 @@ def _sync_goal_after_task_execution(
                 sched_mins += int((e_dt - s_dt).total_seconds() // 60)
 
         target_rev = goal_revision if goal_revision is not None else goal.current_revision
-        try:
-            goal = goal_store.approve_goal_revision(goal_id, erp_id, expected_revision=target_rev)
-        except (GoalRevisionMismatchError, GoalStateError):
-            pass
+        if execution.overall_status == PlanStatus.COMPLETED:
+            try:
+                goal = goal_store.approve_goal_revision(goal_id, erp_id, expected_revision=target_rev)
+            except (GoalRevisionMismatchError, GoalStateError):
+                pass
         goal = goal_store.update_goal(goal_id, erp_id, {"event_refs": updated_refs})
         return goal_store.update_goal_progress(goal_id, erp_id, scheduled_minutes=sched_mins)
     except Exception:
@@ -3191,6 +3192,13 @@ def run_goal_action_for_user(
                 ans_text = str((exec_payload or {}).get("answer") or "")
                 if "sync is disabled" in ans_text.lower():
                     raise GoalStateError(ans_text)
+            latest = task_store.get_task(goal.active_task_id, erp_id, include_expired=True)
+            if latest is None or latest.status != PlanStatus.COMPLETED:
+                if isinstance(exec_payload, dict) and exec_payload.get("action_required"):
+                    return {"goal": serialize_goal(goal_store.get_goal(goal_id, erp_id) or goal),
+                            "revision": target_rev, "action_required": exec_payload["action_required"],
+                            "message": exec_payload.get("answer") or "Calendar changes did not complete."}
+                raise GoalStateError("The calendar plan did not complete. Review the plan before retrying.")
         try:
             _ = goal_store.approve_goal_revision(goal_id, erp_id, expected_revision=target_rev)
         except (GoalRevisionMismatchError, GoalStateError):
