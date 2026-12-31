@@ -22,7 +22,9 @@ from __future__ import annotations
 import json
 import logging
 import os
+import re
 import datetime
+import hashlib
 import urllib.parse
 import uuid
 import zoneinfo
@@ -119,6 +121,14 @@ def _semester_end_date() -> datetime.date:
 def _slot_key(slot: dict) -> str:
     """Stable idempotency key — the AURA slot's primary key ID."""
     return str(slot["id"])
+
+
+def _new_event_id(erp_id: str, slot_key: str) -> str:
+    """The id a class gets in Google Calendar. The same class always gets the same one, so sending it twice makes one event.
+
+    Google takes the letters a to v and digits.
+    """
+    return "aura" + hashlib.sha256(f"{erp_id}|{slot_key}".encode()).hexdigest()
 
 
 def _next_occurrence(
@@ -281,6 +291,66 @@ def _find_managed_event_by_slot_key(
         ):
             return item
     return None
+
+
+def _find_class_events(calendar_id: str, headers: dict) -> dict[str, list[dict]]:
+    """The classes of this semester that AURA put into a calendar, by slot key. Includes ones it no longer keeps track of."""
+    today = f"{datetime.date.today():%Y%m%d}"
+    found: dict[str, list[dict]] = {}
+    params: dict[str, Any] = {"privateExtendedProperty": "aura_managed=true", "maxResults": 250, "showDeleted": "false"}
+    for _ in range(20):
+        page = with_backoff(
+            lambda: http_transport(requests).get(
+                _EVENTS_URL.format(cal_id=calendar_id), headers=headers, params=params, timeout=GOOGLE_HTTP_TIMEOUT,
+            ),
+            operation="find_class_events",
+        ).json()
+        for item in page.get("items") or []:
+            key = ((item.get("extendedProperties") or {}).get("private") or {}).get("aura_slot_key")
+            until = re.search(r"UNTIL=(\d{8})", " ".join(item.get("recurrence") or []))
+            if key and item.get("id") and until and until[1] >= today:
+                found.setdefault(key, []).append(item)
+        if not page.get("nextPageToken"):
+            break
+        params["pageToken"] = page["nextPageToken"]
+    return found
+
+
+def _create_class_event(calendar_id: str, erp_id: str, slot_key: str, body: dict, headers: dict) -> dict:
+    """Create the event of a class, or take the one it already has."""
+    url = _EVENTS_URL.format(cal_id=calendar_id)
+    try:
+        return with_backoff(
+            lambda: http_transport(requests).post(
+                url, headers=headers, json={**body, "id": _new_event_id(erp_id, slot_key)}, timeout=GOOGLE_HTTP_TIMEOUT,
+            ),
+            operation="create_class_event",
+        ).json()
+    except requests.HTTPError as exc:
+        if exc.response is None or exc.response.status_code != 409:
+            raise
+    return _take_class_event(calendar_id, erp_id, slot_key, body, headers)
+
+
+def _take_class_event(calendar_id: str, erp_id: str, slot_key: str, body: dict, headers: dict) -> dict:
+    """The id is in use: by an earlier attempt, or by an event that was removed, which Google keeps and can bring back."""
+    url = _EVENTS_URL.format(cal_id=calendar_id)
+    try:
+        return with_backoff(
+            lambda: http_transport(requests).patch(
+                f"{url}/{_new_event_id(erp_id, slot_key)}",
+                headers=headers, json={**body, "status": "confirmed"}, timeout=GOOGLE_HTTP_TIMEOUT,
+            ),
+            operation="take_class_event",
+        ).json()
+    except requests.HTTPError as exc:
+        if exc.response is None or exc.response.status_code not in (400, 404, 410):
+            raise
+    # It cannot be brought back. Let Google choose an id.
+    return with_backoff(
+        lambda: http_transport(requests).post(url, headers=headers, json=body, timeout=GOOGLE_HTTP_TIMEOUT),
+        operation="create_class_event_again",
+    ).json()
 
 
 def _get_calendar_event(calendar_id: str, event_id: str, headers: dict) -> dict | None:
@@ -580,6 +650,17 @@ def sync_timetable(
     filtered_slots = _filter_slots(timetable_slots, scope, subject_code, tz=tz)
     filtered_slots = with_course_names({"timetable": filtered_slots})["timetable"]
 
+    new_calendars = {
+        exam_cal_id if exam_cal_id and slot.get("session_type") == "exam" else cal_id
+        for slot in filtered_slots if _slot_key(slot) not in existing
+    }
+    untracked: dict[str, dict[str, list[dict]]] = {}
+    for calendar in new_calendars:
+        try:
+            untracked[calendar] = _find_class_events(calendar, hdrs)
+        except (MaxRetriesExceeded, requests.RequestException, ValueError) as exc:
+            logger.warning("Could not look for earlier class events: %s", _sanitize_error_reason(exc))
+
     seen_keys: set[str] = set()
     created = updated = skipped = removed = merged = 0
     errors: list[str] = []
@@ -635,6 +716,19 @@ def sync_timetable(
             existing.pop(key)
             removed += 1
 
+        if key not in existing and untracked.get(target_cal, {}).get(key):
+            # An event that was kept, or that a lost answer left behind. Take it instead of adding a copy.
+            earlier, *copies = untracked[target_cal][key]
+            for copy in copies:
+                try:
+                    _delete_calendar_event(target_cal, copy["id"], hdrs)
+                    removed += 1
+                except (MaxRetriesExceeded, requests.RequestException) as exc:
+                    logger.warning("Could not remove a copy of a class: %s", _sanitize_error_reason(exc))
+            existing[key] = (earlier["id"], None)
+            existing_etags[key] = earlier.get("etag")
+            record_synced_event(erp_id, key, earlier["id"], None, calendar_id=target_cal, etag=earlier.get("etag"))
+
         if key in existing:
             event_id, stored_hash = existing[key]
 
@@ -663,7 +757,7 @@ def sync_timetable(
             batch_ops.append({
                 "method":     "POST",
                 "url":        f"/calendar/v3/calendars/{target_cal}/events",
-                "body":       body,
+                "body":       {**body, "id": _new_event_id(erp_id, key)},
                 "content_id": f"create_{key}",
             })
             op_meta.append({"action": "create", "key": key, "hash": s_hash,
@@ -712,6 +806,13 @@ def sync_timetable(
             body   = result.get("body", {})
 
             if meta["action"] == "create":
+                if status == 409:
+                    try:
+                        body = _take_class_event(meta["target_cal"], erp_id, meta["key"],
+                                                 {k: v for k, v in op["body"].items() if k != "id"}, hdrs)
+                        status = 200
+                    except (MaxRetriesExceeded, requests.RequestException) as exc:
+                        logger.warning("Could not take the event of slot %s: %s", meta["key"], _sanitize_error_reason(exc))
                 if status in (200, 201):
                     gid = body.get("id", "")
                     record_synced_event(
@@ -765,16 +866,7 @@ def sync_timetable(
                     try:
                         remote_event = _get_calendar_event(meta["target_cal"], meta["event_id"], hdrs)
                         if remote_event is None:
-                            resp = with_backoff(
-                                lambda: http_transport(requests).post(
-                                    _EVENTS_URL.format(cal_id=meta["target_cal"]),
-                                    headers=hdrs,
-                                    json=op["body"],
-                                    timeout=GOOGLE_HTTP_TIMEOUT,
-                                ),
-                                operation="recreate_after_412",
-                            )
-                            resp_json = resp.json()
+                            resp_json = _create_class_event(meta["target_cal"], erp_id, meta["key"], op["body"], hdrs)
                             record_synced_event(
                                 erp_id,
                                 meta["key"],
@@ -828,20 +920,7 @@ def sync_timetable(
                     # exam-calendar-or-not routing, not whichever slot the
                     # build loop above happened to process last).
                     try:
-                        resp = with_backoff(
-                            lambda: http_transport(requests).post(
-                                _EVENTS_URL.format(cal_id=meta["target_cal"]),
-                                headers=hdrs,
-                                json=_event_body(meta["slot"], tz=tz,
-                                                 reminders=reminders,
-                                                 holidays=_holidays,
-                                                 cal_id=meta["target_cal"],
-                                                 erp_id=erp_id),
-                                timeout=GOOGLE_HTTP_TIMEOUT,
-                            ),
-                            operation="recreate_deleted",
-                        )
-                        resp_json = resp.json()
+                        resp_json = _create_class_event(meta["target_cal"], erp_id, meta["key"], op["body"], hdrs)
                         gid = resp_json.get("id", "")
                         record_synced_event(
                             erp_id,
@@ -932,28 +1011,54 @@ def unsync_all(erp_id: str, *, keep_events: bool = False) -> int:
     Returns the count of events removed (or cleared from tracking).
     """
     existing = get_synced_event_map(erp_id)
-    if not existing:
-        return 0
-
     if keep_events:
         for key in existing:
             forget_synced_event(erp_id, key)
         return len(existing)
 
     try:
-        fallback_calendar = get_preferences(erp_id).get("calendar_id", "primary")
+        prefs = get_preferences(erp_id)
     except Exception:
-        fallback_calendar = "primary"
+        prefs = {}
+    fallback_calendar = prefs.get("calendar_id") or "primary"
     calendars = _stored_event_calendars(erp_id, existing)
-    headers = _make_headers(get_valid_access_token(erp_id))
-    removed = 0
-    for key, (event_id, _) in existing.items():
+    try:
+        headers = _make_headers(get_valid_access_token(erp_id))
+    except Exception:
+        if existing:
+            raise
+        return 0  # nothing that AURA knows of, and no way to look
+
+    # (calendar, event) of every class, then of copies that no table knows.
+    to_remove: dict[tuple[str, str], str] = {
+        (calendars.get(key) or fallback_calendar, event_id): key for key, (event_id, _) in existing.items()
+    }
+    for calendar in {fallback_calendar, prefs.get("exam_calendar_id") or fallback_calendar, *calendars.values()}:
         try:
-            _delete_calendar_event(calendars.get(key) or fallback_calendar, event_id, headers)
-            forget_synced_event(erp_id, key)
+            for key, events in _find_class_events(calendar, headers).items():
+                for event in events:
+                    to_remove.setdefault((calendar, event["id"]), key)
+        except (MaxRetriesExceeded, requests.RequestException, ValueError) as exc:
+            logger.warning("Could not look for untracked class events: %s", _sanitize_error_reason(exc))
+
+    removed = 0
+    failed_ops: list[dict] = []
+    for (calendar, event_id), key in to_remove.items():
+        tracked = existing.get(key, (None, None))[0] == event_id
+        try:
+            _delete_calendar_event(calendar, event_id, headers)
+            if tracked:
+                forget_synced_event(erp_id, key)
             removed += 1
         except (MaxRetriesExceeded, requests.RequestException) as exc:
             logger.warning("Failed to remove synced event %s for %s: %s", event_id, erp_id, exc)
+            failed_ops.append({
+                "action": "delete", "slot_key": key if tracked else event_id, "event_id": event_id, "target_cal": calendar,
+            })
+    if failed_ops:
+        from .retry_queue import enqueue_failed_slots
+
+        enqueue_failed_slots(erp_id, [], failed_ops=failed_ops)
     return removed
 
 

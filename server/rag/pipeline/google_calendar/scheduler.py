@@ -2,7 +2,7 @@
 scheduler.py — Nightly auto-sync cron for Google Calendar.
 
 Runs at 2 AM every night (configurable via GCAL_AUTO_SYNC_HOUR env var).
-For every student who has calendar linked with write scope, triggers a
+For every student who asked for their timetable in Google Calendar, triggers a
 background sync to pick up any timetable_master changes made during the day.
 
 Integration:
@@ -54,13 +54,16 @@ def _run_nightly_sync() -> None:
         if not _claim_nightly_sync_run(run_key):
             logger.info("[scheduler] Nightly auto-sync for %s already claimed by another worker.", run_key)
             return
-        from .token_vault import _connect as _vault_connect, SCOPE_EVENTS
+        from .token_vault import _connect as _vault_connect, _supports_timetable_sync, SCOPE_EVENTS, SYNC_FULL, SYNC_PART
         from pipeline.timetable.service import StudentBatch, _CohortLookup, get_effective_timetable
         from .sync_job import enqueue_sync
+        from .timetable_sync import slots_to_follow
 
+        # Only those who asked for their classes. Others linked their calendar for the chat or for bookings.
+        asked = f" AND timetable_sync IN ('{SYNC_FULL}', '{SYNC_PART}')" if _supports_timetable_sync() else ""
         with _vault_connect() as conn:
             rows = conn.execute(
-                "SELECT erp_id FROM gcal_tokens WHERE scope = ?",
+                f"SELECT erp_id FROM gcal_tokens WHERE scope = ?{asked}",
                 (SCOPE_EVENTS,),
             ).fetchall()
 
@@ -99,7 +102,7 @@ def _run_nightly_sync() -> None:
                     dept=dept,
                 )
                 effective = get_effective_timetable(cohort, batch)
-                slots = effective.get("timetable", [])
+                slots = slots_to_follow(erp_id, effective.get("timetable", []))
                 if slots:
                     enqueue_sync(erp_id, slots, scope="full", nightly=True)
                     synced += 1
