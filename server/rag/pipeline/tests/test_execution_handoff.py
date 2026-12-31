@@ -843,3 +843,5 @@ def test_action_cues_distinguish_instructions_from_execution():
     from pipeline.plan_validation.write_cues import requests_write
     assert not requests_write("How do I book a meeting?")
     assert requests_write("Please book a meeting")
+    assert requests_write("Modify my record")
+    assert requests_write("How do I book a meeting? Please cancel my calendar event.")

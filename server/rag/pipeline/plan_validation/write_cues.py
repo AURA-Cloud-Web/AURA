@@ -2,8 +2,8 @@
 import re
 
 _WRITE_ACTION_RE = re.compile(
-    r"\b(?:add|create|schedule|book|delete|remove|cancel|reschedule|update|edit|post|submit|report|confirm|resolve)\b"
-    r".{0,40}\b(?:event|meeting|reminder|class|calendar|schedule|slot|review|issue)\b",
+    r"\b(?:add|create|schedule|book|delete|remove|cancel|reschedule|update|modify|edit|post|submit|report|confirm|resolve)\b"
+    r".{0,40}?\b(?:event|meeting|reminder|class|calendar|schedule|slot|review|record|issue)\b",
     re.IGNORECASE,
 )
 
