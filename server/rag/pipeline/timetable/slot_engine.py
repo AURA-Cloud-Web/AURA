@@ -12,6 +12,7 @@ import datetime
 from typing import Any, Optional
 from zoneinfo import ZoneInfo
 
+from . import academic_calendar
 from .goal_schemas import (
     BlockedWindow,
     DayOfWeek,
@@ -212,7 +213,7 @@ def build_busy_intervals(
     end_date = end_dt.date()
     while cur_date <= end_date:
         if cur_date.isoformat() not in holidays:
-            dow = cur_date.weekday()
+            dow = academic_calendar.class_weekday(cur_date, context.erp_id)
             for slot in context.timetable_slots:
                 if slot.get("day_of_week") != dow:
                     continue
