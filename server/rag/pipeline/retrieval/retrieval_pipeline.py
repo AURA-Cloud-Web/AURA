@@ -1148,8 +1148,8 @@ class RetrievalPipeline:
         query = get_institution_resolver().resolve(query)
 
         logger.info(
-            "retrieval_query original=%r standalone=%r search=%r",
-            original_query, standalone_query, query,
+            "retrieval query lengths original=%d standalone=%d search=%d",
+            len(original_query or ""), len(standalone_query or ""), len(query or ""),
         )
 
         future_plan = self.executor.submit(self.planner.plan, query, academic_scope, identity)
@@ -2022,58 +2022,64 @@ class RetrievalPipeline:
         return sections
 
     def _curriculum_evidence(self, question, allowed_roles, academic_scope) -> dict | None:
-        """Find a policy allocation or course objective for a narrowly matched public query."""
-        query = " ".join(re.findall(r"[a-z0-9]+", question.lower()))
-        ict = re.search(r"\bb ?tech (?:ict|information and communication technology)\b", query)
-        has_foundation_credits = (
-            re.search(r"\bfoundation (?:courses?|credits?)\b", query)
-            and re.search(r"\bcredits?\b", query)
-        )
-        other_scope = re.search(
-            r"\b(?:minor|honours?|honors?|evd|csai|ece|mn ?c|latest|current|revised|new)\b", query
-        )
-        remaining_query = query[:ict.start()] + " " + query[ict.end():] if ict else query
-        comparison = re.search(r"\b(?:and|or|compare|comparison|versus|vs|between|than|m ?tech)\b", remaining_query)
-        if ict and has_foundation_credits and not (other_scope or comparison or re.search(r"\b20\d{2}\b", query)):
-            section = {
-                "relative_path": "data/academics/academic_requirements/academic_requirements_for_btech_ict_program_2021_22.md",
-                "h2": "9. Award of Degree",
-                "programme_id": "btech-ict",
-            }
-            fact = re.compile(r"\b\d+\s+(?:credits?\s+(?:from\s+)?)?foundation\b", re.I)
-        elif (
-            re.search(r"\b(?:embedded hardware design|el ?203)\b", query)
-            and re.search(r"\b(?:about|covers?|covered|describe|contents?|objectives?|topics?|learn|what is)\b", query)
-            and not re.search(r"\bsemester (?!4\b|iv\b)(?:[1-8]|[ivx]+)\b", query)
-            and not re.search(
-                r"\b(?:ict|minor|honours?|honors?|csai|ece|mn ?c|m ?tech|credits?|prerequisites?|instructor|timetable|exam)\b",
-                query,
-            )
-        ):
-            section = {
-                "relative_path": "data/academics/programs_of_study/undergraduate_programs/btech_evd.md",
-                "h3": "EL203 Embedded Hardware Design (3-0-2-4)",
-                "programme_id": "btech-evd",
-            }
-            # The objective's course_code metadata can pick up a protocol in its prose.
-            # The section heading identifies the course and distinguishes it from table rows.
-            fact = re.compile(r"^Course Objective:", re.M | re.I)
-        else:
-            return None
+        """Promote public allocations and objectives identified by content and headings."""
+        from .programme_match import programmes_in
+        from .reranker import semester_numbers
 
         lexical = getattr(getattr(self, "retriever", None), "bm25", None)
         if lexical is None or "public" not in allowed_roles:
             return None
+        query = question.casefold()
+        programmes = programmes_in(question)
+        if len(programmes) > 1 or re.search(r"\b(?:minor|honours?|latest|current|compare|20\d\d)\b", query):
+            return None
+        allocation = re.search(r"\b(foundation|elective|core|compulsory|mandatory)\b", query)
+        credits = re.search(r"\bcredits?\b", query)
+        objective = re.search(r"\b(?:about|covers?|covered|describe|contents?|objectives?|topics?|learn|what is)\b", query)
+        if credits:
+            if not allocation or not programmes:
+                return None
+        elif not objective:
+            return None
         filters = self._combine_filters(
-            {**section, "authorization": {"$in": ["public"]}},
-            self._academic_scope_filter(academic_scope),
-        )
-        hits = lexical.retrieve(question, top_k=8, metadata_filter=filters, allowed_roles=allowed_roles)
-        return next((
-            hit for hit in self._eligible_results(hits, academic_scope)
-            if "public" in hit["metadata"].get("authorization", ())
-            and fact.search(hit["metadata"]["text"])
-        ), None)
+            {"authorization": {"$in": ["public"]}}, self._academic_scope_filter(academic_scope))
+        hits = lexical.retrieve(question, top_k=20, metadata_filter=filters, allowed_roles=allowed_roles)
+        hits = [hit for hit in self._eligible_results(hits, academic_scope)
+                if "public" in hit["metadata"].get("authorization", ())
+                and (not programmes or hit["metadata"].get("programme_id") in programmes)]
+        if credits:
+            categories = re.findall(r"\b(?:foundation|elective|core|compulsory|mandatory)\b", query)
+            for hit in hits:
+                meta = hit["metadata"]
+                if meta.get("category") == "policies" and any(
+                    re.search(rf"\b\d+\s+(?:credits?\s+(?:from\s+)?)?{term}\b.{{0,40}}credits?\b", meta["text"], re.I)
+                    for term in categories
+                ):
+                    return hit
+            return None
+
+        semester = re.search(r"\bsem(?:ester)?\s*([ivx]+|\d+)\b", query)
+        for hit in hits:
+            meta = hit["metadata"]
+            if not re.search(r"^Course Objectives?\s*:", meta["text"], re.M | re.I):
+                continue
+            heading = meta.get("h3") or meta.get("h2") or ""
+            course = re.match(r"([A-Za-z]{2,5}\s*\d{3,4}[A-Za-z]?)\s+([^(]+)", heading)
+            if not course:
+                continue
+            code, title = course.groups()
+            if not (re.search(rf"\b{re.escape(code.replace(' ', '').lower())}\b", re.sub(r"(?<=[a-z]) +(?=\d)", "", query))
+                    or title.strip().casefold() in query):
+                continue
+            if semester and not any(
+                row["metadata"].get("relative_path") == meta.get("relative_path")
+                and row["metadata"].get("course_code") == code
+                and semester_numbers(row["metadata"].get("h3")) == semester_numbers(semester[1])
+                for row in hits
+            ):
+                continue
+            return hit
+        return None
 
     def _faculty_profile_evidence(self, question, allowed_roles, academic_scope) -> dict | None:
         """Promote the requested field from one explicitly named public faculty profile."""
@@ -2307,7 +2313,7 @@ class RetrievalPipeline:
                     q, history, user_role, academic_scope, identity, hint, standalone
                 )
             except Exception as exc:  # one failing question must not sink the rest
-                logger.warning("multi-question retrieval failed for %r: %s", q, exc)
+                logger.warning("multi-question retrieval failed (%s)", type(exc).__name__)
                 from pipeline.query_diagnostics import record_degraded
                 record_degraded('retrieval.subquery_failed')
                 return {"error": exc}
@@ -2604,7 +2610,7 @@ class RetrievalPipeline:
         # filter applied to both paths below, not just a reranker-side boost.
         recency_filter = None if _skip_recency else self._recency_filter(plan, query)
         if recency_filter:
-            logger.info("recency hard filter for %r: %s", query, recency_filter)
+            logger.info("recency hard filter applied")
 
         # 1. Entity Path. The student's own programme is added only for
         # programme questions (see PROGRAMME_INTENTS).
@@ -2875,8 +2881,7 @@ class RetrievalPipeline:
         # above this still preferred it first.
         if not eligible and recency_filter and not _skip_recency:
             logger.info(
-                "Recency hard filter (%s) returned zero candidates for %r; retrying without it.",
-                recency_filter, query,
+                "Recency filter returned zero candidates, retrying without it.",
             )
             return self._retrieve_dual_path(
                 query, plan, allowed_roles=allowed_roles, academic_scope=academic_scope, _skip_recency=True,
