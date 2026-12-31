@@ -20,6 +20,7 @@ import { getUserMessage, toastAppError, toastError, toastRetry, toastSuccess, to
 import { AppError, ErrorCode, isAbortError } from "@/lib/errors"
 import { toCalendarSyncAction } from "@/components/features/chat-ui/calendar-sync-presentation"
 import { readProfile, writeProfile } from "@/lib/personal-profile"
+import { RECORDING_TYPES, recordingName } from "@/lib/recording"
 import { loadWhenShown } from "@/lib/shown-again"
 import { MAX_SAVED_THREADS, foldedSourceCount, prepareBackendHistory, prepareHistorySnapshot } from "@/lib/chat-history"
 
@@ -1648,23 +1649,8 @@ export function useAuraChat() {
     async (blob: Blob) => {
       setIsTranscribing(true)
       try {
-        const mimeType = blob.type
-        let extension = "webm"
-        if (mimeType) {
-          const match = mimeType.match(/audio\/([^;]+)/)
-          if (match && match[1]) {
-            extension = match[1].toLowerCase()
-          }
-        }
-        if (extension === "mpeg") extension = "mp3"
-        if (extension.includes("aac")) extension = "aac"
-        if (extension.includes("wav")) extension = "wav"
-        if (extension.includes("mp4")) extension = "mp4"
-        if (extension.includes("webm")) extension = "webm"
-        if (extension.includes("ogg")) extension = "ogg"
-
         const form = new FormData()
-        form.append("audio", blob, `recording.${extension}`)
+        form.append("audio", blob, recordingName(blob.type))
         const res = await apiFetch("/api/speech", { method: "POST", body: form })
         if (!res.ok) {
           const err = await appErrorFromResponse(res)
@@ -1700,15 +1686,9 @@ export function useAuraChat() {
       return
     }
     try {
-      const mimeTypes = [
-        "audio/webm",
-        "audio/mp4",
-        "audio/ogg",
-        "audio/wav",
-      ]
       let detectedMimeType = ""
       if (typeof MediaRecorder !== "undefined") {
-        for (const type of mimeTypes) {
+        for (const type of RECORDING_TYPES) {
           if (MediaRecorder.isTypeSupported(type)) {
             detectedMimeType = type
             break

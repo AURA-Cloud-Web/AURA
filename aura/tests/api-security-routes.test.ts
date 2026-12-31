@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs"
 // @vitest-environment node
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { jsonRequest, jsonResponse, makeUserSession } from "./helpers/test-utils"
@@ -18,6 +19,7 @@ vi.mock("@/lib/auth/internal-jwt", () => {
   }
 })
 
+import { RECORDING_TYPES, recordingName } from "../lib/recording"
 import { POST as speechPost } from "../app/api/speech/route"
 import { POST as pushSubscribePost } from "../app/api/push/subscribe/route"
 import { GET as getUserBindings } from "../app/api/admin/users/[erpId]/bindings/route"
@@ -25,6 +27,13 @@ import { DELETE as deleteBinding } from "../app/api/admin/bindings/[bindingId]/r
 import { GET as getQueryDetail } from "../app/api/admin/queries/[id]/route"
 import { GET as adminQueriesGet } from "../app/api/admin/queries/route"
 import { GET as timetableChangesGet } from "../app/api/timetable/changes/route"
+
+it.each([...RECORDING_TYPES, "audio/webm;codecs=opus", "video/webm", "audio/x-wav", "audio/mpeg", ""])(
+  "gives a recording of type %s a name the backend accepts", (type) => {
+    const allowed = readFileSync("../server/api/schemas.py", "utf8").match(/ALLOWED_AUDIO = \{(.*)\}/)![1]
+    expect(allowed).toContain(`"${recordingName(type).replace("recording", "")}"`)
+  },
+)
 
 describe("API BFF security & error-unwrapping routes", () => {
   beforeEach(() => {
@@ -36,6 +45,8 @@ describe("API BFF security & error-unwrapping routes", () => {
   it.each([
     ["audio/webm;codecs=opus", "recording.webm", 200],
     ["audio/ogg;codecs=opus", "recording.ogg", 200],
+    ["audio/mp4", "recording.mp4", 200],
+    ["audio/mp4;codecs=mp4a.40.2", recordingName("audio/mp4;codecs=mp4a.40.2"), 200],
     ["audio/aac", "recording.aac", 400],
   ] as const)("handles /api/speech MIME %s (%s -> %i)", async (mime, name, expectedStatus) => {
     const form = new FormData()

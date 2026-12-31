@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server"
 import { z } from "zod"
-import { isValidIdSegment, proxyCalendarRequest } from "@/lib/api/calendar-proxy"
+import { isValidErpId, proxyCalendarRequest } from "@/lib/api/calendar-proxy"
 
 const dateSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Date must be YYYY-MM-DD")
 
@@ -16,7 +16,7 @@ export async function GET(
   { params }: { params: Promise<{ facultyId: string }> },
 ) {
   const { facultyId } = await params
-  if (!isValidIdSegment(facultyId)) {
+  if (!isValidErpId(facultyId)) {
     return NextResponse.json({ error: "Invalid faculty ID." }, { status: 400 })
   }
 
