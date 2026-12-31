@@ -112,7 +112,7 @@ def test_used_up_limit_names_the_helplines_where_they_may_matter(monkeypatch, st
 
     monkeypatch.setattr(chat_routes, "_prepare_request", prepared)
     monkeypatch.setattr(chat_routes, "_start_worker", limit)
-    monkeypatch.setattr(chat_routes, "_chat_reservation", lambda *_: SimpleNamespace(refund=lambda: None))
+    monkeypatch.setattr(chat_routes, "_chat_reservation", lambda *_: SimpleNamespace(refund=lambda *_: None))
     for message, named in (("i feel so alone and hopeless", True), ("When is the library open?", False)):
         with pytest.raises(HTTPException) as refused:
             asyncio.run(ask(message, stream))
