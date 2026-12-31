@@ -36,8 +36,11 @@ jobs:
           BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
         run: |
           if [ -z "$BACKUP_REPO$GH_TOKEN$DATABASE_URL$BACKUP_PASSPHRASE" ]; then
-            echo "::notice::Backups are not set up yet. docs/backups.md has the steps."
-            exit 0
+            # A copy of the repository has nothing to back up. In the project itself a green run
+            # would say that there is a backup.
+            [ "$GITHUB_REPOSITORY" = AURA-Cloud-Web/AURA ] || exit 0
+            echo "::error::There is no backup. docs/backups.md has the steps to set it up."
+            exit 1
           fi
           for name in BACKUP_REPO GH_TOKEN DATABASE_URL BACKUP_PASSPHRASE; do
             [ -n "${!name}" ] || { echo "::error::$name is empty. See docs/backups.md."; exit 1; }

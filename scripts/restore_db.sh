@@ -42,4 +42,19 @@ run 'pg_restore --list /work/plain | grep -vE " (SCHEMA|COMMENT|ACL) - (SCHEMA )
 
 # New tables on Supabase are open to its public API by default. Close them, as the migrations do.
 run 'exec psql "$TARGET_URL" -Xq -v ON_ERROR_STOP=1' < "$here/../server/db/migrations/015_revoke_data_api_access.sql"
+
+# The backend reads private rows as aura_app. A dump holds neither the membership nor the right to use
+# the schema, and the migration that gives them counts as done in the restored database.
+run 'exec psql "$TARGET_URL" -Xq -v ON_ERROR_STOP=1' <<'SQL'
+GRANT USAGE ON SCHEMA public TO aura_app;
+DO $$ BEGIN
+  IF current_user <> 'aura_app' THEN GRANT aura_app TO CURRENT_USER; END IF;
+  -- Asked of the catalogue, because a superuser may act as anyone.
+  IF current_user <> 'aura_app' AND NOT EXISTS (
+    SELECT FROM pg_auth_members WHERE roleid = 'aura_app'::regrole AND member = current_user::regrole
+  ) THEN RAISE EXCEPTION 'The backend could not act as aura_app'; END IF;
+END $$;
+SET ROLE aura_app;
+DO $$ BEGIN PERFORM FROM user_memories; END $$;
+SQL
 echo "Restored."
