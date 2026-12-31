@@ -279,6 +279,12 @@ def test_audit_runner_pause_live_guest_output_and_settings(monkeypatch, capsys):
     record = audit.live_ask()(CASES["FC-01"])
     assert seen["identity"]["role"] == "guest" and seen["history"] == CASES["FC-01"]["history"]
     assert record["candidates"] == [path] and record["selected"] == []
+    student = audit.load_cases(questions_path=EVAL / "answer_audit_student_english.json")
+    hinglish = audit.load_cases(questions_path=EVAL / "answer_audit_guest_hinglish.json")
+    assert len(student) == len(hinglish) == 8
+    assert [case["facts"] for case in student] == [case["facts"] for case in hinglish]
+    audit.live_ask("student")(student[0])
+    assert seen["identity"]["role"] == "student"
 
     assert audit.main(["run", "--output", str(EVAL / "raw.json")]) == 1
     assert "outside this public repository" in capsys.readouterr().err

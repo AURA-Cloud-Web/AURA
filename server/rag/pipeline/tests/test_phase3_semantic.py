@@ -2,7 +2,7 @@
 
 from pipeline.tests.test_cross_node_semantic_and_planning import (
     DEV_NODE5_CASES,
-    HOLDOUT_NODE5_CASES,
+    REGRESSION_NODE5_CASES,
     VAL_NODE5_CASES,
     _make_index,
     _make_understanding_input,
@@ -11,7 +11,7 @@ from pipeline.tests.test_cross_node_semantic_and_planning import (
 
 __all__ = [
     "DEV_NODE5_CASES",
-    "HOLDOUT_NODE5_CASES",
+    "REGRESSION_NODE5_CASES",
     "VAL_NODE5_CASES",
     "_make_index",
     "_make_understanding_input",

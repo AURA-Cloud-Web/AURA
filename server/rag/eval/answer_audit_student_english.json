@@ -1,0 +1,163 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "ST-01",
+      "category": "student_english",
+      "query": "Where did Prof. Hemant Patil complete his PhD?",
+      "outcomes": [
+        "answer"
+      ],
+      "facts": [
+        [
+          "iit kharagpur"
+        ]
+      ],
+      "sources": [
+        [
+          "faculty_hemant_patil"
+        ]
+      ]
+    },
+    {
+      "id": "ST-02",
+      "category": "student_english",
+      "query": "Where did Prof. Maniklal Das earn his PhD?",
+      "outcomes": [
+        "answer"
+      ],
+      "facts": [
+        [
+          "iit bombay"
+        ]
+      ],
+      "sources": [
+        [
+          "faculty_maniklal_das"
+        ]
+      ]
+    },
+    {
+      "id": "ST-06",
+      "category": "student_english",
+      "query": "What is the counselling fee for M.Sc. (Data Science) at DAU?",
+      "outcomes": [
+        "answer"
+      ],
+      "facts": [
+        [
+          "180000"
+        ],
+        [
+          "150000"
+        ],
+        [
+          "25000"
+        ]
+      ],
+      "sources": [
+        [
+          "msc_data_science"
+        ]
+      ]
+    },
+    {
+      "id": "ST-07",
+      "category": "student_english",
+      "query": "When is Autumn 2026-27 registration scheduled in the DAU academic calendar?",
+      "outcomes": [
+        "answer"
+      ],
+      "facts": [
+        [
+          "06-07-2026"
+        ],
+        [
+          "17-07-2026"
+        ]
+      ],
+      "sources": [
+        [
+          "academic_calendar"
+        ]
+      ]
+    },
+    {
+      "id": "ST-08",
+      "category": "student_english",
+      "query": "Who has overall responsibility for the Academic Integrity Policy at DAU?",
+      "outcomes": [
+        "answer"
+      ],
+      "facts": [
+        [
+          "re:dean,? ?\\(?(?:of )?academic programs?"
+        ]
+      ],
+      "sources": [
+        [
+          "academic_integrity_policy_plagiarism_prevention_framework",
+          "plagiarism_prevention_framework_rev"
+        ]
+      ]
+    },
+    {
+      "id": "ST-09",
+      "category": "student_english",
+      "query": "What is DAU's Vision statement?",
+      "outcomes": [
+        "answer"
+      ],
+      "facts": [
+        [
+          "intellectual competitiveness"
+        ]
+      ],
+      "sources": [
+        [
+          "about_us"
+        ]
+      ]
+    },
+    {
+      "id": "ST-10",
+      "category": "student_english",
+      "query": "What is DAU's Mission statement?",
+      "outcomes": [
+        "answer"
+      ],
+      "facts": [
+        [
+          "first choice academic institut",
+          "re:first choice academic institut"
+        ]
+      ],
+      "sources": [
+        [
+          "about_us"
+        ]
+      ]
+    },
+    {
+      "id": "ST-14",
+      "category": "student_english",
+      "query": "What is the course objective of EL203 Embedded Hardware Design?",
+      "outcomes": [
+        "answer"
+      ],
+      "facts": [
+        [
+          "verilog"
+        ],
+        [
+          "embedded c"
+        ]
+      ],
+      "sources": [
+        [
+          "btech_evd"
+        ]
+      ]
+    }
+  ]
+}

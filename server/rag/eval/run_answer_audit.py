@@ -58,13 +58,13 @@ def run_setup(environ=os.environ):
     }
 
 
-def corpus_index():
-    """Chunk ID to path, and path to whether a signed-out visitor may see it."""
+def corpus_index(role="guest"):
+    """Chunk ID to path, and path to whether this audit role may see it."""
     paths, public = {}, {}
     for chunk in json.loads(METADATA.read_text(encoding="utf-8")):
         path = chunk.get("relative_path")
         paths[chunk["chunk_id"]] = path
-        public[path] = public.get(path, False) or "public" in (chunk.get("authorization") or [])
+        public[path] = public.get(path, False) or bool({"public", role} & set(chunk.get("authorization") or []))
     return paths, public
 
 
@@ -113,7 +113,7 @@ def run_questions(cases, ask, interval=20.0, records=None, save=None, sleep=time
     return records
 
 
-def live_ask():
+def live_ask(role="guest"):
     sys.path[:0] = [str(SERVER), str(SERVER / "rag")]
     from launch_evidence import capture_turn
     from rag import AURA
@@ -124,7 +124,7 @@ def live_ask():
         # No pacer: waiting inside a turn would use up AURA's own time limit.
         with capture_turn() as evidence:
             result = aura.ask(case["query"], history=case.get("history") or [], summary="",
-                              identity={"role": "guest", "erp_id": f"answer-audit-{case['id']}"})
+                              identity={"role": role, "erp_id": f"answer-audit-{case['id']}"})
         candidates, selected = stage_paths(evidence, paths)
         return {"answer": result.get("answer"), "status": result.get("status"), "failure_reason": result.get("failure_reason"),
                 "sources": unique(source.get("path") for source in result.get("sources") or [] if isinstance(source, dict)),
@@ -177,12 +177,15 @@ def main(argv=None):
     args = parser.parse_args(argv)
     try:
         cases = load_cases(args.only, args.questions)
+        # Never take an identity or role from an arbitrary question file.
+        role = "student" if args.questions.resolve() == (EVAL / "answer_audit_student_english.json").resolve() else "guest"
         if args.command == "preview":
             print(f"{len(cases)} questions, at most {3 * len(cases)} model calls")
             return 0
         if args.command == "run":
             output = outside_repository(args.output)
             payload = {"started": datetime.now(timezone.utc).isoformat(timespec="seconds"), "setup": run_setup(), "records": {}}
+            payload["setup"]["audit_role"] = role
             if output.exists():
                 if not args.resume:
                     raise ValueError("The output file exists. Add --resume or choose another path")
@@ -192,14 +195,17 @@ def main(argv=None):
                 by_id = {case["id"]: case for case in load_cases(questions_path=args.questions)}
                 payload = {**saved, "records": {key: record for key, record in saved["records"].items()
                                                 if score(by_id[key], record)["verdict"] != "infra_error"}}
-            run_questions(cases, live_ask(), args.interval, payload["records"],
+            run_questions(cases, live_ask(role), args.interval, payload["records"],
                           lambda records: write_json(output, {**payload, "records": records}))
             print(f"Saved to {output}")
             return 0
         readings = dict(word.partition("=")[::2] for word in args.read)
         if not set(readings.values()) <= {"pass", "fail"} or not set(readings) <= {case["id"] for case in cases}:
             raise ValueError("--read takes question IDs, each with =pass or =fail")
-        report = score_report(json.loads(args.input.read_text(encoding="utf-8")), cases, corpus_index()[1], readings)
+        payload = json.loads(args.input.read_text(encoding="utf-8"))
+        if (payload.get("setup") or {}).get("audit_role", "guest") != role:
+            raise ValueError("The saved results and question set have different access roles")
+        report = score_report(payload, cases, corpus_index(role)[1], readings)
     except (ValueError, OSError) as exc:
         print(f"Audit stopped: {exc}", file=sys.stderr)
         return 1

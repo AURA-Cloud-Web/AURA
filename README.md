@@ -218,9 +218,11 @@ candidates. Between them, answers returning the expected source rose from 76/165
 ([first review](reports/advanced-ai/RELEASE_EVALUATION_REVIEW.md),
 [follow-up](reports/advanced-ai/PUBLIC_PROGRAMME_RETRIEVAL_REVIEW.md)); repeat agreement missed
 the planned 90% gate, and the release owner approved an 85% cutoff. A 100-question run through
-the production chat path ([ACE-100](reports/ace100/ACE100_VALIDATION_REPORT.md)) cut hard failures
-from 21 to 4 after fixes; its verdict is still "not ready", held back by provider rate limits,
-the four open cases and pending release gates. On a
+the production chat path ([ACE-100](reports/ace100/ACE100_VALIDATION_REPORT.md)) recorded 29 passes,
+50 degraded answers and 21 failures. After fixes, the combined results were 30 passes,
+66 degraded answers and 4 failures. Only 28 questions were rechecked, seven of them twice.
+The release verdict remained “not ready”. Run `python scripts/summarize_ace100.py` to
+recalculate those totals from the saved verdicts. On a
 110-question [answer audit](docs/architecture.md#how-good-the-answers-are), 84 answers passed on
 27 December, up from 45 on 15 December. The team knew those questions while fixing AURA; on 20
 questions kept aside, 19 passed. Code and documents have changed since that run. Accuracy on all student questions is still unmeasured.

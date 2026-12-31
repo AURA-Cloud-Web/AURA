@@ -65,25 +65,26 @@ Each node can finish the turn by setting a result; otherwise the turn moves on t
 
 ```mermaid
 graph TD
-  S([message]) --> PC[pulse_confirm<br/>finish a pending review?]
-  PC --> GR[greeting_check]
-  GR --> PT[plan_turn<br/>one planning call]
-  PT -->|public question| RAG[public_rag]
-  PT -->|reviews| PR[pulse_read]
-  PT -->|new review| PW[pulse_contribute]
-  PT -->|timetable / personal| TT[profile · timetable · personal tools]
-  PT -->|anything else| SG[safety + wellness guardrails]
-  SG --> UN[understand] --> TT
-  TT --> CL[classify] --> GG[guest_gate] --> STR[strict_guardrail] --> PD[personal_data] --> RAG
-  PR --> GEN[generate]
-  RAG --> GEN
-  GEN --> E([answer + citations])
-  PW --> E2([review saved])
+  S([message]) -->|Pulse enabled| PC[pulse_confirm]
+  PC -->|no pending result| GR[greeting_check]
+  S -->|Pulse disabled| GR
+  GR -->|unified| PT[plan_turn]
+  PT --> VU[validate_unified] --> HU[handoff_unified]
+  GR -->|legacy| SG[safety_guardrail] --> WC[wellness_check] --> UN[understand]
+  GR -->|precheck requires validation| VL[validate_legacy]
+  UN --> VL --> HL[handoff_legacy]
+  HU -->|public| RAG[public_rag]
+  HU -->|reviews| PR[pulse_read] -->|needs generation| GEN[generate]
+  HU -->|submit review| PW[pulse_contribute] --> E([end])
+  HU -->|other| PF[profile_fast_path]
+  HL --> PF --> TT[timetable_read] --> TO[personal_tools] --> CL[classify]
+  CL --> GG[guest_gate] --> STR[strict_guardrail] --> PD[personal_data] --> RAG
+  RAG --> GEN --> E
 ```
 
-- **One planning call.** A small utility model (`gpt-oss-20b` on Groq, or a Gemini Flash-Lite
-  model) returns a validated JSON plan: the intent, which corpus folders to search, the entities,
-  and whether the message is safe. It replaces several separate classifier calls.
+- **Planning and validation.** The unified route checks safety and wellness during planning.
+  The legacy route uses separate stages. Both validate the plan and check the current access
+  scope before dispatch. A stage can return early, including for a clarification or denial.
 - **Guardrails come first.** Requests that break safety or privacy rules get a fixed refusal.
   Questions not about the university are declined. Signs of distress get a fixed, human-reviewed
   wellness reply with campus support contacts, and never reach the answer model.
@@ -280,3 +281,17 @@ a while instead of being tried by every request.
   collector. Without it nothing is exported.
 - `GET /health/ready` serves Render's health check. `GET /health` only says that the process runs. OpenAPI, Swagger and ReDoc are switched off in
   production.
+
+### Additional answer audits
+
+Run the following question sets separately with `server/rag/eval/run_answer_audit.py`.
+Use `preview --questions FILE` to check inputs offline. Use `run --questions FILE --output RAW`
+only in an isolated test environment with provider quota. Keep RAW outside the repository.
+Use `score --questions FILE --input RAW` to report each set separately.
+
+- `server/rag/eval/answer_audit_guest_hinglish.json` exercises Hinglish wording.
+- `server/rag/eval/answer_audit_student_english.json` passes a synthetic student identity
+  directly to the backend. This tests role-dependent retrieval, not browser sign-in.
+
+These paired cases reuse known facts and source checks. They measure regressions on familiar
+questions and cannot estimate performance on unseen questions.
