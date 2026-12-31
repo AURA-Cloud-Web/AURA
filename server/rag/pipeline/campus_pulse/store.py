@@ -77,9 +77,11 @@ def publish(actor, draft):
                            DO UPDATE SET author_programme=COALESCE(excluded.author_programme,campus_reviews.author_programme),
                                          author_entry_year=COALESCE(excluded.author_entry_year,campus_reviews.author_entry_year),
                                          overall_rating=excluded.overall_rating,metrics=excluded.metrics,
-                                         body=excluded.body,created_at=now(),status='published'""",
+                                         body=excluded.body,created_at=now()
+                           RETURNING status""",
                         (entity, draft["semester"], actor, draft.get("author_programme"), draft.get("author_entry_year"),
                          draft["rating"], Json(draft["metrics"]), draft["body"]))
+            hidden = cur.fetchone()["status"] == "hidden"
             stats_query = """SELECT count(*) AS n,round(avg(overall_rating),1) AS rating FROM campus_reviews
                              WHERE entity_id=%s AND status='published'"""
             if draft["category"] == "food":
@@ -90,17 +92,26 @@ def publish(actor, draft):
                 period = "This term’s"
             stats = cur.fetchone()
             outcome = f"Published anonymously. {period} average is {stats['rating']}/5 across {stats['n']} review(s)."
+            if hidden:
+                # Other students or an admin took this student's earlier text away.
+                outcome = "Saved. Your earlier review here was hidden, so an admin reads this one before others can."
+                cur.execute("UPDATE campus_reviews SET checked_at=NULL WHERE entity_id=%s AND semester_tag=%s AND author_hash=%s",
+                            (entity, draft["semester"], actor))
         cur.execute("UPDATE campus_pulse_versions SET version=version+1 WHERE category=%s", (draft["category"],))
         cur.execute("INSERT INTO campus_pulse_receipts VALUES (%s,%s)", (draft["id"], outcome))
         remaining_seconds()
     # The new version is visible to other readers once the transaction commits.
+    forget_versions()
+    return outcome
+
+
+def forget_versions():
     try:
         client = _get_redis()
         if client is not None:
             client.delete(VERSIONS_CACHE_KEY)
     except RedisError:
         logger.warning("Could not invalidate the Campus Pulse versions cache", exc_info=True)
-    return outcome
 
 
 def semester(category: str = "course", dish: str | None = None):

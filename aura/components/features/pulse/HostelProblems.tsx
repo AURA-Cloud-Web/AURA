@@ -8,6 +8,7 @@ import { Button, buttonVariants } from "@/components/ui/button"
 import { shortDay } from "@/lib/labels"
 import { FIXED_VOTES, ISSUE_KINDS, pulse, type HostelIssue } from "@/lib/pulse"
 import { getErrorMessage, toastError, toastSuccess } from "@/lib/toast"
+import { ReportEntry } from "./ReportEntry"
 
 export function HostelProblems({ issues, onChange }: { issues: HostelIssue[]; onChange: (issues: HostelIssue[]) => void }) {
   const [busy, setBusy] = useState<string | null>(null)
@@ -62,6 +63,7 @@ export function HostelProblems({ issues, onChange }: { issues: HostelIssue[]; on
                   {issue.i_resolved ? "You said it is fixed" : "It's fixed"}
                 </Button>
               </div>
+              <ReportEntry kind="issue" id={issue.id} />
             </li>
           ))}
         </ul>

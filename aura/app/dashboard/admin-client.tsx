@@ -36,6 +36,7 @@ const QueryTraceDashboard = dynamic(() => import("@/components/features/dashboar
 const BugReportsDashboard = dynamic(() => import("@/components/features/dashboard/BugReportsDashboard").then(m => m.BugReportsDashboard), { loading })
 const PlatformKeysManager = dynamic(() => import("@/components/features/dashboard/PlatformKeysManager").then(m => m.PlatformKeysManager), { loading })
 const UserActivityStats = dynamic(() => import("@/components/features/dashboard/UserActivityStats").then(m => m.UserActivityStats), { loading })
+const PulseReportsPanel = dynamic(() => import("@/components/features/dashboard/PulseReportsPanel").then(m => m.PulseReportsPanel), { loading })
 const AdminAccessManager = dynamic(() => import("@/components/features/dashboard/AdminAccessManager").then(m => m.AdminAccessManager), { loading })
 const AdminChangeLog = dynamic(() => import("@/components/features/dashboard/AdminChangeLog").then(m => m.AdminChangeLog), { loading })
 const SystemLatencyPanel = dynamic(() => import("@/components/features/dashboard/SystemLatencyPanel").then(m => m.SystemLatencyPanel), { loading })
@@ -214,7 +215,12 @@ export default function AdminBindingsClient({ secondary = false, access }: Admin
     >
       {activeTab === "traces" && <QueryTraceDashboard />}
 
-      {activeTab === "bugs" && <BugReportsDashboard />}
+      {activeTab === "bugs" && (
+        <div className="space-y-5">
+          <PulseReportsPanel />
+          <BugReportsDashboard />
+        </div>
+      )}
 
       {activeTab === "keys" && <PlatformKeysManager />}
 

@@ -14,6 +14,7 @@ const ROUTES: { method: string; path: RegExp; failure: string; timeoutMs?: numbe
   },
   { method: "POST", path: /^\/drafts\/[0-9a-f-]{36}\/publish$/, failure: "That didn't go through. Please try again." },
   { method: "DELETE", path: /^\/drafts\/[0-9a-f-]{36}$/, failure: "The draft wasn't deleted. It disappears by itself in five minutes." },
+  { method: "POST", path: /^\/reports$/, failure: "Your report wasn't sent. Please try again." },
   { method: "POST", path: /^\/issues\/\d{1,15}\/votes$/, failure: "Your answer wasn't saved. Please try again." },
 ]
 

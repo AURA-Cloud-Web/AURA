@@ -10,6 +10,7 @@ import { RowsSkeleton } from "@/components/ui/skeleton"
 import { getUserMessage } from "@/lib/errors"
 import { pulse, type PulseSubject, type SubjectReviews } from "@/lib/pulse"
 import { RatingBar, reviewCount } from "./Rating"
+import { ReportEntry } from "./ReportEntry"
 
 const DETAIL_NAMES = { workload: "Workload", grading: "Grading", exams: "Exam difficulty" } as const
 
@@ -94,6 +95,7 @@ export function SubjectDialog({ subject, minReviews, onClose }: { subject: Pulse
                         {review.dish ? `, ${review.dish}` : ""}
                         {food ? ", in the last day" : `, ${monthName(review.month)}`}
                       </p>
+                      <ReportEntry kind="review" id={review.id} />
                     </li>
                   ))}
                 </ul>

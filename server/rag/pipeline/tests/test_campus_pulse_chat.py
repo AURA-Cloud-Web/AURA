@@ -13,7 +13,7 @@ import pytest
 from api.auth import Identity
 from api.request_context import RequestContext
 from pipeline.aura_chat_graph import AuraChatGraph
-from pipeline.campus_pulse import author, entities, moderator, nodes, retriever, store
+from pipeline.campus_pulse import author, entities, moderator, nodes, reports, retriever, store
 from pipeline.inference_router import InferenceRouter
 from pipeline.retrieval.context_builder import ContextBuilder
 from pipeline.retrieval.folder_planner import validate_plan
@@ -162,6 +162,12 @@ def test_exhausted_free_quota_and_platform_cap(graph, monkeypatch):
     assert final.buckets == {} and final.reserve() == final.finish(True) == 0
 
 
+@pytest.fixture(autouse=True)
+def nobody_is_named(monkeypatch):
+    """Without a database there are no names to compare with. `services` brings the real check back."""
+    monkeypatch.setattr(entities, "query", lambda *a: [])
+
+
 @pytest.fixture
 def services(monkeypatch):
     from pathlib import Path
@@ -178,6 +184,10 @@ def services(monkeypatch):
         cur.execute("SET search_path TO " + schema)
         cur.execute((Path(seed.__file__).resolve().parents[1] / "migrations/018_campus_pulse.sql").read_text())
         cur.execute((Path(seed.__file__).resolve().parents[1] / "migrations/021_professor_feedback.sql").read_text())
+        cur.execute((Path(seed.__file__).resolve().parents[1] / "migrations/041_review_reports.sql").read_text())
+        cur.execute("CREATE TABLE user_identity_map (full_name text)")
+        cur.execute("INSERT INTO user_identity_map VALUES ('Rahul Mehta'), ('Arpit Rana')")
+        cur.execute("GRANT SELECT ON user_identity_map TO aura_app")
         cur.execute("GRANT USAGE ON SCHEMA " + schema + " TO aura_app")
     @contextmanager
     def connection():
@@ -195,6 +205,7 @@ def services(monkeypatch):
             return list(cur.fetchall())
     cache = redis.Redis.from_url(url, decode_responses=True)
     monkeypatch.setattr(store, "get_conn", connection)
+    monkeypatch.setattr(reports, "get_conn", connection)
     monkeypatch.setattr(seed, "get_conn", connection)
     for module in (store, retriever, entities):
         monkeypatch.setattr(module, "query", rows)
