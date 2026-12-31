@@ -1977,3 +1977,22 @@ class TestWave5CalendarRegressions:
         monkeypatch.setattr(calendar_routes, "log_action", Mock())
         assert calendar_routes.disconnect_calendar(Identity("S1", "student")) == {"status": "disconnected"}
         unlink.assert_called_once_with("S1")
+
+
+def test_switch_requires_disconnect_and_stale_refresh_cannot_replace_link(linked_student):
+    uid = linked_student
+    expiry = "2030-01-01T00:00:00+00:00"
+    token_vault.unlink_calendar(uid)
+    token_vault.store_tokens(uid, "first", "r1", expiry, google_subject="one")
+    token_vault.record_synced_event(uid, "class-1", "first-event", "hash")
+    token_vault.store_tokens(uid, "new", "r1", expiry, refresh_only=True, prior_refresh="r1")
+    token_vault.store_tokens(uid, "again", "r1", expiry, google_subject="one")
+    with pytest.raises(token_vault.CalendarAccountMismatch):
+        token_vault.store_tokens(uid, "second", "r2", expiry, google_subject="two")
+    assert token_vault.get_synced_event_map(uid)["class-1"][0] == "first-event"
+    token_vault.unlink_calendar(uid)
+    token_vault.store_tokens(uid, "second", "r2", expiry, google_subject="two")
+    with pytest.raises(token_vault.CalendarNotLinked):
+        token_vault.store_tokens(uid, "stale", "r1", expiry, refresh_only=True, prior_refresh="r1")
+    assert not token_vault.get_synced_event_map(uid)
+    assert token_vault.get_tokens(uid)["access_token"] == "second"

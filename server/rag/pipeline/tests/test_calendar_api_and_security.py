@@ -149,7 +149,7 @@ def _google_tokens(store=None):
     tokens = MagicMock(ok=True)
     tokens.json.return_value = {"access_token": "mock-access", "refresh_token": "mock-refresh", "expires_in": 3600}
     with patch("requests.post", return_value=tokens) as post, \
-         patch("requests.get", return_value=MagicMock(ok=False)), \
+         patch("requests.get", return_value=MagicMock(ok=True, **{"json.return_value": {"sub": "calendar-one"}})), \
          patch("api.routes.calendar_routes.store_tokens", side_effect=store) as stored, \
          patch("api.routes.calendar_routes.log_action"):
         yield post, stored
@@ -167,6 +167,12 @@ class TestCalendarCsrf:
         assert refused.headers["location"] == f"http://localhost:3000/api/calendar/callback?state={state}&error=refused"
         post.assert_not_called()
         stored.assert_not_called()
+
+    def test_declined_permission_is_not_persisted(self):
+        with _google_tokens() as (post, stored):
+            post.return_value.json.return_value["scope"] = "openid"
+            assert _finish_link(_link_state()).status_code == 403
+            stored.assert_not_called()
 
     def test_link_is_stored_once_for_the_person_who_started_it(self):
         state = _link_state(return_to="/")
@@ -2912,7 +2918,7 @@ class TestCalendarPhase4ApiSecurity:
         resp_cal = Mock(spec=requests.Response)
         resp_cal.ok = True
         resp_cal.status_code = 200
-        resp_cal.json = Mock(return_value={"timeZone": "Asia/Kolkata"})
+        resp_cal.json = Mock(return_value={"timeZone": "Asia/Kolkata", "sub": "calendar-one"})
         monkeypatch.setattr(requests, "post", Mock(return_value=resp_tok))
         monkeypatch.setattr(requests, "get", Mock(return_value=resp_cal))
 
