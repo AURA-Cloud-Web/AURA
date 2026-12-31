@@ -4,9 +4,11 @@ import re
 
 from .rbac import get_allowed_roles
 
-# AURA's general calculation baseline. Programme ceilings and individual
-# instructors' policies are not evidence for a university-wide minimum.
-DEFAULT_ATTENDANCE_PERCENT = 70
+# DAU has no single minimum. The B.Tech policies let each instructor require "80% or
+# less", and many course policies say 70%, so a sum without a target shows both.
+USUAL_ATTENDANCE_PERCENTS = (70, 80)
+# Finds that rule whatever words the question uses.
+ATTENDANCE_RULE_SEARCH = "instructor may make attendance in lectures compulsory 80% or less award F grade"
 _POLICY = re.compile(
     r"(?:what(?: is|'s| are) |tell me |explain )?(?:the )?(?:dau |general |minimum |required |student )*"
     r"attendance(?: percentage)?(?: policy| rules?| requirements?| required| needed| minimum)?(?: at dau)?"
@@ -15,12 +17,29 @@ _RATIO = re.compile(r"\b(\d{1,5})\s*(?:/|out of|of)\s*(\d{1,5})\b")
 _TARGET = re.compile(r"\b(\d{1,3})\s*(?:%|percent\b)")
 
 
+def attendance_policy(query):
+    """True for a question about the rule itself, which the documents answer."""
+    return bool(_POLICY.fullmatch(" ".join(query.lower().split()).rstrip("?.!")))
+
+
+def attendance_request(query):
+    """True for the rule and for the sum. Both are public questions, not a student's record."""
+    return attendance_policy(query) or attendance_answer(query) is not None
+
+
+def _classes_needed(attended, total, target):
+    needed = max(0, -(-(target * total - 100 * attended) // (100 - target)))
+    if not needed:
+        return f"You already meet the {target}% target."
+    noun = "class" if needed == 1 else "classes"
+    return (f"Attend the next **{needed} {noun}** to reach at least {target}%. "
+            f"That gives you {attended + needed}/{total + needed} "
+            f"({100 * (attended + needed) / (total + needed):.2f}%).")
+
+
 def attendance_answer(query):
+    """How many more classes a student needs, from the numbers in the question."""
     q = " ".join(query.lower().split()).rstrip("?.!")
-    baseline = f"AURA uses **{DEFAULT_ATTENDANCE_PERCENT}%** as the general attendance target."
-    caution = "Check the course policy for any instructor-specific requirement."
-    if _POLICY.fullmatch(q):
-        return {"answer": f"{baseline} {caution}", "sources": []}
     ratio = _RATIO.search(q)
     if not ratio or re.search(r"\d\.\d|[-+]\d", q) or not re.search(r"\b(?:attend|attended|attendance)\b", q):
         return None
@@ -38,22 +57,17 @@ def attendance_answer(query):
         return None
     attended, total = map(int, ratio.groups())
     explicit = _TARGET.search(q)
-    target = int(explicit[1]) if explicit else DEFAULT_ATTENDANCE_PERCENT
+    target = int(explicit[1]) if explicit else USUAL_ATTENDANCE_PERCENTS[0]
     if explicit and explicit.start() < ratio.start() and "target" not in q and "required" not in q:
         return None
     if not total or attended > total or not 0 < target < 100:
         return None
-    deficit = target * total - 100 * attended
-    needed = max(0, -(-deficit // (100 - target)))
     intro = f"You attended {attended}/{total} classes ({100 * attended / total:.2f}%)."
-    if needed:
-        noun = "class" if needed == 1 else "classes"
-        result = (f"Attend the next **{needed} {noun}** to reach at least {target}%. "
-                  f"That gives you {attended + needed}/{total + needed} "
-                  f"({100 * (attended + needed) / (total + needed):.2f}%).")
-    else:
-        result = f"You already meet the {target}% target."
-    return {"answer": f"{intro} {result}" + ("" if explicit else f" {baseline} {caution}"), "sources": []}
+    if explicit:
+        return {"answer": f"{intro} {_classes_needed(attended, total, target)}", "sources": []}
+    options = "\n".join(f"- {_classes_needed(attended, total, percent)}" for percent in USUAL_ATTENDANCE_PERCENTS)
+    return {"answer": f"{intro}\n\n{options}\n\nEach instructor sets the minimum for their course, and falling short "
+                      "can mean an F grade. The course policy says which one applies to you.", "sources": []}
 
 
 _ROW = re.compile(r"^Course code: ([A-Z]+\d+[A-Z]?)\. Course: (.+?)\. Category: (.+?)\. Instructor", re.M)

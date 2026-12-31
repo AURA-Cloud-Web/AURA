@@ -5,7 +5,7 @@ import pytest
 
 from pipeline.aura_chat_graph import AuraChatGraph
 from pipeline.guardrails.query_guardrail import Verdict
-from pipeline.retrieval.academic_guidance import attendance_answer, recommend_electives
+from pipeline.retrieval.academic_guidance import attendance_answer, attendance_policy, attendance_request, recommend_electives
 
 ADVICE = "Which electives should I choose if I want to pursue a career in artificial intelligence and machine learning?"
 ATTENDANCE = "I have attended 18 out of 26 lectures. How many consecutive lectures must I attend to meet the minimum attendance requirement?"
@@ -62,11 +62,13 @@ def test_elective_scope_and_other_subjects(monkeypatch):
 
 
 @pytest.mark.parametrize("q,expected", [
-    ("What is the minimum attendance policy?", "70%"),
     ("18/26 attended. How many more classes for 80%?", "14 classes"),
     ("Attendance 18/26. How many to reach 75 percent?", "6 classes"),
     ("Attendance 7/10. How many to reach 70%?", "already meet"),
     ("Attendance 1/3. How many more classes do I need?", "4 classes"),
+    ("Attendance 36/50. How many more classes do I need?", "20 classes"),
+    ("Attendance 36/50. How many more classes do I need?", "already meet the 70% target"),
+    ("Attendance 36/50. How many more classes do I need?", "F grade"),
 ])
 def test_attendance(q, expected):
     assert expected in attendance_answer(q)["answer"]
@@ -78,3 +80,14 @@ def test_attendance(q, expected):
                               "I missed 18/26 classes. How many more do I need to attend?"])
 def test_other_questions_stay_on_normal_path(q):
     assert attendance_answer(q) is None
+
+
+@pytest.mark.parametrize("q", ["What is the attendance policy?", "What is the minimum attendance required at DAU?",
+                               "attendance rules"])
+def test_the_rule_itself_comes_from_the_documents(q):
+    assert attendance_policy(q) and attendance_request(q)
+    assert attendance_answer(q) is None
+
+
+def test_a_question_about_a_students_own_record_is_not_the_rule():
+    assert not attendance_request("What is my attendance?")
