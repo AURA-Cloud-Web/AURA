@@ -145,6 +145,30 @@ class MemoryResult:
     should_fork: bool
 
 
+_QUESTION_CHARS, _REPLY_CHARS = 160, 400
+
+
+def _digest(prior: str, older: "list[Turn]", limit: int) -> str:
+    """One short line for every question that left the window, oldest first, and the last reply.
+
+    When it is full the oldest lines go. The replies of earlier folds go first: a
+    question is short and says what the chat was about.
+    """
+    def line(turn, size):
+        text = " ".join(str(turn.get("content", "")).split())
+        return f"{turn['role']}: {text if len(text) <= size else text[:size - 1].rstrip() + '…'}"
+
+    turns = [t for t in older if t.get("role") in {"user", "assistant"} and str(t.get("content") or "").strip()]
+    lines = [kept for kept in prior.splitlines() if kept.strip() and not kept.startswith("assistant: ")]
+    lines += [line(t, _QUESTION_CHARS) for t in turns if t["role"] == "user"]
+    reply = next((line(t, _REPLY_CHARS) for t in reversed(turns) if t["role"] == "assistant"), None)
+    if reply:
+        lines.append(reply)
+    while len(lines) > 1 and len("\n".join(lines)) > limit:
+        del lines[0]
+    return "\n".join(lines)[:limit]
+
+
 class ConversationMemory:
     def __init__(self, summariser: Optional[Summariser] = None):
         # Match TokenBudget without importing its HTTP/provider dependencies:
@@ -340,18 +364,7 @@ class ConversationMemory:
     def _default_summariser(self, prior: str, older: "list[Turn]") -> str:
         if unified_planning():
             # Extractive compaction avoids a hidden third completion before routing.
-            limit = self.summary_max_tokens * 3
-            # Keep prior subject hints and recent questions ahead of verbose
-            # assistant prose. The latest exchange remains verbatim in history.
-            prior_excerpt = prior[:limit // 3]
-            # Preserve chronological oldest-first order for the most recent archived turns.
-            recent_older = older[-6:]
-            excerpts = ([prior_excerpt] if prior_excerpt else []) + [
-                f"{t.get('role')}: {str(t.get('content', ''))[:400]}"
-                for t in recent_older
-                if t.get('role') in {'user', 'assistant'} and t.get('content')
-            ]
-            return "\n".join(excerpts)[:limit]
+            return _digest(prior, older, self.summary_max_tokens * 3)
         # Local import keeps this module importable (and unit-testable) where the
         # OpenAI SDK / vLLM router isn't on the path.
         from pipeline.inference_router import InferenceRouter

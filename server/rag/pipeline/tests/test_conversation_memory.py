@@ -442,3 +442,28 @@ def test_capture_prefers_thread_digest_when_present():
 
 def test_capture_empty_when_nothing_to_record():
     assert chat_routes._conversation_capture("", [], "") == ""
+
+
+def test_a_long_chat_keeps_every_question(monkeypatch):
+    monkeypatch.setenv("AURA_UNIFIED_PLANNER", "true")
+    memory, summary, history = ConversationMemory(), "", []
+    asked = [f"Question {n}: what are the rules for course IT{300 + n}?" for n in range(40)]
+    for question in asked:
+        history.append({"role": "user", "content": question})
+        result = memory.prepare(summary, history)
+        summary, history = result.summary, list(result.history)
+        history.append({"role": "assistant", "content": "The rules are on the course page. " * 20})
+    known = summary + "\n" + "\n".join(turn["content"] for turn in history)
+    assert [question for question in asked if question not in known] == []
+    assert not memory._over_cap(summary)
+
+
+def test_a_full_summary_drops_the_oldest_lines_first(monkeypatch):
+    monkeypatch.setenv("AURA_UNIFIED_PLANNER", "true")
+    memory = ConversationMemory()
+    older = [turn for n in range(200) for turn in (
+        {"role": "user", "content": f"question {n} " + "x" * 300}, {"role": "assistant", "content": f"reply {n}"})]
+    digest = memory._default_summariser("user: the very first question\nassistant: an old reply", older).splitlines()
+    assert digest[-1] == "assistant: reply 199" and digest[-2].startswith("user: question 199 ")
+    assert not any("very first" in line or "old reply" in line or "question 0 " in line for line in digest)
+    assert all(len(line) <= 166 for line in digest) and len("\n".join(digest)) <= memory.summary_max_tokens * 3
