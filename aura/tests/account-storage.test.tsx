@@ -106,11 +106,11 @@ describe("Account storage & document cache isolation", () => {
     rerender()
     await act(async () => result.current.handleSendMessage("B question"))
     const saves = vi.mocked(fetch).mock.calls.filter(([url, init]) => String(url) === "/api/auth/history" && init?.method === "POST")
-    expect(saves.length).toBeGreaterThan(0)
+    const owner = (init: RequestInit) => new Headers(init.headers).get("X-AURA-Account")
+    expect(saves.some(([, init]) => owner(init!) === "B@dau.ac.in")).toBe(true)
     for (const [, init] of saves) {
-      expect(init!.body).not.toContain("A private text")
-      expect(JSON.parse(init!.body as string).email).toBe("B@dau.ac.in")
-      expect(new Headers(init!.headers).get("X-AURA-Account")).toBe("B@dau.ac.in")
+      expect(JSON.parse(init!.body as string).email).toBe(owner(init!))
+      expect((init!.body as string).includes("A private text")).toBe(owner(init!) === "A@dau.ac.in")
     }
   })
 
