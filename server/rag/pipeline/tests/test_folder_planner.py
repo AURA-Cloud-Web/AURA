@@ -252,9 +252,9 @@ def test_compiled_planner_outage_retains_crisis_fallback(monkeypatch):
     planner.assert_not_called()
 
 
-def test_unified_route_requires_explicit_opt_in(monkeypatch):
+def test_the_older_route_runs_only_when_it_is_asked_for(monkeypatch):
     from pipeline.memory.response_cache import _cache_version
-    monkeypatch.delenv('AURA_UNIFIED_PLANNER', raising=False)
+    monkeypatch.setenv('AURA_UNIFIED_PLANNER', 'false')
     graph = AuraChatGraph.__new__(AuraChatGraph)
     def legacy(state):
         state['result'] = {'answer': 'LEGACY', 'sources': []}

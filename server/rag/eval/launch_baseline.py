@@ -200,7 +200,7 @@ def live_ask(approval):
         raise ValueError("Disable local dotenv loading before evaluation")
     if not all(os.getenv(key) for key in ("PINECONE_API_KEY", "PINECONE_INDEX_HOST", "GROQ_API_KEY")):
         raise ValueError("Fresh-account Pinecone and Groq Actions secrets are required")
-    unified = os.getenv("AURA_UNIFIED_PLANNER", "false").lower() == "true"
+    unified = os.getenv("AURA_UNIFIED_PLANNER", "true").lower() == "true"
     expected_reranker = "pinecone" if unified else "off"
     if os.getenv("EMBEDDING_PROVIDER") != "pinecone" or os.getenv("RERANKER_MODE") != expected_reranker:
         raise ValueError("Evaluation requires hosted embeddings and the selected route's reranker mode")
