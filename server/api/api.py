@@ -227,7 +227,7 @@ class ChatRequest(BaseModel):
     def resolved_profile(self) -> Optional[UserProfile]:
         return self.studentProfile or self.userProfile
 
-ALLOWED_AUDIO   = {".wav", ".mp3", ".m4a", ".webm", ".ogg", ".flac"}
+ALLOWED_AUDIO   = {".wav", ".mp3", ".m4a", ".mp4", ".webm", ".ogg", ".flac"}
 MAX_AUDIO_BYTES = 25 * 1024 * 1024
 
 # ── /speech ───────────────────────────────────────────────────────────────

@@ -8,7 +8,7 @@ import { signInternalJwt } from "@/lib/auth/internal-jwt"
 export const maxDuration = 60
 
 // Mirror server/api/api.py ALLOWED_AUDIO — reject early to cut abuse bandwidth.
-const ALLOWED_AUDIO_EXT = new Set([".wav", ".mp3", ".m4a", ".webm", ".ogg", ".flac"])
+const ALLOWED_AUDIO_EXT = new Set([".wav", ".mp3", ".m4a", ".mp4", ".webm", ".ogg", ".flac"])
 const ALLOWED_AUDIO_MIME = new Set([
   "audio/wav",
   "audio/wave",
