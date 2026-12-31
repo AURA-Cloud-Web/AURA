@@ -11,10 +11,14 @@
 #   POST /calendar/timetable/sync/preview — preview what sync would create/update/delete
 
 import asyncio
+import base64
 import datetime
+import hashlib
+import hmac
 import json
 import logging
 import os
+import secrets
 import urllib.parse
 from typing import Any, Literal
 
@@ -41,6 +45,7 @@ from pipeline.google_calendar.token_vault import (
     CalendarVaultError, SCOPE_READONLY, SCOPE_EVENTS, get_preferences, update_preferences,
     get_status_summary, _ORIG_IS_LINKED, _ORIG_GET_SCOPE, _ORIG_HAS_WRITE_SCOPE,
 )
+from pipeline import redis_client
 from pipeline.google_calendar import timetable_sync
 from pipeline.google_calendar.writer import unsync_all
 from pipeline.google_calendar.revoke import revoke_oauth_token
@@ -190,15 +195,34 @@ def _validate_return_to(value: str) -> str:
     return "/dashboard"
 
 
-def _post_oauth_redirect(return_to: str) -> str:
-    """Build the browser redirect after a successful Google Calendar link."""
-    path = _validate_return_to(return_to)
-    origin = _frontend_origin()
-    # Keep "/" as origin/?… — do not lstrip("/") (home would become an empty
-    # path segment and depend on string formatting quirks).
-    if path == "/":
-        return f"{origin}/?calendar=connected"
-    return f"{origin}{path}?calendar=connected"
+_LINK_STATE_MINUTES = 10
+
+
+def _code_challenge(verifier: str) -> str:
+    """The S256 challenge of PKCE (RFC 7636)."""
+    return base64.urlsafe_b64encode(hashlib.sha256(verifier.encode("ascii")).digest()).rstrip(b"=").decode("ascii")
+
+
+def _link_claims(state: str) -> dict[str, Any]:
+    secret = get_internal_jwt_secret()
+    if not secret:
+        raise HTTPException(status_code=500, detail="INTERNAL_JWT_SECRET not configured.")
+    try:
+        claims = jwt.decode(state, secret, algorithms=[ALGORITHM],
+                            audience=GCAL_OAUTH_STATE_AUDIENCE,
+                            issuer=GCAL_OAUTH_STATE_ISSUER,
+                            # A CSRF state token must be short-lived; without
+                            # "exp" required, PyJWT would accept one forever.
+                            options={"require": ["exp"]})
+    except jwt.ExpiredSignatureError:
+        raise HTTPException(status_code=400, detail="State token expired. Please reconnect.")
+    except jwt.InvalidTokenError:
+        raise HTTPException(status_code=400, detail="Invalid state token. Possible CSRF attempt.")
+    if claims.get("typ") != GCAL_OAUTH_STATE_TYP:
+        raise HTTPException(status_code=400, detail="Invalid state token type.")
+    if not claims.get("erp_id"):
+        raise HTTPException(status_code=400, detail="State token missing erp_id.")
+    return claims
 
 
 # sync_router is defined above so /slots and /meetings also honour calendar_sync_enabled().
@@ -209,10 +233,17 @@ def start_calendar_oauth(
     identity: Identity = Depends(require_identity),
     return_to: str = Query(default="/dashboard"),
     scope: Literal["events", "readonly"] | None = Query(default=None),
+    code_challenge: str | None = Query(default=None, pattern=r"^[A-Za-z0-9_-]{43}$"),
 ):
-    """Start Google Calendar OAuth flow. Returns JSON {"url": "..."} for frontend redirect."""
+    """Start Google Calendar OAuth flow. Returns JSON {"url": "..."} for frontend redirect.
+
+    The site keeps the secret behind `code_challenge` in a cookie of the browser that starts
+    the flow, and `finish_calendar_oauth` asks for it, so only that browser can finish.
+    """
     if identity.role not in ("student", "faculty"):
         raise HTTPException(status_code=403, detail="Only students and faculty can connect a Google Calendar.")
+    if not code_challenge:
+        raise HTTPException(status_code=400, detail="Please reload AURA and connect your calendar again.")
     client_id = _google_client_id()
     if not client_id:
         raise HTTPException(status_code=500, detail="GOOGLE_CALENDAR_CLIENT_ID not configured.")
@@ -229,10 +260,12 @@ def start_calendar_oauth(
         "role":            identity.role,
         "requested_scope": requested_scope,
         "return_to":       _validate_return_to(return_to),
+        "challenge":       code_challenge,
+        "jti":             secrets.token_urlsafe(16),
         "typ":             GCAL_OAUTH_STATE_TYP,
         "iss":             GCAL_OAUTH_STATE_ISSUER,
         "aud":             GCAL_OAUTH_STATE_AUDIENCE,
-        "exp":             datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(minutes=10),
+        "exp":             datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(minutes=_LINK_STATE_MINUTES),
     }
     state_token = jwt.encode(state_payload, secret, algorithm=ALGORITHM)
     params = {
@@ -243,46 +276,53 @@ def start_calendar_oauth(
         "access_type":   "offline",
         "prompt":        "consent",
         "state":         state_token,
+        "code_challenge":        code_challenge,
+        "code_challenge_method": "S256",
     }
     return {"url": GOOGLE_AUTH_URL + "?" + urllib.parse.urlencode(params)}
 
 
 @sync_router.get("/callback")
 def calendar_oauth_callback(
-    code:  str = Query(..., min_length=1, max_length=2048),
     state: str = Query(..., min_length=1, max_length=4096),
+    code:  str | None = Query(default=None, min_length=1, max_length=2048),
+    error: str | None = Query(default=None, max_length=200),
 ):
+    """Google returns here. This host has no session, so the site finishes the link."""
+    _link_claims(state)
+    answer = {"state": state, "code": code} if code and not error else {"state": state, "error": "refused"}
+    return RedirectResponse(url=f"{_frontend_origin()}/api/calendar/callback?{urllib.parse.urlencode(answer)}")
+
+
+class CalendarLink(BaseModel):
+    code: str = Field(..., min_length=1, max_length=2048)
+    state: str = Field(..., min_length=1, max_length=4096)
+    code_verifier: str = Field(..., pattern=r"^[A-Za-z0-9._~-]{43,128}$")
+
+
+@sync_router.post("/link")
+def finish_calendar_oauth(body: CalendarLink, identity: Identity = Depends(require_identity)):
+    """Store the calendar for the signed-in person who started the link in this browser."""
     import requests as _req
-    secret = get_internal_jwt_secret()
-    if not secret:
-        raise HTTPException(status_code=500, detail="INTERNAL_JWT_SECRET not configured.")
+    claims = _link_claims(body.state)
+    if (claims["erp_id"] != identity.erp_id or claims.get("role") != identity.role
+            or not hmac.compare_digest(str(claims.get("challenge") or ""), _code_challenge(body.code_verifier))):
+        raise HTTPException(
+            status_code=400, detail="This calendar link was started in another account or browser. Please connect again.")
+    if not claims.get("jti") or not redis_client.set_if_not_exists(
+        f"gcal-link:{claims['jti']}", _LINK_STATE_MINUTES * 60 + 60,
+    ):
+        raise HTTPException(status_code=400, detail="This calendar link was already used. Please connect again.")
+    erp_id = identity.erp_id
     client_id = _google_client_id()
     client_secret = _google_client_secret()
     if not client_id or not client_secret:
         raise HTTPException(status_code=500, detail="Google OAuth credentials not configured.")
 
-    try:
-        claims = jwt.decode(state, secret, algorithms=[ALGORITHM],
-                            audience=GCAL_OAUTH_STATE_AUDIENCE,
-                            issuer=GCAL_OAUTH_STATE_ISSUER,
-                            # A CSRF state token must be short-lived; without
-                            # "exp" required, PyJWT would accept one forever.
-                            options={"require": ["exp"]})
-    except jwt.ExpiredSignatureError:
-        raise HTTPException(status_code=400, detail="State token expired. Please reconnect.")
-    except jwt.InvalidTokenError:
-        raise HTTPException(status_code=400, detail="Invalid state token. Possible CSRF attempt.")
-
-    if claims.get("typ") != GCAL_OAUTH_STATE_TYP:
-        raise HTTPException(status_code=400, detail="Invalid state token type.")
-
-    erp_id = claims.get("erp_id")
-    if not erp_id:
-        raise HTTPException(status_code=400, detail="State token missing erp_id.")
-
     redirect_uri = _google_redirect_uri()
     resp = _req.post(GOOGLE_TOKEN_URL, data={
-        "code":          code,
+        "code":          body.code,
+        "code_verifier": body.code_verifier,
         "client_id":     client_id,
         "client_secret": client_secret,
         "redirect_uri":  redirect_uri,
@@ -339,7 +379,7 @@ def calendar_oauth_callback(
 
     log_action(erp_id, "connect", "success", {"role": role, "scope": scope})
 
-    return RedirectResponse(url=_post_oauth_redirect(claims.get("return_to", "/dashboard")))
+    return {"return_to": _validate_return_to(claims.get("return_to", "/dashboard"))}
 
 
 @sync_router.delete("/disconnect")
@@ -1084,7 +1124,7 @@ def _validation_detail(exc: ValidationError) -> str:
     parts: list[str] = []
     for err in exc.errors()[:5]:
         loc = ".".join(str(x) for x in (err.get("loc") or ()) if x is not None)
-        msg = str(err.get("msg") or "Invalid value")
+        msg = str(err.get("msg") or "Invalid value").removeprefix("Value error, ")
         parts.append(f"{loc}: {msg}" if loc else msg)
     return "; ".join(parts) if parts else "Invalid request payload."
 
@@ -1585,6 +1625,7 @@ def find_common_availability_slots(
     try:
         req_parts = directory_service.resolve_participants(identity, req_ids) if req_ids else []
         opt_parts = directory_service.resolve_participants(identity, opt_ids) if opt_ids else []
+        directory_service.require_free_time_access(identity, [*req_parts, *opt_parts])
         if body.get("start_at") and body.get("end_at"):
             s_dt = planner_orchestrator._safe_parse_iso(body["start_at"])
             e_dt = planner_orchestrator._safe_parse_iso(body["end_at"])
@@ -1679,6 +1720,11 @@ def find_common_availability_slots(
                     "availability_state": st_val,
                     "state": st_val,
                 })
+        if identity.role == "student":
+            # Whether someone else can come, not what kind of plan they have.
+            for entry in p_avail:
+                if entry["erp_id"] != str(identity.erp_id) and entry["state"] == "tentative":
+                    entry["state"] = entry["availability_state"] = "busy"
         reasons = list(c.get("reason_codes") or c.get("rank_reasons") or [])
         if c.get("explanation") and not reasons:
             reasons = [str(c["explanation"])]
@@ -1734,6 +1780,8 @@ def get_calendar_booking_policy(
 ):
     _require_phase4_user(identity)
     target_fac = faculty_erp_id or (identity.erp_id if identity.role == "faculty" else None)
+    if department is None and target_fac == identity.erp_id:
+        department = identity.dept
     policy = booking_store.get_effective_policy(faculty_erp_id=target_fac, department=department)
     return _serialize_policy(policy)
 
@@ -1762,6 +1810,7 @@ def put_calendar_booking_policy(
             scope_id=scope_id,
             patch=_normalize_policy_patch(body),
             updated_by_erp_id=str(identity.erp_id),
+            department=identity.dept if identity.role == "faculty" else None,
         )
     except Exception as exc:
         raise _booking_exc_to_http(exc) from exc

@@ -257,4 +257,10 @@ describe('Composer when the daily limit is reached', () => {
     expect(screen.queryByRole('link', { name: /API key/ })).toBeNull()
     expect(screen.getByText(/resets at 5:30 AM IST/)).toBeInTheDocument()
   })
+
+  it('still names the helplines, because no message can be sent', () => {
+    exhausted({})
+    expect(screen.getByRole('link', { name: '112' })).toHaveAttribute('href', 'tel:112')
+    expect(screen.getByRole('link', { name: '14416' })).toHaveAttribute('href', 'tel:14416')
+  })
 })

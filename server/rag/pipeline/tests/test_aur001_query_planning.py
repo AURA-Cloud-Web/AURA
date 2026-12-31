@@ -796,6 +796,22 @@ def test_repair_plan_budget_guard_skips_when_low_budget(monkeypatch):
         assert len(wire_calls) == 0
 
 
+@pytest.mark.parametrize("error", ["rate limited", "failed"])
+def test_a_failed_repair_keeps_the_first_plan(monkeypatch, error):
+    from pipeline.exceptions import RAGPipelineError
+    from pipeline.inference_router import ProvidersRateLimited
+
+    def fail(fn, **_):
+        raise (ProvidersRateLimited if error == "rate limited" else RAGPipelineError)(error)
+
+    monkeypatch.setattr(InferenceRouter, "call_with_rotation", fail)
+    query = "Compare BS-MS and M.Sc. Data Science fees"
+    reqs = analyze_request(query)
+    draft = {"intent": "public_rag", "safety": "safe", "sub_queries": [{"query": "fees", "folders": ["admissions"], "entities": {}}]}
+    with model_call_budget(3):
+        assert QueryPlanner().repair_plan(query, draft, calculate_coverage(draft, reqs), requirements=reqs) is None
+
+
 def test_llm_failure_uses_safe_deterministic_fallback():
     """TC-25: Planner LLM outage uses safe deterministic fallback for standalone public queries."""
     query = "Compare BS-MS Data Science and M.Sc. Data Science fees."

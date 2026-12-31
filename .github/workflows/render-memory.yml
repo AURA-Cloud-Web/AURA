@@ -60,10 +60,10 @@ jobs:
           server/rag/pipeline/vector_store/metadata.json server/rag/pipeline/vector_store
       - name: Build the Render image
         run: docker build -f server/Dockerfile.render -t aura-memory-test .
-      - name: Verify disabled image rollout default
+      - name: The image uses the one-call planner
         run: >-
           docker run --rm --network none --entrypoint python aura-memory-test
-          -c "import os; assert os.environ['AURA_UNIFIED_PLANNER'] == 'false'"
+          -c "import os; assert os.environ['AURA_UNIFIED_PLANNER'] == 'true'"
       - name: Isolate the probe and its disposable services
         run: |
           docker network create --internal aura-memory-ci

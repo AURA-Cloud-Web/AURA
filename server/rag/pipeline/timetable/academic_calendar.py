@@ -107,13 +107,20 @@ def _extra_holidays() -> set[str]:
 def class_weekday(day: datetime.date, erp_id: str) -> Optional[int]:
     """The weekday (Monday = 0) whose timetable runs on `day` for this student,
     or None when there are no classes."""
-    if day in HOLIDAYS or day.isoformat() in _extra_holidays():
-        return None
-    if _find(EXAMS, day, erp_id) or _find(BREAKS, day, erp_id):
-        return None
-    if COVERAGE[0] <= day <= COVERAGE[1] and not _find(TERMS, day, erp_id):
+    if why_no_classes(day, erp_id):
         return None
     return TREATED_AS.get(day, day.weekday())
+
+
+def why_no_classes(day: datetime.date, erp_id: str) -> Optional[str]:
+    """What keeps classes from running on `day` for this student, or None when they run."""
+    if day in HOLIDAYS or day.isoformat() in _extra_holidays():
+        return "Holiday"
+    if period := _find(EXAMS, day, erp_id) or _find(BREAKS, day, erp_id):
+        return period.title
+    if COVERAGE[0] <= day <= COVERAGE[1] and not _find(TERMS, day, erp_id):
+        return "Outside the teaching term"
+    return None
 
 
 def exam_starting_on(day: datetime.date, erp_id: str) -> Optional[Period]:

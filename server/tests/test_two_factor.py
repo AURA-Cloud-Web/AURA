@@ -116,7 +116,7 @@ def test_an_admin_resets_it_for_someone_locked_out(client, enrolled, notices):
         ('202401001@dau.ac.in', %s, 'student'), ('adm1@dau.ac.in', 'ADM1', 'admin'), ('boss@dau.ac.in', 'BOSS', 'admin')""",
         (STUDENT,))
     connection.execute("""INSERT INTO role_bindings (erp_id, binding, granted_by)
-        VALUES ('ADM1', 'admin_staff', 'test'), ('BOSS', 'superadmin', 'test')""")
+        VALUES ('ADM1', 'admin_staff', 'test'), ('BOSS', 'superadmin', 'test'), ('ADM1', 'registrar', 'test')""")
     client.app.include_router(admin_routes.router)
 
     def reset(email, by="ADM1", role="admin"):
@@ -186,7 +186,7 @@ def test_sign_in_is_told_which_enrolment_to_ask_for(client, enrolled, monkeypatc
         """CREATE TABLE role_bindings (erp_id TEXT, binding TEXT, revoked BOOLEAN, expires_at TIMESTAMPTZ);
            CREATE TABLE user_identity_map AS
            SELECT %s AS email, %s AS erp_id, 'student' AS role, 'ICT' AS dept, NULL AS full_name,
-                  3 AS current_year, 5 AS current_sem, 'A' AS current_sec, NULL AS current_lab_group,
+                  3 AS current_year, 5 AS current_sem, 'A' AS current_sec, NULL AS current_lab_group, NULL AS cohort_term,
                   NULL AS faculty_initials, TRUE AS is_active""",
         (f"{STUDENT}@dau.ac.in", STUDENT),
     )

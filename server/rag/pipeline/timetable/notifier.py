@@ -21,6 +21,7 @@ scheduling library.
 from __future__ import annotations
 
 import asyncio
+import base64
 import datetime
 import inspect
 import ipaddress
@@ -41,7 +42,13 @@ SCHEDULER_INTERVAL_SECONDS = int(os.environ.get("TIMETABLE_SCHEDULER_INTERVAL_SE
 # Exam reminders go out from 6 PM IST the evening before. A window rather than
 # one minute, so a backend that was asleep at 6 PM still sends them.
 EXAM_REMINDER_HOURS = range(18, 22)
-MAX_CATCH_UP_MINUTES = 5
+# Up to the class itself: a backend that slept through 7:50 still says at 7:56 that the 8:00 class is near.
+MAX_CATCH_UP_MINUTES = max(5, REMINDER_MINUTES_BEFORE - 1)
+_LAST_MINUTE_KEY = "aura:timetable_scheduler_last_minute"
+
+PUSH_TIMEOUT_SECONDS = 10
+# How long the push service keeps a message for a phone that is asleep or offline.
+PUSH_TTL_SECONDS = 12 * 3600
 
 def _vapid_private_key() -> str:
     return os.environ.get("VAPID_PRIVATE_KEY", "").strip()
@@ -109,6 +116,27 @@ def validate_push_endpoint(endpoint: str) -> str:
     return cleaned
 
 
+def validate_push_keys(p256dh: str, auth: str) -> None:
+    """Raise ValueError unless a message can be encrypted with these keys of a browser."""
+    from cryptography.hazmat.primitives.asymmetric import ec
+
+    def decoded(value: str) -> bytes:
+        value = (value or "").strip().rstrip("=")
+        return base64.b64decode(value + "=" * (-len(value) % 4), altchars=b"-_", validate=True)
+
+    try:
+        point, secret = decoded(p256dh), decoded(auth)
+        ec.EllipticCurvePublicKey.from_encoded_point(ec.SECP256R1(), point)
+        if len(point) != 65 or len(secret) != 16:
+            raise ValueError("wrong length")
+    except ValueError as exc:
+        raise ValueError("The browser's push keys are not valid.") from exc
+
+
+def _deactivate(subscription: dict) -> None:
+    db_conn.execute("UPDATE push_subscriptions SET is_active = FALSE WHERE id = %s", (subscription["id"],))
+
+
 def _no_redirect_session():
     try:
         import requests
@@ -124,9 +152,12 @@ def _no_redirect_session():
     return sess
 
 
-def send_push(subscription: dict, title: str, body: str, url: str = "/dashboard") -> bool:
-    """Sends one Web Push message. Returns False (and deactivates the
-    subscription) if the push service reports it's gone (410/404)."""
+def send_push(
+    subscription: dict, title: str, body: str, url: str = "/dashboard", *, ttl: int = PUSH_TTL_SECONDS,
+) -> bool:
+    """Sends one Web Push message. Returns False if it could not be sent, whatever
+    the reason, and deactivates a subscription that can never work again: one that
+    the push service reports as gone (410/404) or whose keys cannot be used."""
     vapid_private_key = _vapid_private_key()
     if not vapid_private_key:
         logger.warning("VAPID_PRIVATE_KEY not configured — skipping push send (dev/demo mode).")
@@ -140,6 +171,13 @@ def send_push(subscription: dict, title: str, body: str, url: str = "/dashboard"
         from pywebpush import webpush, WebPushException
     except ImportError:
         logger.warning("pywebpush not installed — run `pip install pywebpush` to enable push notifications.")
+        return False
+
+    try:
+        validate_push_keys(subscription["p256dh"], subscription["auth_key"])
+    except ValueError:
+        logger.warning("Switched off push subscription %s: its keys are not valid.", subscription.get("id"))
+        _deactivate(subscription)
         return False
 
     payload = json.dumps({"title": title, "body": body, "url": url})
@@ -160,18 +198,20 @@ def send_push(subscription: dict, title: str, body: str, url: str = "/dashboard"
             data=payload,
             vapid_private_key=vapid_private_key,
             vapid_claims={"sub": _vapid_contact_email()},
+            timeout=PUSH_TIMEOUT_SECONDS,
+            ttl=ttl,
             **kwargs,
         )
         return True
     except WebPushException as e:
         status = getattr(e.response, "status_code", None)
         if status in (404, 410):
-            db_conn.execute(
-                "UPDATE push_subscriptions SET is_active = FALSE WHERE id = %s",
-                (subscription["id"],),
-            )
+            _deactivate(subscription)
         else:
             logger.warning("Push send failed for subscription %s: %s", subscription["id"], e)
+        return False
+    except Exception as e:  # a push host that is down, among others: the next device still gets its message
+        logger.warning("Push send failed for subscription %s: %s", subscription["id"], type(e).__name__)
         return False
 
 
@@ -265,13 +305,24 @@ def _release_notification_claim(
 
 def _notify_once(
     erp_id: str, subs: list[dict], date: datetime.date, start_time: str, code: str, title: str, body: str,
+    *, ttl: int,
 ) -> int:
-    """Send one deduplicated notification to all of a student's devices."""
+    """Send one deduplicated notification to all of a student's devices. A failure is this student's alone."""
+    try:
+        return _claim_and_send(erp_id, subs, date, start_time, code, title, body, ttl)
+    except Exception:
+        logger.exception("A reminder could not be sent.")
+        return 0
+
+
+def _claim_and_send(
+    erp_id: str, subs: list[dict], date: datetime.date, start_time: str, code: str, title: str, body: str, ttl: int,
+) -> int:
     if _already_notified(erp_id, date, start_time, code):
         return 0
     if not _claim_notification_slot(erp_id, date, start_time, code):
         return 0
-    sent = sum(1 for sub in subs if send_push(sub, title, body))
+    sent = sum(1 for sub in subs if send_push(sub, title, body, ttl=ttl))
     if sent:
         _record_sent(erp_id, date, start_time, code)
     else:
@@ -303,6 +354,7 @@ def _send_exam_reminders(now: datetime.datetime) -> int:
                 f"{exam.title} starts tomorrow",
                 f"{exam.start:%d %b} to {exam.end:%d %b}. Check the exam timetable for your papers. "
                 "Class reminders are paused during exams.",
+                ttl=PUSH_TTL_SECONDS,
             )
     return sent
 
@@ -324,10 +376,11 @@ def _class_batch(erp_ids, now: datetime.datetime) -> tuple[bool, service.Student
         return True, None
 
 
-def run_scheduler_tick(now: datetime.datetime | None = None) -> int:
+def run_scheduler_tick(now: datetime.datetime | None = None, *, minutes_late: int = 0) -> int:
     """One tick: find every student with an active subscription who has a
     lecture/lab starting in REMINDER_MINUTES_BEFORE minutes, and notify
-    them. Returns the number of notifications sent (for logging/tests)."""
+    them. `minutes_late` is how long ago `now` was, for a minute that is made
+    up for. Returns the number of notifications sent (for logging/tests)."""
     if not feature_switches.is_on("reminders"):
         return 0
     # IST, not the server's local clock: timetable times are IST wall-clock
@@ -359,13 +412,15 @@ def run_scheduler_tick(now: datetime.datetime | None = None) -> int:
         starting += [(erp_id, subs, slot) for slot in slots if slot["session_type"] in ("lecture", "lab")]
 
     # Everyone's missing names come from one lookup.
+    minutes_left = max(1, REMINDER_MINUTES_BEFORE - minutes_late)
     named = service.with_course_names({"timetable": [slot for _, _, slot in starting]})["timetable"]
     for (erp_id, subs, _), slot in zip(starting, named):
-        title = f"{slot['session_type'].capitalize()} in {REMINDER_MINUTES_BEFORE} minutes"
+        title = f"{slot['session_type'].capitalize()} in {minutes_left} minute{'' if minutes_left == 1 else 's'}"
         room = f" · {slot['room']}" if slot.get("room") else ""
         body = f"{service.class_title(slot)} at {slot['start_time']}{room}"
         sent_count += _notify_once(
             erp_id, subs, now.date(), slot["start_time"], slot["course_code"], title, body,
+            ttl=minutes_left * 60,
         )
 
     return sent_count
@@ -388,11 +443,20 @@ def _minutes_due(last: datetime.datetime | None, now: datetime.datetime) -> list
     return [now - datetime.timedelta(minutes=back) for back in range(missed - 1, -1, -1)]
 
 
+def _last_minute_handled() -> datetime.datetime | None:
+    """Where an earlier process stopped. A free backend that nobody uses is stopped, and its loop with it."""
+    try:
+        return datetime.datetime.fromisoformat(redis_client.get_value(_LAST_MINUTE_KEY) or "")
+    except ValueError:
+        return None
+
+
 async def _scheduler_loop():
-    last: datetime.datetime | None = None
+    last = await asyncio.to_thread(_last_minute_handled)
     while True:
         try:
-            for minute in _minutes_due(last, datetime.datetime.now(service._IST)):
+            now = datetime.datetime.now(service._IST)
+            for minute in _minutes_due(last, now):
                 last = minute
                 should_run = True
                 if redis_client.available():
@@ -402,7 +466,9 @@ async def _scheduler_loop():
                         ttl_seconds=(MAX_CATCH_UP_MINUTES + 1) * 60,
                     )
                 if should_run:
-                    await asyncio.to_thread(run_scheduler_tick, minute)
+                    late = int((now - minute).total_seconds() // 60)
+                    await asyncio.to_thread(run_scheduler_tick, minute, minutes_late=late)
+                await asyncio.to_thread(redis_client.set_value, _LAST_MINUTE_KEY, minute.isoformat(), 24 * 3600)
         except Exception:
             logger.exception("Timetable notification scheduler tick failed.")
         await asyncio.sleep(SCHEDULER_INTERVAL_SECONDS)

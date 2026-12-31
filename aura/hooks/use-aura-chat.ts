@@ -15,13 +15,13 @@ import type {
 import { useSession } from "next-auth/react"
 import { expectedAccountHeaders } from "@/lib/api/account-guard"
 import { apiFetch } from "@/lib/auth-client"
-import { chatStorageKeys, chatStorageScope } from "@/lib/auth/chat-storage"
-import { getUserMessage, toastAppError, toastError, toastSuccess, toastUndo, appErrorFromResponse } from "@/lib/toast"
+import { changeUnsentDeletions, chatStorageKeys, chatStorageScope, unsentDeletions } from "@/lib/auth/chat-storage"
+import { getUserMessage, toastAppError, toastError, toastRetry, toastSuccess, toastUndo, appErrorFromResponse } from "@/lib/toast"
 import { AppError, ErrorCode, isAbortError } from "@/lib/errors"
 import { toCalendarSyncAction } from "@/components/features/chat-ui/calendar-sync-presentation"
 import { readProfile, writeProfile } from "@/lib/personal-profile"
 import { loadWhenShown } from "@/lib/shown-again"
-import { foldedSourceCount, prepareBackendHistory, prepareHistorySnapshot } from "@/lib/chat-history"
+import { MAX_SAVED_THREADS, foldedSourceCount, prepareBackendHistory, prepareHistorySnapshot } from "@/lib/chat-history"
 
 const STREAM_ERROR_FALLBACK =
   "Something went wrong while processing your request. Please try again."
@@ -305,6 +305,9 @@ class AccountChangedError extends Error {
   constructor() { super("Account changed") }
 }
 
+/** Waits before asking for the saved chats again. A sleeping server needs about a minute. */
+const HISTORY_RETRY_MS = [2_000, 8_000, 20_000, 40_000]
+
 let deletionQueue: Promise<unknown> = Promise.resolve()
 
 /**
@@ -469,6 +472,8 @@ export function useAuraChat() {
   const [threads, setThreads] = useState<StoredThread[]>([])
   const threadsRef = useRef<StoredThread[]>([])
   const deletedThreadsRef = useRef(new Set<string>())
+  // The account whose saved chats have been loaded. Nothing is uploaded before that.
+  const historyLoadedFor = useRef<string | null>(null)
   /** Deleted and then brought back here, which the server may not know yet. */
   const restoredThreadsRef = useRef(new Set<string>())
   /** When all chats were last deleted here. */
@@ -514,6 +519,7 @@ export function useAuraChat() {
   const STORAGE_KEY = keys.threads
   const PROFILE_KEY = keys.profile
   const ACTIVE_THREAD_KEY = keys.active
+  const UNSENT_DELETIONS_KEY = keys.unsentDeletions
   const commitProfile = useCallback((next: StudentProfile) => {
     profileRef.current = next
     setStudentProfile(next)
@@ -661,6 +667,7 @@ export function useAuraChat() {
     clearDocumentCache()
     deletedThreadsRef.current.clear()
     restoredThreadsRef.current.clear()
+    historyLoadedFor.current = null
     clearedAtRef.current = 0
     profileRef.current = DEFAULT_PROFILE
     profileEdits.current += 1
@@ -706,9 +713,21 @@ export function useAuraChat() {
   useEffect(() => {
     // Never merge a response that belonged to the account we just left.
     if (!hasHydrated) return
-    if (!session?.user?.email) return
+    const email = session?.user?.email
+    if (!email) return
     let cancelled = false
-    const stop = loadWhenShown(() => {
+    let retryTimer: ReturnType<typeof setTimeout> | undefined
+    let told = false
+    const load = (attempt = 0) => {
+      clearTimeout(retryTimer)
+      const unsent = unsentDeletions(UNSENT_DELETIONS_KEY)
+      if (unsent.length) {
+        // The answer below may have been written before the account hears of these.
+        unsent.forEach((id) => deletedThreadsRef.current.add(id))
+        sendDeletions(email, { deletedIds: unsent })
+          .then(() => changeUnsentDeletions(UNSENT_DELETIONS_KEY, { remove: unsent }))
+          .catch(() => { /* Kept, and sent with the next load. */ })
+      }
       apiFetch("/api/auth/history")
         .then(res => { if (!res.ok) throw new Error("History unavailable"); return res.json() })
         .then(data => {
@@ -758,15 +777,34 @@ export function useAuraChat() {
             }
 
             commitThreads(merged)
+            historyLoadedFor.current = email
+            told = false
+            // What was asked here while the account could not be reached. A running answer uploads itself.
+            const saved = new Map((data.threads as StoredThread[]).map((t) => [t.id, t.updatedAt ?? 0]))
+            const missing = merged.slice(0, MAX_SAVED_THREADS).some((t) => activity(t) > (saved.get(t.id) ?? -1))
+            if (missing && !loadingRef.current) saveHistoryToServer(email, redactPersonalDataMessages(merged))
           }
         })
-        .catch(() => {})
-    })
+        .catch(() => {
+          if (cancelled) return
+          if (attempt < HISTORY_RETRY_MS.length) {
+            retryTimer = setTimeout(() => load(attempt + 1), HISTORY_RETRY_MS[attempt])
+          } else if (!told && historyLoadedFor.current !== email) {
+            told = true
+            toastRetry("Your saved chats could not be loaded. New chats stay on this device until then.", () => {
+              told = false
+              if (!cancelled) load()
+            })
+          }
+        })
+    }
+    const stop = loadWhenShown(() => load())
     return () => {
       cancelled = true
+      clearTimeout(retryTimer)
       stop()
     }
-  }, [session?.user?.email, hasHydrated, storageScope, commitThreads, setActiveThreadIdState])
+  }, [session?.user?.email, hasHydrated, storageScope, UNSENT_DELETIONS_KEY, commitThreads, setActiveThreadIdState])
 
   // The account's profile, so a name changed on one device shows on all of them.
   useEffect(() => {
@@ -876,7 +914,8 @@ export function useAuraChat() {
   const syncThreadsToServer = useCallback(
     (next: StoredThread[]) => {
       const email = session?.user?.email
-      if (!email || !hasHydrated) return
+      // Before the saved chats are here, this list is not all there is. The load uploads it.
+      if (!email || !hasHydrated || historyLoadedFor.current !== email) return
       saveHistoryToServer(email, redactPersonalDataMessages(next))
     },
     [session?.user?.email, hasHydrated],
@@ -929,15 +968,26 @@ export function useAuraChat() {
       if (pending && (pending.fromId === id || pending.toId === id)) pendingContinuationRef.current = null
       // Keep network side-effects outside React state updaters (StrictMode safe).
       syncThreadsToServer(next)
-      if (accountEmail) sendDeletions(accountEmail, { deletedIds: [id] }).catch(() => {})
+      const epoch = accountEpoch.current
+      if (accountEmail) {
+        changeUnsentDeletions(UNSENT_DELETIONS_KEY, { add: [id] })
+        sendDeletions(accountEmail, { deletedIds: [id] })
+          .then(() => changeUnsentDeletions(UNSENT_DELETIONS_KEY, { remove: [id] }))
+          .catch((error) => {
+            if (error instanceof AccountChangedError || accountEpoch.current !== epoch) return
+            if (unsentDeletions(UNSENT_DELETIONS_KEY).includes(id)) {
+              toastError("The chat is deleted on this device only for now. AURA will delete it from your account when it can be reached.")
+            }
+          })
+      }
       // Not held back for the undo: what AURA remembers of the chat has to go
       // even if this tab closes now. A restored chat is remembered again as it goes on.
       forgetThreadMemory(id, accountEmail)
-      const epoch = accountEpoch.current
       toastUndo("Chat deleted", () => {
         // Emptied on an account switch, so a chat can't land in someone else's list.
         if (accountEpoch.current !== epoch || !deletedThreadsRef.current.delete(id)) return
         restoredThreadsRef.current.add(id)
+        changeUnsentDeletions(UNSENT_DELETIONS_KEY, { remove: [id] })
         const restored = sortThreadsByRecency([...threadsRef.current, removed])
         commitThreads(restored)
         // The account takes the chat only once it no longer counts as deleted.
@@ -949,7 +999,7 @@ export function useAuraChat() {
         if (wasOpen && !loadingRef.current) setActiveThreadId(id)
       })
     },
-    [commitThreads, setActiveThreadId, startNewChat, syncThreadsToServer, accountEmail],
+    [commitThreads, setActiveThreadId, startNewChat, syncThreadsToServer, accountEmail, UNSENT_DELETIONS_KEY],
   )
 
   /** Deletes every chat, here and on the person's other devices. Throws, with nothing deleted, if the server can't. */

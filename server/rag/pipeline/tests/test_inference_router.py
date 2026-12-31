@@ -1215,34 +1215,53 @@ def test_short_source_answer_routes_by_total_tokens(stream, tokens, expected, mo
     assert seen == [expected]
 
 
-def test_small_answer_temporary_tpm_waits_instead_of_using_gemini(monkeypatch):
-    from api.routes.chat_routes import _resolve_limit_info, _limit_sse_fields
-    from pipeline.model_call_budget import model_call_budget
-    from pipeline.query_diagnostics import QueryDiagnostics, collect_diagnostics
+def _tpm_window_full(wait):
+    message = f"Rate limit reached on tokens per minute (TPM): Limit 8000, Used 7200, Requested 1200. Please try again in {wait}."
+    return httpx.Response(429, json={"error": {"message": message}})
 
-    hits = []
+
+@pytest.mark.parametrize("own_keys", [False, True])
+@pytest.mark.parametrize("wait, expected, waits", [
+    ("2.5s", ["groq", "groq"], [2.6]), ("3.75s", ["groq", "gemini"], []), ("22s", ["groq", "gemini"], []),
+])
+def test_a_small_answer_waits_for_groq_or_goes_to_gemini(monkeypatch, own_keys, wait, expected, waits):
+    from pipeline import model_call_budget as budget
+
+    hits, waited = [], []
 
     def groq(request):
         hits.append("groq")
-        msg = "Rate limit reached on tokens per minute (TPM): Limit 8000, Used 7200, Requested 1200. Please try again in 3.75s."
-        return httpx.Response(429, json={"error": {"message": msg}})
+        return _tpm_window_full(wait) if len(hits) == 1 else httpx.Response(200, json=_completion_json("ok"))
+
+    def gemini(request):
+        hits.append("gemini")
+        return httpx.Response(200, json=_completion_json("ok"))
 
     _install_transport("groq", groq)
-    _install_transport("gemini", lambda request: pytest.fail("Unexpected Gemini call"))
-    keys = UserLLMKeys(groq="user-groq-key-0123456789", gemini="user-gemini-key-0123456789")
-    diagnostics = QueryDiagnostics()
-    token = bind_user_keys(keys)
+    _install_transport("gemini", gemini)
+    monkeypatch.setattr(budget, "wait_within_budget", waited.append)
+    token = bind_user_keys(UserLLMKeys(groq="user-groq-key-0123456789", gemini="user-gemini-key-0123456789") if own_keys else None)
     try:
-        with model_call_budget(3), collect_diagnostics(diagnostics):
-            with pytest.raises(RAGPipelineError):
-                InferenceRouter.call_with_rotation(
-                    lambda client: client.chat.completions.create(messages=[], max_tokens=500), preferred="groq")
-            info = _resolve_limit_info(None, keys, diagnostics)
-            assert "TPM" in info.reason and "ask again in 4 seconds" in info.reason
-            assert "Gemini" not in info.reason and "action" not in _limit_sse_fields(info, None)
+        with budget.model_call_budget(3):
+            result = InferenceRouter.call_with_rotation(
+                lambda client: client.chat.completions.create(messages=[], max_tokens=500), preferred="groq")
     finally:
         reset_user_keys(token)
-    assert hits == ["groq"]
+    assert result.choices[0].message.content == "ok"
+    assert (hits, waited) == (expected, pytest.approx(waits))
+
+
+def test_groq_is_waited_for_only_once(monkeypatch):
+    from pipeline import model_call_budget as budget
+
+    hits, waited = [], []
+    _install_transport("groq", lambda request: hits.append("groq") or _tpm_window_full("1s"))
+    _install_transport("gemini", lambda request: hits.append("gemini") or httpx.Response(200, json=_completion_json("ok")))
+    monkeypatch.setattr(budget, "wait_within_budget", waited.append)
+    with budget.model_call_budget(3):
+        InferenceRouter.call_with_rotation(
+            lambda client: client.chat.completions.create(messages=[], max_tokens=500), preferred="groq")
+    assert hits == ["groq", "groq", "gemini"] and len(waited) == 1
 
 
 @pytest.mark.parametrize("field", ["path", "document_id"])

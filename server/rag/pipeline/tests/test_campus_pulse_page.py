@@ -10,7 +10,7 @@ from api.auth import Identity, require_identity
 from api.routes.pulse_routes import router
 from pipeline.campus_pulse import board, entities, nodes, store
 
-from .test_campus_pulse_chat import services  # noqa: F401  (needs PULSE_TEST_* to run)
+from .test_campus_pulse_chat import services  # noqa: F401  (needs AURA_TEST_* to run)
 
 STUDENT = Identity("S1", "student", email="one@dau.ac.in")
 

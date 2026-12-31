@@ -19,7 +19,7 @@ from typing import Any, Optional, Protocol, Sequence, runtime_checkable
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from ..google_calendar import token_vault
-from . import goal_store, preference_service, service
+from . import academic_calendar, goal_store, preference_service, service
 from .goal_schemas import (
     AutomationPolicy,
     DeadlineSourceItem,
@@ -69,9 +69,10 @@ def _sanitize_event(event: dict[str, Any]) -> dict[str, Any]:
 
 
 def parse_academic_holidays(raw_csv: str | None = None) -> list[str]:
-    """Parse AURA_ACADEMIC_HOLIDAYS (comma-separated YYYY-MM-DD) into sorted unique ISO dates."""
+    """The published holidays and the ones in AURA_ACADEMIC_HOLIDAYS (comma-separated YYYY-MM-DD)
+    as sorted unique ISO dates. With `raw_csv`, only the dates in it."""
     raw = raw_csv if raw_csv is not None else os.getenv("AURA_ACADEMIC_HOLIDAYS", "")
-    dates: set[str] = set()
+    dates = {day.isoformat() for day in academic_calendar.HOLIDAYS} if raw_csv is None else set()
     for token in (raw or "").split(","):
         val = token.strip()
         if not val:

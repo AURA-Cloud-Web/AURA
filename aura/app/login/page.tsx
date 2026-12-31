@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, Suspense } from "react"
+import { useEffect, useState, Suspense } from "react"
 import Link from "next/link"
 import { signIn } from "next-auth/react"
 import { useSearchParams } from "next/navigation"
@@ -38,6 +38,53 @@ function GoogleIcon({ className }: { className?: string }) {
   )
 }
 
+const CHECK_AGAIN_MS = 4_000
+// A sleeping server needs about a minute, and then runs its start-up steps.
+const GIVE_UP_AFTER_MS = 180_000
+const RETRIED_KEY = "aura-sign-in-retried-at"
+
+type ServerState = "starting" | "ready" | "signing-in" | "unreachable"
+
+/**
+ * Asks for the server when the page opens, which also starts it, until it answers.
+ * With `signInAgain`, a sign-in that failed because of the server is then repeated.
+ */
+function useServer(signInAgain: boolean): ServerState {
+  const [state, setState] = useState<ServerState>("starting")
+  useEffect(() => {
+    const since = Date.now()
+    let timer: ReturnType<typeof setTimeout> | undefined
+    let stopped = false
+    const check = async () => {
+      const ready = await fetch("/api/auth/ready", { cache: "no-store" }).then((res) => res.ok, () => false)
+      if (stopped) return
+      if (ready) {
+        const again = signInAgain && mayRetrySignIn()
+        setState(again ? "signing-in" : "ready")
+        if (again) await signIn("google", { callbackUrl: "/" }).catch(() => setState("ready"))
+      } else if (Date.now() - since > GIVE_UP_AFTER_MS) setState("unreachable")
+      else timer = setTimeout(check, CHECK_AGAIN_MS)
+    }
+    void check()
+    return () => {
+      stopped = true
+      clearTimeout(timer)
+    }
+  }, [signInAgain])
+  return state
+}
+
+/** True once every five minutes, so a server that keeps failing is not retried in a circle. */
+function mayRetrySignIn(): boolean {
+  try {
+    if (Date.now() - Number(sessionStorage.getItem(RETRIED_KEY)) < 5 * 60_000) return false
+    sessionStorage.setItem(RETRIED_KEY, String(Date.now()))
+    return true
+  } catch {
+    return false
+  }
+}
+
 function LoginCard() {
   const [loading, setLoading] = useState<
     "guest" | "google" | "demo-student" | "demo-faculty" | "demo-admin" | null
@@ -53,9 +100,16 @@ function LoginCard() {
       "Your programme could not be mapped from your student ID. Contact the administrator or continue as a guest."
   } else if (errorParam === "DomainNotAllowed") {
     errorMsg = "Sign in requires an official @dau.ac.in email address."
-  } else if (errorParam) {
+  } else if (errorParam && errorParam !== "ServerError") {
     errorMsg = "Authentication failed. Please try again."
   }
+
+  const server = useServer(errorParam === "ServerError")
+  if (errorParam === "ServerError") {
+    if (server === "unreachable") errorMsg = "AURA is not answering. Your account is fine. Please try again later."
+    else if (server === "ready") errorMsg = "AURA could not finish signing you in. Your account is fine. Please try again."
+  }
+  const waiting = errorParam === "ServerError" && !errorMsg
 
   const handleGoogleSignIn = async () => {
     setLoading("google")
@@ -99,6 +153,12 @@ function LoginCard() {
 
   return (
     <div className="w-full">
+      {waiting && (
+        <div role="status" className="mb-4 flex items-start gap-2.5 rounded-xl bg-accent px-4 py-3 text-sm text-accent-foreground">
+          <Loader2 className="mt-0.5 size-4 shrink-0 animate-spin" />
+          <span>AURA is starting, which takes about a minute. You will be signed in as soon as it is ready.</span>
+        </div>
+      )}
       {errorMsg && (
         <div
           role="alert"

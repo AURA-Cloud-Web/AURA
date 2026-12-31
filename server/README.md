@@ -70,4 +70,4 @@ PYTHONPATH=server:server/rag python server/db/seeds/seed_campus_entities.py
 
 Both commands use `AUTH_DB_URL`. Configure `REDIS_URL` and a stable `INTERNAL_RESOLVE_SECRET`, then enable `AURA_CAMPUS_PULSE_ENABLED=true` on the backend and restart it. Hybrid questions also use the existing retrieval bundle and configured inference providers. Start with “Post an IT314 review: the labs helped with the project, 4/5.” A draft expires automatically. Publishing a second review for the same subject in the same term updates the first one.
 
-The Campus Pulse tests stub model responses. Set `PULSE_TEST_POSTGRES_URL` and `PULSE_TEST_REDIS_URL` to disposable test services to exercise real publication, locking and caching. The database test uses its own schema and expects the existing `aura_app` role.
+The Campus Pulse tests stub model responses. Set `AURA_TEST_POSTGRES_DSN` and `AURA_TEST_REDIS_URL` to disposable test services to exercise real publication, locking and caching. The database test uses its own schema and expects the existing `aura_app` role.

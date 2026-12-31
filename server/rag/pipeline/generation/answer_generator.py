@@ -4,6 +4,7 @@ import logging
 import os
 from pipeline.campus_pulse import unified_planning
 import re
+import unicodedata
 from contextvars import ContextVar
 # pyrefly: ignore [missing-import]
 from dotenv import load_dotenv
@@ -328,6 +329,18 @@ _ACADEMIC_YEAR_RE = re.compile(
 _CALENDAR_DATE_RE = re.compile(r"(?<!\d)(20\d{2}(?:-\d{2}(?:-\d{2})?)?)(?!\d)")
 
 
+# Whole words, so that "good" does not count as the language Go.
+_CODE_TOPIC = re.compile(
+    r"\b(?:python|java|javascript|js|typescript|ruby|golang|rust|kotlin|swift|php|sql|bash|shell\s+script|html|css|"
+    r"algorithm|fibonacci|palindrome|sort(?:ing)?\s+(?:algorithm|function|program|an?\s+(?:array|list))|(?:bubble|merge|quick)\s*sort|"
+    r"linked\s+list|binary\s+tree|recursion|dynamic\s+programming)\b|\bc(?:\+\+|#)|\bin\s+go\s*(?:$|[?.!])", re.I)
+_CODE_ACTION = re.compile(r"\b(?:write\s+an?|(?:code|program)\s+(?:for|to)|implement\s+an?|(?:function|script|program|code)\s+in)\b", re.I)
+
+
+def asks_for_code(query: str) -> bool:
+    return bool(_CODE_ACTION.search(query) and _CODE_TOPIC.search(query)) or "palindrome" in query.lower()
+
+
 def extract_cited_ids(answer: str) -> set[int]:
     # Doc ids the model actually cited, read back off the answer text.
     #
@@ -351,6 +364,24 @@ def extract_cited_ids(answer: str) -> set[int]:
     last = matches[-1]
     return {int(n) for n in re.findall(r"\d+", last.group(1))
             if n.isascii() and len(n) <= 8}
+
+
+def name_given_by_user(name: str, question: str) -> bool:
+    """True for a plain name that stands word for word in the person's own message.
+
+    The marker comes from a model that also reads documents and reviews, so its
+    text alone never sets anything. The name goes to the person's own profile;
+    the university's record of a name is not changed from a chat.
+    """
+    def words(text):
+        return [word for part in (text or "").casefold().split() if (word := part.strip(".,;:!?\"'’()"))]
+
+    wanted, said = words(name), words(question)
+    return (
+        0 < len(name) <= 60 and bool(wanted)
+        and all(unicodedata.category(char)[0] in "LM" or char in " .'’-" for char in name)
+        and any(said[i:i + len(wanted)] == wanted for i in range(len(said)))
+    )
 
 
 def strip_sources_marker(answer: str) -> str:
@@ -979,32 +1010,13 @@ class AnswerGenerator:
                     _approx_token_count(effective_system_prompt),
                 )
 
-            # Fix #11: tighten code-request detection to require a
-            # programming language or construct keyword so that academic
-            # phrases like "What is the program for MnC?" or
-            # "How to write a thesis?" do NOT trigger the guardrail.
             # (Query-only predicate — computed BEFORE the LLM call so the
             # streaming path can fall back to buffered mode for code requests,
             # whose answers may need to be replaced wholesale after grounding
             # checks and therefore must never be streamed token-by-token.)
             out_of_scope_response = "I'm sorry, I can only help with questions about Dhirubhai Ambani University. Is there something else about DAU I can assist you with?"
 
-            PROG_LANG_INDICATORS = [
-                "python", "java", "c++", "javascript", "js", "typescript",
-                "c#", "ruby", "go", "rust", "kotlin", "swift", "php",
-                "sql", "bash", "shell", "html", "css",
-                "algorithm", "fibonacci", "palindrome", "sorting", "linked list",
-                "binary tree", "recursion", "dynamic programming",
-            ]
-            CODE_ACTION_PATTERNS = [
-                "write a", "code for", "implement a", "function in",
-                "script in", "program in",
-            ]
-            question_lower = query.lower()
-            is_code_request = (
-                any(kw in question_lower for kw in CODE_ACTION_PATTERNS)
-                and any(lang in question_lower for lang in PROG_LANG_INDICATORS)
-            ) or "palindrome" in question_lower
+            is_code_request = asks_for_code(query)
 
             messages_payload = (
                 [{"role": "system", "content": effective_system_prompt}]
@@ -1081,7 +1093,6 @@ class AnswerGenerator:
                     new_name = match.group(1).strip()
                     answer = answer[:match.start()] + answer[match.end():]
                     if profile_erp_id:
-                        self._update_db_profile_name(profile_erp_id, new_name)
                         on_profile_update(new_name)
 
             answer = answer.strip()
@@ -1107,7 +1118,7 @@ class AnswerGenerator:
                     bool(re.search(r"\bdau\b", answer_lower))
                     or "dhirubhai ambani" in answer_lower
                     or "[source:" in answer_lower
-                    or bool(re.search(r"\[\d+\]", answer_lower))
+                    or bool(_extract_inline_cited_ids(answer))
                     or "could not find that information" in answer_lower
                     or "not available" in answer_lower
                 )
@@ -1324,10 +1335,10 @@ class AnswerGenerator:
                     
                     # Process the update
                     if profile_erp_id:
-                        self._update_db_profile_name(profile_erp_id, new_name)
                         on_profile_update(new_name)
                     
                     profile_updated = True
+                    profile_update_buffer = ""
                     
                     # Emit whatever was before/after the tag
                     if clean_text:
@@ -1497,14 +1508,3 @@ class AnswerGenerator:
             text_clean += f"\n\n[Sources: {citation_str}]"
 
         return text_clean
-
-    def _update_db_profile_name(self, erp_id: str, new_name: str) -> None:
-        try:
-            import db.connection as db_conn
-            db_conn.execute(
-                "UPDATE user_identity_map SET full_name = %s WHERE erp_id = %s",
-                (new_name, erp_id)
-            )
-            logger.info("Updated profile name for %s to %s", erp_id, new_name)
-        except Exception as e:
-            logger.error("Failed to update profile name in DB: %s", e)

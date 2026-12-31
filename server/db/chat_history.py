@@ -1,4 +1,4 @@
-"""Account-owned PostgreSQL snapshots with an atomic stale-write watermark."""
+"""The chats of an account in PostgreSQL, merged from all of its devices."""
 import json
 import time
 from contextlib import contextmanager
@@ -41,31 +41,41 @@ def _locked(subject: str):
         yield cur, cur.fetchone()
 
 
-def save(subject: str, threads: list[dict], sync_at: float | None = None) -> bool:
-    """Return False only for a stale snapshot; database errors propagate."""
+def save(subject: str, threads: list[dict], sync_at: float | None = None) -> None:
+    """Add a device's chats to the account's.
+
+    Each chat is taken on its own, and the version used last stays. So a device that has
+    not heard of a chat yet, or answers late, cannot remove what another one saved.
+    Deletions have their own list, see change_deleted(). `sync_at` is only noted: devices
+    do not agree on the time, so it decides nothing.
+    """
     threads = json.loads(json.dumps(threads))
+    now = time.time() * 1000
     for thread in threads:
+        # A clock that runs ahead must not make a chat the newest for days.
+        if thread.get("updatedAt"):
+            thread["updatedAt"] = min(thread["updatedAt"], now)
         for message in thread.get("messages", []):
             if message.get("is_personal_data"):
                 message["content"] = "[Personal data — not stored]"
                 message.pop("citations", None)
                 message.pop("calendar_action", None)
-    threads.sort(key=lambda t: t.get("updatedAt") or 0, reverse=True)
-    watermark = sync_at if sync_at is not None else time.time() * 1000
     with _locked(subject) as (cur, row):
-        if watermark < row["sync_at"]:
-            return False
+        merged: dict = {}
+        for thread in [*row["threads"], *threads]:
+            stored = merged.get(thread.get("id"))
+            if stored is None or (thread.get("updatedAt") or 0) >= min(stored.get("updatedAt") or 0, now):
+                merged[thread.get("id")] = thread
         # A device that has not heard of a deletion yet still sends the chat.
-        kept = _kept(threads, row["deleted_ids"], row["cleared_at"])
+        kept = _kept(list(merged.values()), row["deleted_ids"], row["cleared_at"])
+        kept.sort(key=lambda t: t.get("updatedAt") or 0, reverse=True)
         cur.execute("UPDATE chat_history SET threads = %s, sync_at = %s WHERE subject = %s",
-                    (Json(kept[:MAX_THREADS]), watermark, subject.lower()))
-    return True
+                    (Json(kept[:MAX_THREADS]), min(sync_at or now, now), subject.lower()))
 
 
 def change_deleted(subject: str, deleted: list[str] = (), restored: list[str] = (), cleared_at: float | None = None) -> None:
     """Delete chats on every device, or take a deletion back.
 
-    Unlike save(), this never counts as stale: a device whose clock is behind may still delete.
     `cleared_at` deletes everything last used up to then, known here or not.
     """
     with _locked(subject) as (cur, row):

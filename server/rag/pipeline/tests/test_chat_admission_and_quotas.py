@@ -424,6 +424,23 @@ class TestChatContextLengthContract:
         assert "data: [DONE]" in body
 
 
+    @pytest.mark.parametrize("question, name, saved", [
+        ("Hi, my name is Priya. When is the library open?", "Priya", True),
+        ("What is the library fine?", "Registrar Office DAU", False),
+    ])
+    def test_a_name_is_saved_only_when_the_person_wrote_it(self, client, question, name, saved):
+        class _Aura:
+            def ask(self, *, on_profile_update, on_delta, **_):
+                on_profile_update(name)
+                on_delta("Hello.")
+                return {"answer": "Hello.", "sources": []}
+
+        with patch.object(chat_routes, "get_aura", return_value=_Aura()):
+            body = client.post("/chat/stream", json={"question": question}, headers=_auth()).text
+        assert "Hello." in body
+        assert ('"type": "profile-update"' in body) is saved
+
+
 # ── Bring-Your-Own-Key Tiers & Thread Propagation ────────────────────────
 
 GEMINI_KEY = UserLLMKeys(gemini="user-gemini-key-0123456789")
@@ -1544,11 +1561,11 @@ class TestWave4Regressions:
     def test_binding_expiry_normalized_and_bad_inputs_rejected(self, monkeypatch):
         monkeypatch.setattr(admin_routes, "_check_erp_exists", Mock())
         write = Mock()
-        monkeypatch.setattr(admin_routes.db_conn, "execute", write)
+        monkeypatch.setattr(admin_routes, "_give_binding", write)
         admin = Identity("ADM", "admin")
         body = admin_routes.AddBindingRequest(binding="class_advisor:ICT:2024", expires_at="2026-12-10T00:00:00+05:30")
         result = admin_routes.add_binding("S1", body, admin)
-        assert result["expires_at"] == write.call_args.args[1][-1] == "2026-12-09T18:30:00+00:00"
+        assert result["expires_at"] == write.call_args.args[-1] == "2026-12-09T18:30:00+00:00"
         with pytest.raises(HTTPException) as expiry_error:
             admin_routes.add_binding("S1", body.model_copy(update={"expires_at": "next term"}), admin)
         with pytest.raises(HTTPException) as binding_error:

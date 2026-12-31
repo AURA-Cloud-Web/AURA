@@ -701,6 +701,40 @@ def test_buffered_and_streamed_truncation_behavior(gemini_router, monkeypatch, c
     assert "token limit before streaming any text" in caplog.text
 
 
+@pytest.mark.parametrize("question, name, given", [
+    ("Hi, my name is Priya  Shah. When is the library open?", "Priya Shah", True),
+    ("call me PJ", "PJ", True),
+    ("मेरा नाम प्रिया है", "प्रिया", True),
+    ("What is the library fine?", "Registrar Office DAU", False),
+    ("my name is Priya", "Admin Priya", False),
+    ("I like Priyanka", "Priya", False),
+    ("call me <b>PJ</b>", "<b>PJ</b>", False),
+    ("call me " + "a" * 80, "a" * 80, False),
+])
+def test_only_a_name_from_the_persons_own_message_counts(question, name, given):
+    assert ag.name_given_by_user(name, question) is given
+
+
+@pytest.mark.parametrize("streamed", [False, True])
+def test_a_name_in_an_answer_never_touches_the_university_record(gemini_router, monkeypatch, streamed):
+    import db.connection
+
+    def fail(*_, **__):
+        raise AssertionError("An answer must not write to the database.")
+
+    monkeypatch.setattr(db.connection, "execute", fail)
+    monkeypatch.setenv("AURA_TOKENIZE_ENABLED", "0")
+    text, names = "Noted. [UPDATE_PROFILE_NAME: Priya] The fee is 5000. [1]", []
+    reply = [NS(choices=[NS(delta=NS(content=text), finish_reason="stop")])] if streamed else _reply(text, finish="stop")
+    with patch("pipeline.generation.answer_generator.InferenceRouter.call_with_rotation", return_value=reply):
+        answer = AnswerGenerator().generate(
+            query="I am Priya. What is the fee?", context='<context><doc id="1">The fee is 5000.</doc></context>',
+            plan={"retrieval_intent": "general", "entities": {}}, on_delta=(lambda _: None) if streamed else None,
+            on_profile_update=names.append, profile_erp_id="202401001")
+    assert names == ["Priya"] and "UPDATE_PROFILE_NAME" not in answer
+    assert answer.count("The fee is 5000") == 1
+
+
 def test_history_never_opens_with_an_assistant_turn():
     turns = [{"role": "assistant", "content": "orphaned reply"}, {"role": "user", "content": "q1"}, {"role": "assistant", "content": "a1"}]
     assert [m["role"] for m in history_messages(turns)] == ["user", "assistant"]

@@ -169,9 +169,10 @@ def services(monkeypatch):
     import psycopg2.extras
     import redis
     from db.seeds import seed_campus_entities as seed
-    pg, url = os.getenv("PULSE_TEST_POSTGRES_URL"), os.getenv("PULSE_TEST_REDIS_URL")
+    # The names that every other database test uses, so CI can't leave these out unnoticed.
+    pg, url = os.getenv("AURA_TEST_POSTGRES_DSN"), os.getenv("AURA_TEST_REDIS_URL")
     if not pg or not url:
-        pytest.skip("Set PULSE_TEST_POSTGRES_URL and PULSE_TEST_REDIS_URL to disposable services")
+        pytest.skip("Set AURA_TEST_POSTGRES_DSN and AURA_TEST_REDIS_URL to disposable services")
     schema = "pulse_test_" + uuid.uuid4().hex
     with psycopg2.connect(pg) as conn, conn.cursor() as cur:
         cur.execute("CREATE SCHEMA " + schema)
@@ -588,6 +589,24 @@ def test_teaching_review_is_separate_and_confirmed(graph, services, monkeypatch)
     assert len(calls) == 1
     with pytest.raises(ValueError, match="teaching"):
         moderator.validate(review, "professor", "Unrelated feedback")
+
+
+@pytest.mark.parametrize("reply", [
+    "4/5, good lectures", "4/5 my classes with them were fun", "5/5, explains well", "3/5 the lectures run long",
+    "2/5, slides only", "4/5 keeps to the schedule", "4/5, helpful after classes", "5/5 clear and patient",
+    "4/5, if you like maths you will enjoy it", "3/5 don't expect slides", "4/5 would add more labs next semester",
+])
+def test_everyday_words_do_not_stop_a_review(graph, services, monkeypatch, reply):
+    rows, _ = services
+    thread = uuid.uuid4().hex
+    completions(monkeypatch, [{"overall_rating": int(reply[0]), "teaching_only": True, "clean_summary": "Clear examples."}])
+
+    def turn(text):
+        return graph.chat(text, request_context=nodes.request_context(context(), text, thread))["answer"]
+
+    turn("Post a professor review for Arpit Rana")
+    assert "confirm" in turn(reply)
+    assert not rows("SELECT * FROM campus_reviews")
 
 
 def test_rankings_by_cuisine_and_canteen(graph, services):
