@@ -28,7 +28,7 @@ python scripts/audit_data.py --data-dir data --output audit_report.json
 
 ---
 
-## 2. `reextract.py` — Smart Re-Extractor
+## 2. `re-extract.py` — Smart Re-Extractor
 
 Re-downloads from the source URL and re-extracts content using the best available strategy:
 
@@ -43,16 +43,16 @@ Re-downloads from the source URL and re-extracts content using the best availabl
 
 ```bash
 # Re-extract a single file
-python scripts/reextract.py --file data/academics/some_policy.md
+python scripts/re-extract.py --file data/academics/some_policy.md
 
 # Re-extract all CRITICAL files from the audit report
-python scripts/reextract.py --from-audit audit_report.json --severity CRITICAL
+python scripts/re-extract.py --from-audit audit_report.json --severity CRITICAL
 
 # Re-extract CRITICAL + WARN, dry-run only
-python scripts/reextract.py --from-audit audit_report.json --severity CRITICAL WARN --dry-run
+python scripts/re-extract.py --from-audit audit_report.json --severity CRITICAL WARN --dry-run
 
 # Skip LLM (faster, no API key needed)
-python scripts/reextract.py --file data/academics/some_policy.md --no-llm
+python scripts/re-extract.py --file data/academics/some_policy.md --no-llm
 ```
 
 ### Required ENV Variable
@@ -87,7 +87,7 @@ python scripts/format_for_rag.py --all data/
    python scripts/audit_data.py
 
 2. Re-extract broken files
-   python scripts/reextract.py --from-audit audit_report.json --severity CRITICAL WARN
+   python scripts/re-extract.py --from-audit audit_report.json --severity CRITICAL WARN
 
 3. Format for RAG compliance
    python scripts/format_for_rag.py --all data/
