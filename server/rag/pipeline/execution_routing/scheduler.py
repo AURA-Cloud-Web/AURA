@@ -437,7 +437,6 @@ class ResultCollector:
     ) -> List[ExecutionResult]:
         ordered: List[ExecutionResult] = []
         auth = contract.execution_input.authorization_scope
-        auth_folders = auth.authorized_folders
         disp_by_id = {d.requirement_id: d for d in contract.execution_input.dispositions}
 
         for rid in contract.all_requirement_ids:
@@ -488,12 +487,7 @@ class ResultCollector:
                     safe_ev = [
                         ev
                         for ev in res.evidence_records
-                        if ev.authorized_at_runtime
-                        and (
-                            not auth_folders
-                            or ev.provenance.folder is None
-                            or ev.provenance.folder in auth_folders
-                        )
+                        if auth.accepts_evidence(ev)
                     ]
                     if len(safe_ev) != len(res.evidence_records):
                         res.evidence_records = safe_ev

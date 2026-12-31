@@ -386,8 +386,14 @@ class PublicRAGExecutor:
         # Enforce authorized folders at the data-access boundary
         auth_folders = context.authorization_scope.authorized_folders
         folders = list(unit.selected_folders)
-        if auth_folders:
+        if not context.authorization_scope.prefiltered_corpus:
             folders = [f for f in folders if f in auth_folders]
+            if not folders:
+                return ExecutionResult(
+                    requirement_id=unit.requirement_id, parent_question_id=unit.parent_question_id,
+                    route=ExecutionRoute.PUBLIC_RAG, status=ExecutionStatus.BLOCKED,
+                    failure_refs=["missing_authorized_folder"],
+                )
 
         if inspect.iscoroutinefunction(self._retriever_fn):
             raw = await self._retriever_fn(
@@ -409,7 +415,7 @@ class PublicRAGExecutor:
         evidence_records: list[EvidenceRecord] = []
         for idx, d in enumerate(docs):
             doc_folder = d.get("folder")
-            is_auth = (not auth_folders) or (doc_folder is None) or (doc_folder in auth_folders)
+            is_auth = context.authorization_scope.prefiltered_corpus or bool(doc_folder and doc_folder in auth_folders)
             if not is_auth:
                 continue  # Defense-in-depth: drop unauthorized document at executor boundary
             evidence_records.append(
@@ -659,18 +665,20 @@ class TimetableExecutor:
                     unit=unit,
                     bindings=context.resolved_bindings,
                 )
-            except TimeoutError:
+                if is_write and (not isinstance(res, dict) or not res):
+                    raise ValueError("Unconfirmed write result")
+            except Exception as exc:
                 uncertain_out = ExecutionResult(
                     requirement_id=unit.requirement_id,
                     parent_question_id=unit.parent_question_id,
                     route=ExecutionRoute.TIMETABLE,
                     status=ExecutionStatus.EXECUTION_UNCERTAIN if is_write else ExecutionStatus.FAILED,
                     side_effect_status=SideEffectState.UNKNOWN_OUTCOME if is_write else SideEffectState.NOT_APPLICABLE,
-                    failure_refs=["timetable_timeout_uncertain" if is_write else "timetable_read_timeout"],
+                    failure_refs=["timetable_timeout_uncertain" if is_write else "timetable_read_timeout"] if isinstance(exc, TimeoutError) else [f"timetable_error:{type(exc).__name__}"],
                     user_notice=(
-                        "The timetable request timed out and its outcome could not be confirmed; no automatic retry was performed."
+                        "The timetable request could not be confirmed; no automatic retry was performed."
                         if is_write
-                        else "The timetable service timed out."
+                        else "The timetable service did not respond successfully."
                     ),
                     latency_ms=(time.perf_counter() - t0) * 1000.0,
                 )
@@ -918,7 +926,9 @@ class CalendarExecutor:
                     unit=unit,
                     bindings=context.resolved_bindings,
                 )
-            except TimeoutError:
+                if is_write and (not isinstance(res, dict) or not res):
+                    raise ValueError("Unconfirmed write result")
+            except Exception as exc:
                 # Never claim success or failure on post-dispatch write timeout
                 uncertain_out = ExecutionResult(
                     requirement_id=unit.requirement_id,
@@ -926,11 +936,11 @@ class CalendarExecutor:
                     route=ExecutionRoute.CALENDAR,
                     status=ExecutionStatus.EXECUTION_UNCERTAIN if is_write else ExecutionStatus.FAILED,
                     side_effect_status=SideEffectState.UNKNOWN_OUTCOME if is_write else SideEffectState.NOT_APPLICABLE,
-                    failure_refs=["calendar_timeout_uncertain" if is_write else "calendar_read_timeout"],
+                    failure_refs=["calendar_timeout_uncertain" if is_write else "calendar_read_timeout"] if isinstance(exc, TimeoutError) else [f"calendar_error:{type(exc).__name__}"],
                     user_notice=(
-                        "The calendar request timed out and its outcome could not be confirmed; no automatic retry was performed."
+                        "The calendar request could not be confirmed; no automatic retry was performed."
                         if is_write
-                        else "The calendar service timed out."
+                        else "The calendar service did not respond successfully."
                     ),
                     latency_ms=(time.perf_counter() - t0) * 1000.0,
                 )
@@ -949,17 +959,6 @@ class CalendarExecutor:
                     except IdempotencyStoreError:
                         lease_settled = True
                 return uncertain_out
-            except Exception as exc:  # noqa: BLE001
-                return ExecutionResult(
-                    requirement_id=unit.requirement_id,
-                    parent_question_id=unit.parent_question_id,
-                    route=ExecutionRoute.CALENDAR,
-                    status=ExecutionStatus.FAILED,
-                    side_effect_status=SideEffectState.CONFIRMED_FAILURE if is_write else SideEffectState.NOT_APPLICABLE,
-                    failure_refs=[f"calendar_error:{type(exc).__name__}"],
-                    latency_ms=(time.perf_counter() - t0) * 1000.0,
-                )
-
             if res.get("uncertain"):
                 uncertain_out = ExecutionResult(
                     requirement_id=unit.requirement_id,
@@ -1176,18 +1175,20 @@ class CampusPulseExecutor:
                     unit=unit,
                     bindings=context.resolved_bindings,
                 )
-            except TimeoutError:
+                if is_write and (not isinstance(res, dict) or not res):
+                    raise ValueError("Unconfirmed write result")
+            except Exception as exc:
                 uncertain_out = ExecutionResult(
                     requirement_id=unit.requirement_id,
                     parent_question_id=unit.parent_question_id,
                     route=ExecutionRoute.CAMPUS_PULSE,
                     status=ExecutionStatus.EXECUTION_UNCERTAIN if is_write else ExecutionStatus.FAILED,
                     side_effect_status=SideEffectState.UNKNOWN_OUTCOME if is_write else SideEffectState.NOT_APPLICABLE,
-                    failure_refs=["campus_pulse_timeout_uncertain" if is_write else "campus_pulse_read_timeout"],
+                    failure_refs=["campus_pulse_timeout_uncertain" if is_write else "campus_pulse_read_timeout"] if isinstance(exc, TimeoutError) else [f"campus_pulse_error:{type(exc).__name__}"],
                     user_notice=(
                         "The Campus Pulse submission timed out and its outcome could not be confirmed; no automatic retry was performed."
                         if is_write
-                        else "The Campus Pulse service timed out."
+                        else "The Campus Pulse service did not respond successfully."
                     ),
                     latency_ms=(time.perf_counter() - t0) * 1000.0,
                 )
@@ -1206,17 +1207,6 @@ class CampusPulseExecutor:
                     except IdempotencyStoreError:
                         lease_settled = True
                 return uncertain_out
-            except Exception as exc:  # noqa: BLE001
-                return ExecutionResult(
-                    requirement_id=unit.requirement_id,
-                    parent_question_id=unit.parent_question_id,
-                    route=ExecutionRoute.CAMPUS_PULSE,
-                    status=ExecutionStatus.FAILED,
-                    side_effect_status=SideEffectState.CONFIRMED_FAILURE if is_write else SideEffectState.NOT_APPLICABLE,
-                    failure_refs=[f"campus_pulse_error:{type(exc).__name__}"],
-                    latency_ms=(time.perf_counter() - t0) * 1000.0,
-                )
-
             if res.get("uncertain"):
                 uncertain_out = ExecutionResult(
                     requirement_id=unit.requirement_id,

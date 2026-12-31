@@ -738,7 +738,7 @@ class TestCrossInstanceIdempotencyStores:
         assert r3.external_reference_id == "ev_3"
         assert r4.external_reference_id == "fb_1"
 
-    def test_confirmed_failure_releases_lease_for_safe_retry(self, store_kind: str):
+    def test_unconfirmed_failure_keeps_lease_after_dispatch(self, store_kind: str):
         store = _make_store(store_kind)
         attempts = 0
 
@@ -746,7 +746,7 @@ class TestCrossInstanceIdempotencyStores:
             nonlocal attempts
             attempts += 1
             if attempts == 1:
-                raise RuntimeError("transient pre-commit error")
+                raise ConnectionError("response dropped")
             return {"event_id": "evt_retry_ok"}
 
         ex1 = CalendarExecutor(calendar_fn=flaky_then_ok, idempotency_store=store)
@@ -766,11 +766,9 @@ class TestCrossInstanceIdempotencyStores:
 
         r1 = asyncio.run(ex1.execute(u, ctx))
         r2 = asyncio.run(ex2.execute(u, ctx))
-        assert attempts == 2
-        assert r1.status == ExecutionStatus.FAILED
-        assert r1.side_effect_status == SideEffectState.CONFIRMED_FAILURE
-        assert r2.status == ExecutionStatus.SUCCESS
-        assert r2.external_reference_id == "evt_retry_ok"
+        assert attempts == 1
+        assert r1.status == r2.status == ExecutionStatus.EXECUTION_UNCERTAIN
+        assert r1.side_effect_status == SideEffectState.UNKNOWN_OUTCOME
 
 
 class TestStoreFailureAndEdgeCases:
@@ -845,8 +843,10 @@ class TestStoreFailureAndEdgeCases:
         assert r2.status == ExecutionStatus.SUCCESS
         assert len(shared_dict) == 1
 
-    def test_in_memory_store_bounds_capacity_and_expires_leases(self):
+    def test_in_memory_store_bounds_capacity_and_expires_leases(self, monkeypatch):
         store = InMemoryIdempotencyStore(max_entries=2)
+        now = 0.0
+        monkeypatch.setattr(store, "_now", lambda: now)
         a1 = store.acquire_or_get(
             user_id="u1",
             route=ExecutionRoute.CALENDAR,
@@ -855,7 +855,12 @@ class TestStoreFailureAndEdgeCases:
             lease_ttl_seconds=0.05,
         )
         assert a1.owner_token is not None
-        time.sleep(0.06)
+        now = 0.049
+        pending = store.acquire_or_get(
+            user_id="u1", route=ExecutionRoute.CALENDAR, operation="create_event", idempotency_key="k1",
+        )
+        assert pending.owner_token is None
+        now = 0.05
         # Expired lease can be re-acquired
         a2 = store.acquire_or_get(
             user_id="u1",
@@ -912,3 +917,47 @@ class TestStoreFailureAndEdgeCases:
                 operation="create_event",
                 idempotency_key="k1",
             )
+
+
+def test_changed_operation_and_expired_card_do_not_authorize_dispatch():
+    from dataclasses import replace
+    state, op = _make_task_dispatch_state(turn_id="binding-check")
+    assert not verify_graph_dispatch(state, (replace(op, query="another action"),))
+    expired = replace(op, confirmation=replace(op.confirmation, expires_at="2001-01-01T00:00:00Z"))
+    state["execution_handoff"] = replace(state["execution_handoff"], operations=(expired,))
+    assert not verify_graph_dispatch(state, (expired,))
+
+
+def test_public_retrieval_requires_folder_grants_and_document_provenance():
+    from pipeline.execution_routing.router_and_executors import PublicRAGExecutor
+
+    calls = []
+
+    def retrieve(**kwargs):
+        calls.append(kwargs["folders"])
+        return {"documents": [{"content": "missing folder"}, {"folder": "restricted", "content": "other"}]}
+
+    unit = make_unit("r1", "Question", route=ExecutionRoute.PUBLIC_RAG, selected_folders=("academics",))
+    for allowed in ((), ("academics",)):
+        context = ExecutionContext("turn", "thread", make_auth(authorized_folders=allowed), RequestBudget())
+        result = asyncio.run(PublicRAGExecutor(retriever_fn=retrieve).execute(unit, context))
+        assert not result.evidence_records
+    assert calls == [["academics"]]
+
+
+def test_default_gate_can_reject_a_read(monkeypatch):
+    from dataclasses import replace
+    from unittest.mock import Mock
+    from pipeline.execution_routing import graph_adapter
+
+    state, op = _make_task_dispatch_state(turn_id="read-check")
+    read = replace(op, operation_type=OperationType.READ, requires_confirmation=False,
+                   confirmation=None, query="Show my schedule")
+    state.update(query=read.query, standalone_query=read.query, questions=[read.query])
+    state["execution_handoff"] = replace(state["execution_handoff"], raw_query=read.query, operations=(read,))
+    assert graph_adapter.eligible(state, (read.route,)) == (read,)
+    gate = Mock()
+    gate.verify.return_value.approved = False
+    monkeypatch.setattr(graph_adapter, "get_dispatch_gate", lambda scope: gate)
+    assert not verify_graph_dispatch(state, (read,))
+    gate.verify.assert_called_once()

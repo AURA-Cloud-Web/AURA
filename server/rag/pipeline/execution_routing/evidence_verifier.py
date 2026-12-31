@@ -77,7 +77,7 @@ class EvidenceVerifier:
         unit_by_id: Dict[str, ExecutionUnit] = {
             u.requirement_id: u for u in contract.executable_units
         }
-        auth_folders = contract.execution_input.authorization_scope.authorized_folders
+        auth = contract.execution_input.authorization_scope
 
         for res in results:
             rid = res.requirement_id
@@ -107,12 +107,7 @@ class EvidenceVerifier:
 
             for ev in res.evidence_records:
                 # 1. Trusted runtime authorization (never trust untrusted boolean alone if folder unauthorized)
-                folder_ok = (
-                    (not auth_folders)
-                    or (ev.provenance.folder is None)
-                    or (ev.provenance.folder in auth_folders)
-                )
-                if not ev.authorized_at_runtime or not folder_ok:
+                if not auth.accepts_evidence(ev):
                     ev.applicability_status = ApplicabilityStatus.NOT_APPLICABLE
                     ev.support_status = EvidenceSupportStatus.UNSUPPORTED
                     report.rejected_evidence_ids[ev.evidence_id] = "unauthorized_evidence"
