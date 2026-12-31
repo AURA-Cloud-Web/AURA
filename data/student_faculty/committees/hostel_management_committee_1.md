@@ -51,7 +51,7 @@ authorization: ["faculty", "student"]
 
 ## Hostel Timings & Leave Procedures
 
-1. **Curfew Timing:** All Halls of Residence residents must return to the campus by 10:30 PM - 12:00 AM (midnight depending on specific hall rules). If a resident is required to stay beyond these hours, a special permission has to be sought through email, at least 24 hours in advance, from the Hostel Supervisor.
+1. **Curfew Timing:** The general hostel rules require residents to return to campus by midnight. Check with the Hostel Supervisor for any earlier hall-specific restriction. If a resident is required to stay beyond these hours, a special permission has to be sought through email, at least 24 hours in advance, from the Hostel Supervisor.
 2. **Night Restrictions:** No resident student will be allowed outside the campus from curfew till 6 AM. An exception will be made only in the case of medical emergencies. An entry needs to be made in the register maintained at the Security gate.
 3. **Leave Intimation:** The residents are responsible for emailing the Hostel Supervisor (prior intimation) if they intend to stay away from the Halls of Residence (even if it is for one night). However, if the absence includes missing of the academic curriculum, then specific permission must be obtained from Dean Academic Program.
 4. **Leave Form:** A google form is also provided where Residents have to fill the expected date of return, place to visit (if it's not their home), guardian's contact number etc.

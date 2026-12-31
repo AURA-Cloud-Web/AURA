@@ -1,4 +1,9 @@
 ---
+applicability_scope: curriculum
+programme_id: phd
+degree_level: doctoral
+admission_year_from: 2017
+admission_year_to: 2023
 title: "Academic Requirements for the PhD Program (w.e.f. 2017-18)"
 url: "https://daiict.ac.in/"
 category: "Academics"

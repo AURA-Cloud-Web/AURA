@@ -1,4 +1,9 @@
 ---
+applicability_scope: curriculum
+programme_id: phd
+degree_level: doctoral
+admission_year_from: 2024
+admission_year_to: 9999
 title: "Academic Requirements for the PhD Program in Engineering (ICT Disciplines), Science and Mathematics"
 url: "https://intranet.daiict.ac.in/~daiict_nt01/Academic/Academic%20Requirements_Ph%20D%20Program_EnggScience_wef%202024-25%20as%20of%20July%202024.pdf"
 category: "policies"

@@ -1,4 +1,9 @@
 ---
+applicability_scope: curriculum
+programme_id: phd
+degree_level: doctoral
+admission_year_from: 2024
+admission_year_to: 9999
 title: "Academic Requirements for the PhD Program in Humanities, Social Sciences and Design"
 category: "policies"
 scraped_by: "AURA KB Team (manual transcription/OCR from user-uploaded PDF, AURA.zip)"
