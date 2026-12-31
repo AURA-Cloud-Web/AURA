@@ -700,3 +700,21 @@ def test_issue115_privacy_query_matrix(query, expected):
 def test_exam_phones_and_time_extensions_are_not_phone_number_requests(query, blocked):
     from privacy_filter import ResponsePrivacyFilter
     assert ResponsePrivacyFilter("public").check_explicit_privacy_request(query)[0] is blocked
+
+
+@pytest.mark.parametrize("number", ["98765 43210", "98765-43210", "+91 98765 43210", "987-654-3210", "9876 543 210"])
+def test_a_number_written_in_groups_is_hidden_too(number):
+    assert number not in _filter().filter_response_text(f"Rahul can be reached on {number}.", "Who is Rahul?")
+
+
+@pytest.mark.parametrize("text", ["The stipend is 75000-80000 a month.", "Fees: 62500 80000", "Slots 7 8 9 10 11 12 13"])
+def test_amounts_and_lists_are_not_numbers_to_call(text):
+    assert _filter().filter_response_text(text, "How much is it?") == text
+
+
+@pytest.mark.parametrize(("line", "public"), [
+    ("Cybersecurity Club convener: Rahul 9876543210", False), ("The firewall team: Rahul 9876543210", False),
+    ("Security: 9876543210", True), ("Hostel wardens: 9876543210", True),
+])
+def test_only_whole_words_mark_a_public_number(line, public):
+    assert _has_public_contact(line) is public
