@@ -44,7 +44,6 @@ psycopg2-binary
 bcrypt
 
 # Timetable notifications
-redis
 pywebpush
 
 # Model Context Protocol SDK — agentic Google Calendar tools. v1.x is the

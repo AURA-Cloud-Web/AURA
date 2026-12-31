@@ -7,8 +7,6 @@ on:
     paths:
       - aura/package.json
       - aura/package-lock.json
-      - aura/pnpm-lock.yaml
-      - aura/pnpm-workspace.yaml
       - server/requirements*.txt
       - .github/workflows/dependency-audit.yml
   push:
@@ -16,8 +14,6 @@ on:
     paths:
       - aura/package.json
       - aura/package-lock.json
-      - aura/pnpm-lock.yaml
-      - aura/pnpm-workspace.yaml
       - server/requirements*.txt
   schedule:
     - cron: "0 2 * * 1"
@@ -49,11 +45,7 @@ jobs:
           path: aura/web.cdx.json
           retention-days: 1
           if-no-files-found: error
-      # CI installs from package-lock.json, and Vercel builds from pnpm-lock.yaml.
       - run: npm audit --package-lock-only --audit-level=high
-      - run: npx --yes pnpm@10 audit --audit-level high
-      - name: Both lock files match package.json
-        run: npx --yes pnpm@10 install --frozen-lockfile --lockfile-only
 
   backend:
     name: Backend packages

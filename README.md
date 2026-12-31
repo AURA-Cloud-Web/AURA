@@ -355,3 +355,18 @@ AURA is a student project. It is not an official service of Dhirubhai Ambani Uni
 
 [MIT](LICENSE) for this repository's own work. Code that came from the original repository stays
 under that repository's terms; see [NOTICE](NOTICE).
+
+### Releasing changes across the API and website
+
+Render and Vercel deploy independently after CI. A passing build does not guarantee
+that the new API is live. For changes that require a new API contract, use separate PRs.
+
+1. Merge the backward-compatible API and migration first. Keep old request and response fields working.
+2. Check the deployed revision in Render against the merged backend commit, check
+   `/health/ready`, and exercise both versions of the affected endpoint with test data.
+   Stop here if either response fails its contract or the deployment is pending.
+3. Merge the frontend consumer and verify its smoke tests on Vercel. Keep the previous API
+   contract until rollback to the previous frontend is no longer needed.
+
+The site uses `npm ci` in `aura/`. Commit changes to `package-lock.json` with package changes.
+Install optional document processing dependencies separately with `pip install -r scripts/requirements.txt`.
