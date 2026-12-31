@@ -702,7 +702,7 @@ def test_exam_phones_and_time_extensions_are_not_phone_number_requests(query, bl
     assert ResponsePrivacyFilter("public").check_explicit_privacy_request(query)[0] is blocked
 
 
-@pytest.mark.parametrize("number", ["98765 43210", "98765-43210", "+91 98765 43210", "987-654-3210", "9876 543 210"])
+@pytest.mark.parametrize("number", ["98765 43210", "98765-43210", "+91 98765 43210", "987-654-3210", "9876 543 210", "98700 12300", "+91 98700 12300", "9876518001"])
 def test_a_number_written_in_groups_is_hidden_too(number):
     assert number not in _filter().filter_response_text(f"Rahul can be reached on {number}.", "Who is Rahul?")
 

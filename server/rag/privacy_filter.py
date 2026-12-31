@@ -69,9 +69,9 @@ PUBLIC_HELPLINE_TERMS: Set[str] = {
 # Regex patterns for scanning PII leaks in raw text
 STUDENT_ID_PAT = re.compile(r"\b20\d{7}\b", re.IGNORECASE) # e.g. 202401001
 # Digits after an amount's decimal point (499999.9999999999) are not a phone number.
-# Written in groups it is one too, but two round numbers are a range of amounts (75000-80000).
+# Match grouped numbers too. The replacement function distinguishes monetary ranges.
 MOBILE_PAT = re.compile(
-    r"(?<!\d{3}\.)\b(?:\+91[\s\-]?)?(?:[6-9]\d{9}|(?!\d{3}[05]0[ -]\d{3}[05]0\b)[6-9]\d{4}[ -]\d{5}"
+    r"(?<!\d{3}\.)(?<!\w)(?:\+91[ \-]?)?(?:[6-9]\d{9}|[6-9]\d{4}[ -]\d{5}"
     r"|[6-9]\d{2}[ -]\d{3}[ -]\d{4}|[6-9]\d{3}[ -]\d{3}[ -]\d{3})\b"
 )
 UUID_PAT = re.compile(r"\b[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}\b")
@@ -101,6 +101,11 @@ PUBLIC_SUPPORT_NUMBERS = frozenset({
 
 def _hide_mobile(replacement: str):
     def replace(match: re.Match) -> str:
+        # Round groups alone are not evidence of a fee. They may be a phone number.
+        if re.fullmatch(r"\d{3}[05]0[ -]\d{3}[05]0", match.group(0)):
+            before = match.string[:match.start()]
+            if re.search(r"(?:\b(?:fees?|stipend|salary|amount|cost|inr|rs\.?)|₹)(?:\s+(?:is|of))?[:\s]*$", before, re.I):
+                return match.group(0)
         number = re.sub(r"\D", "", match.group(0))[-10:]
         return match.group(0) if number in PUBLIC_SUPPORT_NUMBERS else replacement
     return replace
@@ -114,7 +119,7 @@ _PUBLIC_CONTACT = re.compile(
 
 def _has_public_contact(line: str) -> bool:
     text = re.sub(r"\s+", " ", line.lower()).replace("\u2013", "-").replace("\u2014", "-")
-    return "1800" in text or _PUBLIC_CONTACT.search(text) is not None
+    return bool(re.search(r"\b1800", text) or _PUBLIC_CONTACT.search(text))
 
 
 _MOBILE = (
