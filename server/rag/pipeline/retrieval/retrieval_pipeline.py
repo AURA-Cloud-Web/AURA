@@ -652,6 +652,14 @@ class RetrievalPipeline:
             scoped,
         ]
 
+        for programme, branch in getattr(academic_scope, "named_programmes", ()):
+            or_clauses.append({"$and": [
+                {"authorization": {"$in": ["public"]}},
+                {"applicability_scope": {"$in": ["programme", "curriculum"]}},
+                {"programme_id": {"$eq": programme}},
+                *([{"branch_id": {"$eq": branch}}] if branch else []),
+            ]})
+
         # A missing branch on a document means programme-wide applicability;
         # branch equality is enforced by the post-retrieval predicate when a
         # document declares one, without excluding those programme-wide docs.

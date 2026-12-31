@@ -6,6 +6,7 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import MagicMock
 
+import json
 import pytest
 
 from api.academic_scope_persist import (
@@ -20,6 +21,7 @@ from pipeline.aura_chat_graph import AuraChatGraph
 from pipeline.ingestion.chunking.metadata_extractors import extract_academic_applicability
 from pipeline.retrieval.bm25_retriever import BM25Retriever
 from pipeline.retrieval.rbac import get_allowed_roles
+from pipeline.retrieval.artifacts import artifact_dir
 from pipeline.retrieval.retrieval_pipeline import ICT_CS_PROGRAM_NAME, RetrievalPipeline
 from pipeline.tests.helpers_rag import ImmediateExecutor, build_bm25_corpus
 
@@ -162,6 +164,49 @@ def test_scope_rejects_other_programme_unclassified_and_out_of_range():
         "applicability_scope": "curriculum", "programme_id": "btech-ict",
         "degree_level": "undergraduate", "admission_year_from": 2025, "admission_year_to": 9999,
     })
+
+
+def _page(programme, roles=("public",), branch=None):
+    return {"applicability_scope": "curriculum", "programme_id": programme, "branch_id": branch,
+            "degree_level": "undergraduate", "admission_year_from": 2021, "admission_year_to": 9999,
+            "authorization": list(roles)}
+
+
+@pytest.mark.parametrize(("question", "page", "allowed"), [
+    ("Which courses are in semester 3 of B.Tech MnC?", _page("btech-mnc"), True),
+    ("Which courses are in semester 3 of B.Tech MnC?", _page("btech-mnc", ["superadmin"]), False),
+    ("Which courses are in semester 3 of B.Tech MnC?", _page("btech-evd"), False),
+    ("Which courses are in semester 3?", _page("btech-mnc"), False),
+    ("What is the B.Tech ICT-CS curriculum?", _page("btech-ict", branch="ict-cs"), True),
+    ("What does BS-MS IT cover?", _page("bs-ms-it"), True),
+])
+def test_a_student_reads_the_public_pages_of_a_programme_they_name(question, page, allowed):
+    from pipeline.retrieval.bm25_retriever import BM25Retriever
+    from pipeline.retrieval.programme_match import with_named_programmes
+
+    scope = with_named_programmes(_scope(), question)
+    assert scope.document_is_eligible(page) is allowed
+    filters = RetrievalPipeline._academic_scope_filter(scope)
+    matches = BM25Retriever.__new__(BM25Retriever)._matches_filter(page, filters)
+    # The search can be wider than this check, which every hit passes too, but never narrower.
+    assert matches or not allowed
+    assert scope.document_is_eligible(_page("btech-ict"))
+
+
+def test_the_scope_stays_the_same_without_another_programme():
+    from pipeline.retrieval.programme_match import with_named_programmes
+
+    scope = _scope()
+    assert with_named_programmes(scope, "What are the B.Tech ICT core credits?") is scope
+    assert with_named_programmes(None, "What is the B.Tech MnC curriculum?") is None
+
+
+def test_every_programme_name_leads_to_an_id_of_the_index():
+    from pipeline.retrieval import programme_match
+
+    ids = {programme_match._INDEXED_AS.get(key, (key, None))[0] for key, *_ in programme_match._PROGRAMMES}
+    chunks = json.loads((artifact_dir() / "metadata.json").read_text(encoding="utf-8"))
+    assert ids <= {chunk.get("programme_id") for chunk in chunks}
 
 
 def test_resolver_falls_back_to_no_scope_when_db_lookup_fails(monkeypatch):

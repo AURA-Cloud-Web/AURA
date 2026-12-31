@@ -842,6 +842,8 @@ def retrieve_planned(pipeline, plan, user_role='public', academic_scope=None, *,
     from institution_resolver import get_institution_resolver
 
     questions = plan['sub_queries']
+    academic_scope = programme_match.with_named_programmes(
+        academic_scope, " ".join([plan.get("original_query") or "", *(q.get("query") or "" for q in questions)]))
     procedure = plan.get("guidance") == "procedure"
     original_query = plan.get("original_query") or ""
     roles = get_allowed_roles(user_role)
