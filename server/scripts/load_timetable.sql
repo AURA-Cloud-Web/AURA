@@ -14,6 +14,11 @@
 -- server/scripts/import_timetable_xlsx.py --semester "<label>" instead.
 -- ============================================================
 BEGIN;
+DO $$ BEGIN
+    IF EXISTS (SELECT 1 FROM student_elective_selections) OR EXISTS (SELECT 1 FROM timetable_overrides WHERE master_id IS NOT NULL) THEN
+        RAISE EXCEPTION 'Students have chosen electives or changed classes here, and this file would delete them.';
+    END IF;
+END $$;
 DELETE FROM timetable_master;
 
 INSERT INTO timetable_master (year,sem,sec,day_of_week,start_time,end_time,course_code,course_name,session_type,room,faculty_name,course_type,program,batch_raw,branch,credits) VALUES (1,1,'A',0,'08:00','08:50','IC101','Introduction to ICT','lecture','CEP-103','AM','Institute Core','BTech','Btech 1st Yr',NULL,NULL);
