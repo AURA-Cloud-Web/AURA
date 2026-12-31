@@ -405,12 +405,26 @@ def _expire_overdue_in_conn(conn: Any, *, erp_id: Optional[str], now_iso: str) -
     _count_last_sessions(conn, due_rows, now_iso)
     goal_ids = [str(r["goal_id"]) for r in due_rows]
     placeholders = ", ".join(["?"] * len(goal_ids))
-    conn.execute(
+    expired = conn.execute(
         f"""UPDATE gcal_scheduling_goals
             SET status = 'EXPIRED', updated_at = ?
-            WHERE goal_id IN ({placeholders}) AND status <> 'COMPLETED'""",
+            WHERE goal_id IN ({placeholders}) AND status IN ('ACTIVE', 'PAUSED', 'BLOCKED')
+            RETURNING goal_id, erp_id, title""",
         (now_iso, *goal_ids),
-    )
+    ).fetchall()
+    for row in expired:
+        goal_id = row["goal_id"]
+        conn.execute(
+            """INSERT INTO gcal_goal_notifications (
+                notification_id, erp_id, goal_id, kind, severity, title, body,
+                payload, idempotency_key, created_at
+            ) VALUES (?, ?, ?, 'goal_expired', 'warning', ?, ?, ?, ?, ?)
+            ON CONFLICT (idempotency_key) DO NOTHING""",
+            (f"notif_{uuid.uuid4().hex[:16]}", row["erp_id"], goal_id,
+             f"Goal expired: {row['title']}", "The deadline passed before this goal was complete.",
+             json.dumps({"url": "/dashboard?tab=goals", "goal_id": goal_id}),
+             f"notif:expired:{goal_id}", now_iso),
+        )
     conn.execute(
         f"""UPDATE gcal_goal_revisions
             SET approval_status = 'EXPIRED'

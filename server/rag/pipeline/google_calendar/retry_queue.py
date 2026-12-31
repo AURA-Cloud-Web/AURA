@@ -141,9 +141,30 @@ def enqueue_failed_slots(
             conn.execute(
                 """INSERT INTO gcal_retry_queue (erp_id, slot_key, payload, attempt, next_retry, last_error)
                    SELECT ?, ?, ?, 0, ?, ? WHERE EXISTS (SELECT 1 FROM gcal_tokens WHERE erp_id = ?)
-                   ON CONFLICT (erp_id, slot_key) DO NOTHING""",
+                   ON CONFLICT (erp_id, slot_key) DO UPDATE SET
+                     payload = excluded.payload, attempt = 0, next_retry = excluded.next_retry,
+                     last_error = excluded.last_error
+                   WHERE CAST(gcal_retry_queue.payload AS TEXT) <> CAST(excluded.payload AS TEXT)""",
                 (erp_id, slot_key, json.dumps(payload), _next_retry_time(0), label, erp_id),
             )
+
+
+def pending_retries(erp_id):
+    with _vault_connect() as conn:
+        return conn.execute(
+            "SELECT id, slot_key, next_retry FROM gcal_retry_queue WHERE erp_id = ?", (erp_id,)
+        ).fetchall()
+
+
+def retire_retries(erp_id, pending, successful_keys, *, full=False):
+    """Do not delete concurrent replacements or retries leased during this sync."""
+    with _vault_connect(immediate=True) as conn:
+        for row in pending:
+            if full or row["slot_key"] in successful_keys:
+                conn.execute(
+                    "DELETE FROM gcal_retry_queue WHERE erp_id = ? AND id = ? AND next_retry = ?",
+                    (erp_id, row["id"], row["next_retry"]),
+                )
 
 
 def _claim_due_retry():

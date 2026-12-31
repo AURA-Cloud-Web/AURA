@@ -471,6 +471,12 @@ def cancel_task(
     return _row_to_task(out)
 
 
+def claim_is_stale(task: TaskRecord) -> bool:
+    claimed = _parse_dt(task.updated_at)
+    return bool(task.status == PlanStatus.RUNNING and claimed and
+                claimed < datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(minutes=15))
+
+
 def claim_task_execution(
     task_id: str,
     erp_id: str,
@@ -519,7 +525,12 @@ def claim_task_execution(
         if expected_plan_hash is not None and task.plan_hash != expected_plan_hash:
             raise TaskRevisionMismatchError("Plan hash does not match expected confirmation hash.")
         if task.status == PlanStatus.RUNNING:
-            raise TaskStateError("Task execution is already running concurrently.")
+            if not allow_retry or not claim_is_stale(task):
+                raise TaskStateError("Task execution is already running concurrently.")
+            # The task lock serializes claimants. Leave all external action
+            # receipts intact, including uncertain writes interrupted by a crash.
+            allowed_statuses = (PlanStatus.RUNNING.value,)
+            placeholders = "?"
         if task.status.value not in allowed_statuses:
             raise TaskStateError(f"Task cannot be executed in status {task.status.value}.")
         if require_confirmed and (

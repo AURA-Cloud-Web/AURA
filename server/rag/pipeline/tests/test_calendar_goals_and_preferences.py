@@ -479,6 +479,9 @@ class TestCalendarPhase3Goals:
         )
         expired_count = goal_store.expire_overdue_goals()
         assert expired_count >= 1
+        goal_store.expire_overdue_goals()
+        notices = [n for n in goal_store.list_notifications(u1) if n.goal_id == overdue2.goal_id]
+        assert [n.kind for n in notices] == ["goal_expired"]
         assert goal_store.get_goal(overdue2.goal_id, u1).status == GoalStatus.EXPIRED  # type: ignore[union-attr]
 
     def test_goal_revision_binding_and_rejection(self, ) -> None:

@@ -199,11 +199,10 @@ def _notify_user(
     send_push: bool = False,
 ) -> None:
     target_url = "/dashboard?tab=goals" if goal_id else "/dashboard"
-    pushed_at = _deliver_push_best_effort(erp_id, title, body, url=target_url) if send_push else None
     clean_payload = dict(payload or {})
     clean_payload.setdefault("url", target_url)
     try:
-        goal_store.record_notification(
+        created, notice = goal_store.record_notification(
             erp_id,
             goal_id=goal_id,
             kind=kind,
@@ -212,8 +211,15 @@ def _notify_user(
             body=body,
             payload=clean_payload,
             idempotency_key=idempotency_key,
-            pushed_at=pushed_at,
         )
+        if created and send_push:
+            pushed_at = _deliver_push_best_effort(erp_id, title, body, url=target_url)
+            if pushed_at:
+                with token_vault._connect(immediate=True) as conn:
+                    conn.execute(
+                        "UPDATE gcal_goal_notifications SET pushed_at = ? WHERE notification_id = ? AND erp_id = ?",
+                        (pushed_at, notice.notification_id, erp_id),
+                    )
     except GoalStoreError as exc:
         logger.debug("Notification %s skipped (%s).", idempotency_key, exc)
 

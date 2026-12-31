@@ -640,6 +640,8 @@ def sync_timetable(
     access_token = get_valid_access_token(erp_id)
     hdrs         = _make_headers(access_token)
     was_linked_at_start = _safe_is_linked(erp_id)
+    from .retry_queue import pending_retries, retire_retries
+    pending = pending_retries(erp_id) if was_linked_at_start else []
 
     # Load existing event map, per-slot target calendars, and ETags
     existing = get_synced_event_map(erp_id)
@@ -985,6 +987,11 @@ def sync_timetable(
                     "target_cal": calendar_id,
                     "event_id": event_id,
                 })
+
+    if pending and not aborted_unlinked and _safe_is_linked(erp_id):
+        failed_keys = {str(op.get("slot_key")) for op in failed_ops}
+        failed_keys.update(_slot_key(slot) for slot in failed_slots)
+        retire_retries(erp_id, pending, seen_keys - failed_keys, full=scope == "full" and not errors and not failed_keys)
 
     return {
         "created": created,

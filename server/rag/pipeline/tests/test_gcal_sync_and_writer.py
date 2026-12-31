@@ -281,6 +281,15 @@ class TestCalendarPhase1Reliability:
         _link_student("S_DUP")
         slot = _cale_phas_reli__slot(501, code="IT402", name="Distributed Systems")
 
+        retry_queue.enqueue_failed_slots("S_DUP", [slot])
+        earlier = retry_queue.pending_retries("S_DUP")
+        retry_queue.enqueue_failed_slots("S_DUP", [{**slot, "course_name": "New title"}])
+        retry_queue.retire_retries("S_DUP", earlier, {"501"})
+        newer = retry_queue.pending_retries("S_DUP")
+        assert len(newer) == 1
+        retry_queue.retire_retries("S_DUP", newer, {"501"})
+        assert not retry_queue.pending_retries("S_DUP")
+
         # Case 1: unmapped CREATE failed earlier -> remote event ALREADY exists under aura_slot_key
         retry_queue.enqueue_failed_slots(
             "S_DUP",
