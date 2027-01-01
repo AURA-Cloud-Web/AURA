@@ -297,6 +297,19 @@ describe('operator controls', () => {
 })
 
 describe('the login-time lookup is unchanged', () => {
+  it.each([true, false])('offers key setup only for a new registration (%s)', async (first) => {
+    const email = freshEmail()
+    const user = { email }
+    fetchMock.mockImplementation(() => json(body({ role: 'student', erp_id: 'S1', new_registration: first || undefined })))
+    await authOptions.callbacks!.signIn!({
+      user: user as never, account: { provider: 'google' } as never,
+      profile: { hd: 'dau.ac.in', email_verified: true } as never, email: undefined, credentials: undefined,
+    })
+    const token = await callJwt({ email }, user)
+    const session = await authOptions.callbacks!.session!({ session: { user: {}, expires: '' }, token } as never)
+    expect(session.user).toMatchObject({ newRegistration: first, erpId: 'S1' })
+  })
+
   it('signIn resolves WITHOUT refresh=true (so it still performs the login write-through)', async () => {
     const email = `login${++seq}@dau.ac.in`
     fetchMock.mockImplementation(() => json(body({ role: 'student', erp_id: 'S1' })))

@@ -217,7 +217,7 @@ export default function ApiKeysSettingsPage() {
       showAdminLink={session?.user?.isAdmin === true && session.user.role !== "admin"}
       activeHref="/settings/api-keys"
       title="API keys and limits"
-      subtitle="Use your own Groq or Gemini key to ask more questions a day."
+      subtitle="Manage your API keys and daily question limit."
       showCalendarSettings={hasCalendarSettings}
       showPulse={role === "student"}
       contentClassName="max-w-5xl space-y-5"
@@ -264,11 +264,18 @@ export default function ApiKeysSettingsPage() {
             </dl>
           </SurfaceCard>
 
+          {data.storageReady && !(data.keys.gemini.set && data.keys.groq.set) ? (
+            <p className="text-sm leading-relaxed text-aura-slate">
+              For best results, we recommend adding both Gemini and Groq API keys.
+              AURA can switch providers if one reaches its limit.
+            </p>
+          ) : null}
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
             {LLM_PROVIDER_META.map((meta) => (
               <LlmProviderPanel
                 key={meta.id}
                 meta={meta}
+                showGuide
                 status={data.keys[meta.id]}
                 entries={entriesByProvider[meta.id]}
                 disabled={!data.storageReady}

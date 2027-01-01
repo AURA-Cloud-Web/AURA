@@ -25,7 +25,7 @@ export const LLM_PROVIDER_META: LlmProviderMeta[] = [
   {
     id: "groq",
     name: "Groq",
-    tagline: "Start here. It is free and quick to get.",
+    tagline: "You can start with Groq’s free plan.",
     poolNote:
       "Groq limits apply to the whole account, so a second key from the same Groq account shares the first one's limit.",
     placeholder: "gsk_…",
@@ -62,7 +62,46 @@ function formatRelativeTime(iso: string | null): string {
   return `Used ${Math.floor(diffSec / 86400)} d ago`
 }
 
+function KeyGuide({ meta, hasKey }: { meta: LlmProviderMeta; hasKey: boolean }) {
+  const gemini = meta.id === "gemini"
+  return (
+    <details className="rounded-xl bg-aura-surface-subtle px-3.5 text-sm text-aura-slate">
+      <summary className="cursor-pointer py-3 font-semibold text-aura-cobalt-hover">
+        How to get a free {gemini ? "Gemini" : "Groq"} API key
+      </summary>
+      <ol className="list-decimal space-y-2 pl-5 leading-relaxed marker:font-semibold">
+        <li>
+          Open{" "}
+          <a href={meta.getKeyUrl} target="_blank" rel="noopener noreferrer"
+            className="font-medium text-aura-cobalt underline underline-offset-2">
+            {gemini ? "Google AI Studio" : "Groq Console"}
+          </a>{" "}
+          and sign in. {gemini ? "Review the terms if prompted." : "Create an account if needed."}
+        </li>
+        {gemini ? (
+          <>
+            <li>Look for a default key on a free-tier project. If you have one, skip to step 4.</li>
+            <li>Choose <strong>Create API key</strong> and name it AURA. Select or create a free-tier project and confirm.
+              To use an existing project, import it under Dashboard → Projects. Complete any required verification.</li>
+            <li>Copy the key. A new key can take a minute to work.</li>
+          </>
+        ) : (
+          <>
+            <li>Check that your organization is on the Free plan. Open <strong>API Keys</strong> and choose <strong>Create API Key</strong>.</li>
+            <li>Name the key AURA and confirm. Copy the key before closing the window.</li>
+          </>
+        )}
+        <li>Return here, paste the key in the {meta.name} field below and select <strong>{hasKey ? "Add key" : "Save key"}</strong>.</li>
+      </ol>
+      <p className="mt-3 border-t border-border py-3 text-xs leading-relaxed">
+        Free tiers have usage limits. Avoid enabling billing to stay on the free tier. Keep your key private and never paste it in chat.
+      </p>
+    </details>
+  )
+}
+
 interface ProviderPanelProps {
+  showGuide?: boolean
   meta: LlmProviderMeta
   /** Scopes the form's element ids when the panel is not on the user's own settings page. */
   idPrefix?: string
@@ -102,6 +141,7 @@ interface ProviderPanelProps {
 export function LlmProviderPanel({
   meta,
   idPrefix = "key",
+  showGuide = false,
   status,
   entries,
   disabled,
@@ -203,6 +243,7 @@ export function LlmProviderPanel({
         </div>
         <p className="mt-1 text-pretty text-sm text-aura-slate">{meta.tagline}</p>
       </div>
+      {showGuide && !disabled ? <KeyGuide meta={meta} hasKey={status.set} /> : null}
 
       {hasEntries ? (
         <div className="divide-y divide-border border-y border-border">

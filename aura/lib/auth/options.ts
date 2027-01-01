@@ -35,11 +35,13 @@ declare module "next-auth" {
       twoFactorPending?: boolean
       /** When this browser last went through Google, in seconds. */
       signedInAt?: number
+      newRegistration?: boolean
     } & DefaultSession["user"]
   }
 
   interface User {
     role?: Role
+    newRegistration?: boolean
     isAdmin?: boolean
     erpId?: string
     department?: string
@@ -56,6 +58,7 @@ declare module "next-auth" {
 declare module "next-auth/jwt" {
   interface JWT {
     role?: Role
+    newRegistration?: boolean
     isAdmin?: boolean
     erpId?: string
     department?: string
@@ -443,6 +446,7 @@ export const authOptions: NextAuthOptions = {
             return "/login?error=ProgrammeUnmapped"
           }
           user.role = data.role
+          user.newRegistration = data.new_registration === true
           user.isAdmin = data.is_admin === true
           user.erpId = data.erp_id || data.erpId
           user.department = data.department || data.dept || ""
@@ -516,6 +520,7 @@ export const authOptions: NextAuthOptions = {
             token.twoFactor = erpData.twoFactor
           }
         }
+        token.newRegistration = user.newRegistration === true
         token.sessionId = crypto.randomUUID()
         token.signedInAt = Math.floor(Date.now() / 1000)
         token.identityVerifiedAt = Date.now()
@@ -598,6 +603,7 @@ export const authOptions: NextAuthOptions = {
         session.user.currentLabGroup = token.currentLabGroup as string | undefined
         session.user.facultyInitials = token.facultyInitials as string | undefined
         session.user.signedInAt = token.signedInAt
+        session.user.newRegistration = token.newRegistration === true
       }
       return session
     },

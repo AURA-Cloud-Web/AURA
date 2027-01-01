@@ -47,6 +47,17 @@ class TestAuthorizationRevocation:
         assert exc.value.status_code == 403
         database.execute.assert_not_called()
 
+    def test_key_setup_only_on_registration(self, monkeypatch):
+        database = MagicMock()
+        row = {"erp_id": "202301001", "role": "student", "is_active": True}
+        database.query.side_effect = [[], [row], [row], [row]]
+        monkeypatch.setattr(identity_routes, "db_conn", database)
+        monkeypatch.setattr(identity_routes, "_persist_student_scope", lambda *args: None)
+        email = "202301001@dau.ac.in"
+        assert identity_routes._resolve_identity(email)["new_registration"] is True
+        assert not identity_routes._resolve_identity(email, refresh=True).get("new_registration")
+        assert not identity_routes._resolve_identity(email).get("new_registration")
+
     def test_disable_racing_with_first_login_is_not_overwritten(self, monkeypatch):
         database = MagicMock()
         database.query.side_effect = [[], [{"is_active": False}]]

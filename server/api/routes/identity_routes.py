@@ -355,7 +355,10 @@ def _resolve_identity(email: str, allow_provision: bool = True, refresh: bool = 
         # Re-read the authoritative row, including an account created or
         # disabled concurrently with this first login. Never return the guess
         # if the database did not accept it.
-        return _resolve_identity(email=email, allow_provision=False)
+        identity = _resolve_identity(email=email, allow_provision=False)
+        # Only the registration response offers key setup. Refreshes and later
+        # logins read the existing row above, even on a different device.
+        return {**identity, "new_registration": True}
 
     return {
         "erp_id": erp_id,
