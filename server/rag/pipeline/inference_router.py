@@ -410,6 +410,12 @@ class _Completions:
                     configured = min(configured, caller_timeout)
                 if self.reserve_fallback_time:
                     configured = min(configured, reservation.seconds * 0.6)
+                    # Only bound idle reads on shared Gemini answer streams with
+                    # a usable Groq backup. A stream can run longer while active.
+                    if cand.source == "platform" and not is_utility and kwargs.get("stream"):
+                        idle = _env_float("AURA_GEMINI_FALLBACK_TIMEOUT_S", 6.0)
+                        if idle > 0:
+                            configured = min(configured, idle)
                 kwargs["timeout"] = min(configured, reservation.seconds)
 
             def settle(usage, *, rejected=False):
@@ -1347,6 +1353,10 @@ class InferenceRouter:
                         if groq_backup:
                             attempt -= 1
                         continue
+                if is_conn and groq_backup and preferred == "gemini" and not utility and cand.source == "platform":
+                    # Prefer an alternative briefly. The key remains usable if
+                    # Groq is unavailable, and the utility model stays independent.
+                    cls._rest(cand, model_of(cand), 60.0)
                 if is_conn or status in cls._HEALTH_FAIL_STATUS:
                     cls._mark_health_failure(cand, in_half_open=(probe is not None))
                 elif status == 429:
