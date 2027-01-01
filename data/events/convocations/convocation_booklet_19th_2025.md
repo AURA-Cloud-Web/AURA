@@ -20,7 +20,7 @@ Information booklet of the 19th Convocation of Dhirubhai Ambani University (form
 - **First graduating batches:** B.Tech. (MnC), 43 students, and M.Sc. (Agriculture Analytics), 29 students
 - **Graduating students listed in the booklet:** 653
 
-> **Note on this copy:** The booklet prints the name of every graduating student. The list of names is not copied here; it is replaced by the number of names per programme. The names are in the linked PDF. The Sanskrit invocation is not reproduced.
+> **Note on this copy:** The booklet prints the name of every graduating student. The list of names is not copied here; it is replaced by the number of names per programme. The names are in the linked PDF. The Sanskrit invocation is not reproduced. The order of ceremony and the speeches are also left out.
 
 ## Full Text of the Source Document
 
@@ -46,67 +46,7 @@ Information Booklet
 
 - **19:45 hours National Anthem Dinner**
 
-### Convocation Flow
-
-### 1. The procession enters the venue
-
-The audience rises and remains standing until the Chief Guest and dignitaries are seated.
-
-2. **Declaring the Convocation open**
-
-President Mrs. Tina Anil Ambani declares the Convocation open.
-
-3. **Invocation by students**
-
-4. **Dr. Tathagata Bandyopadhyay,** Director General, DAU presents the annual report
-
-5. **Conferment of Degrees**
-
-Dean (Academic Programs) presents the candidates, in the following order of the programs,
-
-who come forward and receive the Degree individually from President Mrs. Tina Anil Ambani :
-
-- Candidates for Ph.D Degree
-
-- Candidates for M Tech (ICT) Degree
-
-- Candidates for M Tech (EC) Degree
-
-- Candidates for M Sc (IT) Degree
-
-- Candidates for M Sc (DS) Degree
-
-- Candidates for M Sc (AA) Degree
-
-- Candidates for M Des (CD) Degree
-
-- Candidates for BTech (ICT) Degree
-
-- Candidates for B Tech (Honours) ICT with Minor CS Degree
-
-- Candidates for B. Tech (MnC) Degree
-
-### Candidates of all the programs rise.
-
-**President Mrs. Tina Anil Ambani** : " By the authority given to me by the Board of Governors, DA-IICT, Gandhinagar, I confer on you the Degree of Doctor of Philosophy/Master of Technology/ Master of Science/Master of Design/ Bachelor of Technology of DA-IICT, Gandhinagar. I also confer the said Degrees, in absentia, on those who are not present today. I charge you all that in your life, by word and deed, you prove yourselves worthy of it:'
-
-**Graduating Students take the pledge -** "I pledge that in my life by word and deed, I will prove myself worthy of the Degree conferred upon me."
-
-**6. Signing of the Graduation Register -** The Executive Registrar places the register for the signature of President Mrs. Tina Anil Ambani.
-
-**7. Award of the “President's Gold Medals” -** Students who have been awarded the President's Gold Medals for scholastic performance and standing first in their respective programs come forward and receive the medals from the Chief Guest.
-
-### 8. Address by the President (DA-IICT) Mrs. Tina Anil Ambani
-
-### 9. Convocation Address by the Chief Guest - Dr. S. Somanath
-
-**10. Convocation concludes** - President Mrs. Tina Anil Ambani declares the Convocation closed.
-
-### 11. National Anthem
-
-**12. The procession leaves the venue -** The audience rises and remains standing until the procession exits the venue.
-
-**The President: Mrs. Tina Anil Ambani to preside over the 19th Convocation Ceremony**
+### President: Mrs. Tina Anil Ambani
 
 Mrs. Tina Anil Ambani is Chairperson, Group CSR, Reliance Group, where she spearheads sustainability initiatives in the areas of education, healthcare, art and rural transformation.
 
@@ -120,7 +60,7 @@ She is credited with setting up the Harmony Art Foundation, an internationally r
 
 She established Harmony for Silvers Foundation in 2004, a nongovernment organisation formed to enhance the quality of life of ‘Silvers’ – Harmony’s term for the elderly – in India.
 
-**Chief Guest - Dr. S. Somanath**
+### Chief Guest: Dr. S. Somanath
 
 Dr. S. Somanath is a Distinguished Scientist (Apex Grade) and Former Secretary, Department of Space (DoS),  Chairman, Space Commission and Chairman, ISRO. Dr. S. Somanath having a career spanning nearly 38 years, is an expert in the field of space technology and systems engineering of launch vehicles and has made significant contributions in many areas.
 
@@ -137,52 +77,6 @@ Dr. S. Somanath took his B. Tech in Mechanical Engineering from TKM College of E
 He is a Fellow of Indian National Academy of Engineering (INAE), Fellow of Indian National Academy of Science (INSA), Fellow of Aeronautical Society of India (AeSI), Astronautical Society of India (ASI) and a member of International Academy of Astronautics (IAA). He is the President (Elect) of AeSI and President of Society of Aerospace Quality and Reliability (SAQR). National Aeronautics Prize from AeSI, Space gold medal from ASI, Gold medal from Aerospace Engineering Department, Platinum Jubilee award and Distinguished alumni award of IISc, Bangalore, Distinguished fellow award from IIT Kanpur and Karnataka Rajyotsava award were presented to him. Recipient of Hall of Fame Award by the International Astronautical Federation.
 
 He has published papers in journals and conferences in the area of structural dynamics and control, materials modelling, dynamic analysis of separation mechanisms, vibration and acoustic testing, launch vehicle design and launch services management. Dr. S. Somanath has been a delegate to UN-COPUOS, vice President of International Astronautical Federation (IAF) and participated in International Astronautical Congress (IAC) held at different countries.
-
-### 19th Convocation Address by Dr. S . Somanath
-
-Honourable Patron Trustee, Mrs. Tina Anil Ambani, Members of the Trust,
-
-Director, Deans, Heads of Departments, Members of Faculty and Staff, Distinguished guests, Recipients of the degree and academic awards, Young and bright students, Proud parents, Ladies and Gentlemen;
-
-Good morning to you all.
-
-I am sure that this is a glorious and memorable occasion for all of you. I am very happy to be invited to this year’s convocation day so that I could come across the vision of the founder chairman Shri. Dhirubhai Ambani in creating this institution vision “to help build a knowledge-led society founded on intellectual competitiveness for global leadership”
-
-DA-IICT is envisioned as a leader in higher learning and research in Information and Communication Technology and allied domains. The Institute has attracted the best of faculty with academic credentials from prominent institutions across the world as well as having exceptional research credentials.
-
-I would like to express my heartfelt congratulations to each and every student graduating with degrees and specially those receiving awards and medals. I also wish to appreciate the work of the administration, faculty members, staff, parents, and everyone else who contributed to the development of this Institution and these exceptional young minds.
-
-Award of degrees is a recognition not only of your work but also of the support of families and friends and of the teachers you have had along the way. For any achiever, success comes through consistent efforts and commitment. Any specific accomplishment today is only a beginning. Your success in future life – both personal and professional – is determined by many attributes:
-
-You must have Passion: To be completely dedicated to what you do. Commitment: To lead from the front, 24 hours a day, 7 days a week, in all adverse conditions. Excellence: To set the highest standards of professional integrity and performance. Determination: You may fail sometimes, but never lose the spirit. Focus: Always see the big picture, and don’t get distracted by the small ones. Learnability: You need to be a student all through your life. Above all, have Humility, Honesty and Integrity.
-
-The expanse of space always fascinated human beings. It is this fascination and resultant passion and commitment that makes everyone in ISRO work wonders in space technology. It is one organization which has the end-to-end capability to conceive applications, build the space crafts and launch using its own space launch vehicles. ISRO has a very strong and matured partnership with Industry and Academia in realisation of the space systems. Strong institutional mechanisms and linkages with user community from the governmental sector, non-governmental sector and industry have also been in place.
-
-I am happy to note that DA-IICT has developed collaborations with industry, teaching and research institutions in India and abroad for faculty exchange, joint research, and the guidance of Masters, Doctoral and Postdoctoral scholars. The Institute offers eleven academic programs, four undergraduate and six for post graduates including a Doctoral Program. The academic programs are interdisciplinary, having combination of core and elective courses in ICT, Basic Sciences, Humanities, Social Sciences, Design, Management and project-based, flexible learning and internships in rural, industrial and research environments. All the programs also involve internships and projects which is mandated by NEP. The Institute has signed Memorandums of Understanding with national and international institutions to promote and enhance academic and research interaction as well as collaboration.
-
-The alumni of the Institute consist of over 7500 ICT engineers, design professionals, agriculture and rural development professionals and doctoral scholars. They have carved a name for themselves in technical, managerial and research domains in major Indian and international technology corporations and institutions. They are spread worldwide and have made a name for themselves in their respective fields The Institute houses a government of India funded incubation centre to promote innovation and entrepreneurship culture among the DA-IICT community. I am happy to note that government of Gujarat has also been supporting and funding start-ups under the Incubation Center.
-
-The experience of development of space technology has been that of successes and failure for all. The unforgiving nature of the systems makes it very difficult to achieve perfection. There is no recall in case of an anomaly. The challenges in the launch vehicle design are in achieving perfection, efficiency and repeatability in all the missions through the established processes of testing and validation. This is the result of understanding the minute details, designing and validating through simulations or testing. This can be equated to challenges in real life as well, where failures and challenges make one perfect over time to perfect the skills and venture again.
-
-We in ISRO work on many advanced technologies such as miniaturised avionics and intelligent vehicle health management systems, thus bringing more intelligence to rockets and autonomy to spacecrafts in flight which is in the domain of Machine learning and AI applications in space systems. Some of the domain expertise of this institution could be useful in achieving much growth in this area if we collaborate.
-
-Applications are the primary goal of the space technology development. Ultimately the benefits to the society and the nation should justify the investments made by the nation. So far, the investments made in space technology in ISRO has reaped benefits surpassing the investments. I am sure DA-IICT can contribute much to the applications domain based on space based data such as image analytics, edge computing onboard, integration of PNT services with our day-to-day work, climate and weather services, space data based and IOT based services etc.
-
-I am particularly fortunate to work at ISRO focussed on the use of space technology to find solutions to the problems of people and society. Not far from now, Bharat should become a technology powered nation, where home grown innovations will create new opportunities in industries, product development, business and economic progress. The initiatives of our government to have the industry-academia-government support system for research and innovation through creation of ANRF and other models will definitely bring results.
-
-I am also aware that you are looking at creating incubation centres for nurturing innovative ideas and environments for budding entrepreneurs. You have a very young faculty with lots of energy and enthusiasm, with a desire to venture into new and emerging technology domains.
-
-An Institute by its purpose should re-define and shape the world we live in where creativity and innovation co-exist. The goal of any academic institution is to sharpen mental faculties of students for effective decision-making in a professional career once they become India’s top business leaders, engineers, designers, and so on and so forth.
-
-You have just completed one phase of your journey. I have no doubt that over the course of your further career, you will have a positive influence on thousands of people that you come across. The world today needs individuals having ability to connect empathetically with others, to show compassion to our peers is critical to our lives and helps us thrive as a progressive society.
-
-In the coming years, much growth is forecast in the field of science, engineering and other allied field that will make significant changes in your profession as well. Technology disruptions will change everything we see today. One of the quality you need to develop is to be a student always.
-
-Another important thing to keep in mind are the issues we face, such as economic crises, terrorism, climate change, and resource constraints. It is your duty as the future generation to address them and to come up with solutions.
-
-I congratulate all of you once again and wish every one of you an exciting, challenging and a rewarding journey ahead in your life and career and may you fulfil all your dreams. Strive to bring benefits of your learning for the betterment of the society and nation. Make your parents and teachers proud of you.
-
-Good luck. Thank you all. Jai Hind.
 
 ### Director’s Report Convocation
 

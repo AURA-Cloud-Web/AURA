@@ -20,7 +20,7 @@ Information booklet of the 20th Convocation of Dhirubhai Ambani University, Janu
 - **Distinguished Alumni Award 2025-26:** Pavitar Singh, B.Tech. (ICT), batch of 2005
 - **Graduating students listed in the booklet:** 649
 
-> **Note on this copy:** The booklet prints the name of every graduating student. The list of names is not copied here; it is replaced by the number of names per programme. The names are in the linked PDF. The Sanskrit invocation is not reproduced.
+> **Note on this copy:** The booklet prints the name of every graduating student. The list of names is not copied here; it is replaced by the number of names per programme. The names are in the linked PDF. The Sanskrit invocation is not reproduced. The order of ceremony and the speeches are also left out.
 
 ## Full Text of the Source Document
 
@@ -60,93 +60,11 @@ Information booklet of the 20th Convocation of Dhirubhai Ambani University, Janu
 
 - Dinner
 
-### Convocation Procedure
-
-### 1. The Procession Enters the Venue
-
-The audience rises and remains standing until the Chief Guest and dignitaries are seated.
-
-### 2. Declaring the Convocation Open
-
-- Ambassador T. S. Tirumurti: "I declare the Convocation open."
-
-### 3. Invocation by the students
-
-### 4. Report of the Director General
-
-Prof. (Dr.) Tathagata Bandyopadhyay, Director General, Dhirubhai Ambani University, presents the report.
-
-### 5. Conferring of Degrees
-
-Dr. G. Venkatesh, Director (School of Technology) presents the candidates, in the following order of the programs, who come forward and receive the Degree individually from Ambassador T. S. Tirumurti:
-
-- candidates for Ph.D Degree
-
-- candidates for M Tech (ICT) Degree
-
-- candidates for M Tech (EC) Degree
-
-- candidates for M Sc (IT) Degree
-
-- candidates for M Sc (DS) Degree
-
-- candidates for M Sc (AA) Degree
-
-- candidates for M Des (CD) Degree
-
-- candidates for B Tech (ICT) Degree
-
-- candidates for B Tech (Honours) ICT with Minor CS Degree
-
-- candidates for B Tech (MnC) Degree
-
-### Candidates of all the programs rise.
-
-**Ambassador T. S. Tirumurti:** " By the authority given to me by the Board of Governors, DAU, Gandhinagar, I confer on you the Degree of Doctor of Philosophy / Master of Technology / Master of Science / Master of Design and Bachelor of Technology of DAU, Gandhinagar. I also confer the said degree, in absentia, on those who are not present today. I charge you all that in your life, by word and deed, you prove yourselves worthy of it.”
-
-### Graduating Students take the pledge:
-
-"I pledge that in my life by word and deed, I will prove myself worthy of the degree conferred upon me."
-
-**6. Signing of the Graduation Register**
-
-Shri Siddharth Swaminarayan, Executive Registrar places the register containing the names of the recipients of the Degree before Ambassador T. S. Tirumurti for signature.
-
-**7. Award of the President's Gold Medals by Chief Guest, Prof. Bhaskar Ramamurthi
-
-Dr. G. Venkatesh, Director (SoT):** “The students who have been awarded the President’s Gold Medals for Scholastic Performance in the respective programs will come forward as their names are called and receive the medals from the Honourable Chief Guest.”
-
-**8. Distinguished Alumni Award 2025-26**
+### Distinguished Alumni Award 2025-26
 
 As part of the institutionalisation of the Distinguished Alumni Award, Dhirubhai Ambani University proudly honours alumni who exemplify professional excellence,
 
 leadership, and societal impact. Mr. Pavitar Singh, B.Tech (ICT), Batch of 2005, has been selected as the recipient of the Distinguished Alumni Award 2025–26 in recognition of his outstanding contributions and enduring association with the University.
-
-### 9. Message from the President
-
-President of Dhirubhai Ambani University, Tina Anil Ambani
-
-### 10. Convocation Address by the Chief Guest
-
-Prof. Bhaskar Ramamurthi, Professor Emeritus, Department of Electrical Engineering
-
-Former Director, Indian Institute of Technology Madras
-
-### 11. Felicitation of Chief Guest
-
-Felicitation of the Chief Guest, Prof. Bhaskar Ramamurthi, by Prof. (Dr.) Tathagata Bandyopadhyay, Director General, DAU
-
-### 12. Closing the Convocation
-
-Ambassador T. S. Tirumurti: “I declare the Convocation closed.”
-
-### 13. National Anthem
-
-The audience rises.
-
-### 14. The Procession leaves the Venue
-
-The audience rises and remains standing until the procession exits the venue.
 
 ### President of Dhirubhai Ambani University, Tina Anil Ambani
 
@@ -161,48 +79,6 @@ She launched the Kokilaben Dhirubhai Ambani Hospital & Medical Research Institut
 She is credited with setting up the Harmony Art Foundation, an internationally recognised platform dedicated to building relationships with Indian artists, spreading awareness of art, promoting academic activities, including workshops, and international collaborations.
 
 She established Harmony for Silvers Foundation in 2004, a nongovernment organisation formed to enhance the quality of life of ‘Silvers’ – Harmony’s term for the elderly – in India.
-
-### Message from the President of Dhirubhai Ambani University, Tina Anil Ambani
-
-A very good evening to my DAU family, a brilliant mélange of students and faculty that define achievement and accomplishment, time and again!
-
-Being your President is a singular honour for me.
-
-Over the past 25 years, DA-IICT has been a pioneer in ICT education.
-
-Now, in our new avatar as Dhirubhai Ambani University, we have built on our strengths and explored new horizons, dynamically responding to frontier technologies such as AI, which has become an integral part of our curriculum.
-
-Our A+ accreditation by the National Assessment and Accreditation Council, reindorsement as a Centre of Excellence by the Government of Gujarat and the mentorship role assigned to us for new ICT institutions in the state stand as testimony to the high standards of excellence upheld by this institution.
-
-For me personally, it was a distinct honour to stand before you last year as we held our first convocation as Dhirubhai Ambani University.
-
-This year has been a very special one – a Silver Jubilee Year where we have continued to break new ground and stayed ahead of the curve.
-
-As an institution that excels in building the next generation of leaders and addressing rapid changes in frontier technologies, we remain steadfastly committed to delivering on NEP 2020 and contributing richly to the vision of Viksit Bharat.
-
-In line with that commitment to see India grow and prosper, we have also embarked on various social initiatives, including adopted villages and rural internships, which contribute to grassroots development initiatives, knowledge transfer and community capacity building.
-
-Now, to our incredible body of students, the lifeblood of Dhirubhai Ambani University.
-
-You have been part of a revolution in the making.
-
-Going forward, the aspirations of this institution, the community and the country rest on your shoulders.
-
-What you have learnt here will help define you – and, in a significant way, shape the professional you will become.
-
-While you continue to push the envelope in terms of technologydriven innovation, let human-centred design be your differentiator.
-
-While chasing your goals, never lose sight of your greatest asset: your health. Physical and mental health underpin every endeavour you embark upon and shore you up in times of stress and struggle. So, be proactive; nurture your bodies and nourish your minds.
-
-While you become global citizens ready to stake your claim in the careers of your choosing, I urge you to stay rooted in the Indian ethical fabric, our time-tested traditions of care and compassion. No amount of technology can supplant the value of the wisdom of the past. Heed the lessons learnt from elders and mentors, listen to their words. Reap the knowledge of those who have walked before you – you will be richer for it.
-
-And while AI has been, and will be, a key enabler of your education – and, indeed, every aspect of your life – never underestimate your own intelligence, your own power to dream and innovate, to create and craft change, to reach for the sun and shoot for the stars.
-
-On behalf of the DAU family, I wish each of you the very best in your future endeavours, your path of wonder and discovery, your voyage of self-actualisation.
-
-Always remember, the power of possibility is in your hands – use that power to soar, shine and achieve tremendous success.
-
-Thank you. Jai Hind!
 
 ### The President of Dhirubhai Ambani University, has nominated Ambassador T. S. Tirumurti, BoG member, to preside over the 20th Convocation
 

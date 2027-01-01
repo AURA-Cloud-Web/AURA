@@ -61,28 +61,32 @@ Institute Name: Dhirubhai Ambani Institute of Information and Communication Tech
 |2019-20|360|376|2020-21|0|2022-23|359|281|1490000(Fourteen Lakh Ninety Thousand)|50|
 |2020-21|390|396|2021-22|0|2023-24|358|265|1800000(Eighteen Lakh Only)|72|
 |2021-22|432|407|2022-23|0|2024-25|346|263|1528300(Fifteen Lakh Twenty Eight Thousand Three Hundred only)|47|
-|G [2 Years Progra Academic Year|m(s)]: Placement & high No. of first year students intake in the year|er studies for previou No. of first year students admitted in the year|s 3 years Acad|emic Year|No. of students gr stipul|aduating in minimum ated time|No. of students placed|Median salary of placed graduates(Amount in Rs.)|No. of students selected for Higher Studies|
-|2021-22|308|270|2022-23||232||171|800000(Eight Lakh Only)|61|
 
 ### PG [2 Years Program(s)]: Placement & higher studies for previous 3 years
 
-|2022-23|320|309|2023-24|276|115|720000(Seven Lakh Twenty Thousand Only) 81|
-|---|---|---|---|---|---|---|
-|2023-24|320|317|2024-25|292|164|540000(Five Lakh Forty Thousand) 72|
+|Academic Year|No. of first year students intake in the year|No. of first year students admitted in the year|Academic Year|No. of students graduating in minimum stipulated time|No. of students placed|Median salary of placed graduates(Amount in Rs.)|No. of students selected for Higher Studies|
+|---|---|---|---|---|---|---|---|
+|2021-22|308|270|2022-23|232|171|800000(Eight Lakh Only)|61|
+|2022-23|320|309|2023-24|276|115|720000(Seven Lakh Twenty Thousand Only)|81|
+|2023-24|320|317|2024-25|292|164|540000(Five Lakh Forty Thousand)|72|
 
 ### UG3  UG4: Placement & Higher Studies for previous 3 years
 
 ### Ph.D Student Details (including Integrated Ph.D)
 
-||Ph.D (Student pursuing doctoral program till 2024-2|5 Students admitted in the a|cademic year 2025-26 should not be entered here.)||
-|---|---|---|---|---|
-||||Total Students||
-|Full Time||49|||
-|Part Time||19|||
-||No. of Ph.D stud|ents graduated (including In|tegrated Ph.D)||
-||2024-25||2023-24|2022-23|
-|Full Time|4|5|8||
-|Part Time|2|0|2||
+Ph.D (students pursuing the doctoral programme till 2024-25; students admitted in the academic year 2025-26 should not be entered here)
+
+||Total Students|
+|---|---|
+|Full Time|49|
+|Part Time|19|
+
+No. of Ph.D students graduated (including Integrated Ph.D)
+
+||2024-25|2023-24|2022-23|
+|---|---|---|---|
+|Full Time|4|5|8|
+|Part Time|2|0|2|
 
 ### Financial Resources: Utilised Amount for the Capital expenditure for previous 3 years
 

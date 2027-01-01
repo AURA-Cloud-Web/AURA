@@ -49,15 +49,19 @@ Institute Name: Dhirubhai Ambani Institute of Information and Communication Tech
 
 ### Ph.D Student Details (including Integrated Ph.D)
 
-||Ph.D (Student pursuing doctoral program till 2024-2|5 Students admitted in the a|cademic year 2025-26 should not be entered here.)||
-|---|---|---|---|---|
-||||Total Students||
-|Full Time||49|||
-|Part Time||19|||
-||No. of Ph.D stud|ents graduated (including In|tegrated Ph.D)||
-||2024-25||2023-24|2022-23|
-|Full Time|4|5|8||
-|Part Time|2|0|2||
+Ph.D (students pursuing the doctoral programme till 2024-25; students admitted in the academic year 2025-26 should not be entered here)
+
+||Total Students|
+|---|---|
+|Full Time|49|
+|Part Time|19|
+
+No. of Ph.D students graduated (including Integrated Ph.D)
+
+||2024-25|2023-24|2022-23|
+|---|---|---|---|
+|Full Time|4|5|8|
+|Part Time|2|0|2|
 
 ### IPR
 
