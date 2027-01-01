@@ -54,7 +54,10 @@ def status(conn):
     if "AURA_PULSE_LEGACY_KEY" in os.environ:
         check_keys()
         return "Legacy columns present. Maintenance keys configured. Verify backup and original key history."
-    if os.getenv("AURA_PULSE_AUTHOR_SECRET"):
+    dedicated = os.getenv("AURA_PULSE_AUTHOR_SECRET")
+    if dedicated:
+        if dedicated == os.getenv("INTERNAL_RESOLVE_SECRET"):
+            raise ValueError("Pulse author key must be independent of the resolve key. Verify key history.")
         return "Dedicated key configured. Do not rewrap existing dedicated-key identifiers."
     if not os.getenv("INTERNAL_RESOLVE_SECRET"):
         raise ValueError("No author key configured")

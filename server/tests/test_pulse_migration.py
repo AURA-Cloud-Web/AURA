@@ -24,6 +24,9 @@ def test_pulse_migration_preserves_ownership_once(postgres_db, monkeypatch):
                 cur.execute(sql.SQL("INSERT INTO {} VALUES (%s)").format(sql.Identifier(table)), (previous,))
             cur.execute("ALTER TABLE campus_reviews ADD author_programme text, ADD author_entry_year smallint")
         assert status(conn).startswith("Shared key")
+        monkeypatch.setenv("AURA_PULSE_AUTHOR_SECRET", "old" * 12)
+        with pytest.raises(ValueError, match="independent"):
+            status(conn)
         monkeypatch.setenv("AURA_PULSE_AUTHOR_SECRET", "new" * 12)
         assert status(conn).startswith("Dedicated key")
         monkeypatch.delenv("AURA_PULSE_AUTHOR_SECRET")
