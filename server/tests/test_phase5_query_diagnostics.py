@@ -126,10 +126,15 @@ def test_chat_routes_persist_worker_diagnostics_without_changing_answer(monkeypa
     reset_store_for_tests()
     body = ChatRequest(question="Resource Centre capacity?")
     identity = Identity("guest-diagnostics", "guest")
+    import threading
+    release = threading.Event()
+    monkeypatch.setattr(chat_routes, "STREAM_HEARTBEAT_SECONDS", .01)
     captured = []
     memory = NS(summary_max_tokens=400, prepare=lambda *a: NS(
         history=[], summary="", summary_changed=False, folded_turns=0, should_fork=False))
     def ask(**kwargs):
+        if streaming:
+            assert release.wait(5)
         with ContextThreadPoolExecutor(max_workers=1) as pool:
             pool.submit(record_attempt, "groq", "actual-model", "answer", "completed").result()
         record_degraded("retrieval.reranker_unavailable")
@@ -144,7 +149,13 @@ def test_chat_routes_persist_worker_diagnostics_without_changing_answer(monkeypa
         monkeypatch.setattr(chat_routes, "chat_queue_lock", asyncio.Semaphore(1))
         if streaming:
             response = await chat_routes.chat_stream(None, body, identity)
-            assert "Capacity: 450 users." in "".join([event async for event in response.body_iterator])
+            try:
+                assert await anext(response.body_iterator) == ": keep-alive\n\n"
+            finally:
+                release.set()
+            output = "".join([event async for event in response.body_iterator])
+            assert "Capacity: 450 users." in output
+            assert output.endswith("data: [DONE]\n\n")
         else:
             assert (await chat_routes.chat(None, body, identity))["answer"] == "Capacity: 450 users."
     asyncio.run(run())
