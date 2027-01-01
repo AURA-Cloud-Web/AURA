@@ -3,7 +3,7 @@ title: "DAU Student Research Excellence Award — Policy & Application Process"
 url: "https://www.daiict.ac.in/sites/default/files/other-files/Policy_Student-Research-Excellence-VER_1.pdf"
 category: "policies"
 scraped_by: "Om Patel (original OCR), cleaned up by AURA KB Team"
-scraped_date: "2026-05-31"
+scraped_date: "2027-01-01"
 cleaned_up_date: "2026-08-08"
 team: "Team E"
 source_type: PDF
@@ -50,7 +50,7 @@ All UG, PG, and PhD scholars of DAU — either currently enrolled or graduated w
 
 ## Annexure A: DAU Approved Conferences
 
-ICC (IEEE Intl. Conf. on Communications), ISCAS (IEEE Intl. Symposium on Circuits and Systems), SPCOM (Signal Processing and Communications Conference), NCC (National Communications Conference), COMSNETS, ANTS (IEEE Intl. Conf. on Advanced Networks and Telecom Systems), HiPC (IEEE Intl. Conf. on High Performance Computing), INDOCRYPT, ISEC (Innovations in Software Engineering), ITSC (Intl. Conf. on Intelligent Transportation Systems), ICVGIP (Indian Conf. on Vision Graphics and Image Processing), ICDCN (Intl. Conf. on Distributed Computing and Networking), PReMI (Intl. Conf. on Pattern Recognition and Machine Intelligence), CVIP (Intl. Conf. on Computer Vision & Image Processing), ICISS (Intl. Conf. on Information Systems Security), FSEN (Intl. Conf. on Fundamentals of Software Engineering), TASE (Theoretical Aspects of Software Engineering), CoDS-COMAD (Intl. Conf. on Data Science), Web4Good, ACC (American Control Conference), CDC (Conference on Decision and Control), VLSID (Intl. Conf. on VLSI Design), EPTC (Electronics Packaging Technology Conference), ECTC (Electronic Components and Technology Conference), IEEE NANO, IEEE SAS, EDAPS (Electrical Design of Advanced Packaging and Systems), TENSYMP (IEEE Region 10 Symposium), IEEE SENSORS.
+ICC (IEEE Intl. Conf. on Communications), ISCAS (IEEE Intl. Symposium on Circuits and Systems), SPCOM (Signal Processing and Communications Conference), NCC (National Communications Conference), COMSNETS, ANTS (IEEE Intl. Conf. on Advanced Networks and Telecom Systems), HiPC (IEEE Intl. Conf. on High Performance Computing), INDOCRYPT, ISEC (Innovations in Software Engineering), ITSC (Intl. Conf. on Intelligent Transportation Systems), ICVGIP (Indian Conf. on Vision Graphics and Image Processing), ICDCN (Intl. Conf. on Distributed Computing and Networking), PReMI (Intl. Conf. on Pattern Recognition and Machine Intelligence), CVIP (Intl. Conf. on Computer Vision & Image Processing), ICISS (Intl. Conf. on Information Systems Security), FSEN (Intl. Conf. on Fundamentals of Software Engineering), TASE (Theoretical Aspects of Software Engineering), CoDS-COMAD (Intl. Conf. on Data Science), Web4Good, ISCA-LRSO (ISCA Workshop on Speaker and Language Recognition, Speaker Odyssey), ISCA-SSW (ISCA Speech Synthesis Workshop), ISCA-SP (ISCA Conference on Speech Prosody), ISCA-TSD (ISCA Intl. Conf. on Text, Speech, and Dialogue), EUSIPCO (European Signal Processing Conference), ACC (American Control Conference), CDC (Conference on Decision and Control), VLSID (Intl. Conf. on VLSI Design), EPTC (Electronics Packaging Technology Conference), ECTC (Electronic Components and Technology Conference), IEEE NANO, IEEE SAS, EDAPS (Electrical Design of Advanced Packaging and Systems), TENSYMP (IEEE Region 10 Symposium), IEEE SENSORS.
 
 > For the actual historical list of award recipients by year and program, see `achievements/awards/research_dau_student_research_excellence_award.md`.
 
@@ -135,6 +135,11 @@ FSEN: International Conference on Fundamentals of Software Engineering
 TASE: Theoretical Aspects of Software Engineering 
 CoDS-COMAD: International Conference on Data Science 
 Web4 Good 
+ISCA-LRSO: ISCA Workshop on Speaker and Language Recognition, Speaker Odyssey
+ISCA-SSW: ISCA Speech Synthesis Workshop
+ISCA-SP: ISCA Conference on Speech Prosody
+ISCA-TSD: ISCA International Conference on Text, Speech, and Dialogue
+EUSIPCO: European Signal Processing Conference
  
 ACC: American Control Conference 
 CDC: Conference on Decision and Control 
