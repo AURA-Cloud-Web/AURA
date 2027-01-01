@@ -703,6 +703,8 @@ _FUZZY_FALSE_FRIENDS: frozenset[str] = frozenset({
     "fashion", "cushion", "mansion", "lesson", "lessons", "person",
     "reason", "season", "prison", "poison", "render", "gender",
     "sender", "tender", "vendor", "wonder", "under", "member",
+    "executive", "executives", "effective", "selective", "objective", "meaning",
+    "merging", "overload", "lecturer", "lecturers",
     "number", "remember", "december", "november", "september", "october",
 })
 

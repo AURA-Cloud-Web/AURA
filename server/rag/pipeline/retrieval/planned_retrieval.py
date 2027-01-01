@@ -22,7 +22,7 @@ from .topic_query import rank_topic_hits, single_unit_page, topic_query, univers
 from .relevance import answer_matcher, _lookup_terms, _terms, fallback_relevance, quality_guards_enabled, retrieval_fallback
 from .relevance import gte_rescue_enabled, rescue_ranked_enabled, subject_supported
 from pipeline.llm_context import ContextThreadPoolExecutor
-from pipeline.query_diagnostics import record_degraded, record_search
+from pipeline.query_diagnostics import count_event, record_degraded, record_search
 from pipeline.model_call_budget import ModelBudgetExceeded, charge_operation
 from pipeline.performance.profiling import track
 
@@ -105,6 +105,14 @@ _OTHER_YEAR = (
     "names another year, say which year it covers and never present its rule or figure as the one "
     "for the year asked."
 )
+
+
+# Places kept in the pool for the leader of each whole-corpus search. Two per search
+# pushed out good passages at the end of the pool when the folder was right.
+LANE_LEADERS = 1
+
+# Share of a question's words a passage must hold in a full search outage.
+KEYWORD_ONLY_SHARE = 0.8
 
 
 def _rescuable(query, candidates):
@@ -253,6 +261,36 @@ def _reworded_matches(query, candidates, outside, floor=0.0):
         if score > 0:
             kept.append({**c, "relevance_score": score, "cross_score": None} if lexical
                         else {**c, "fallback_relevance_score": score})
+    return kept
+
+
+def _keyword_only_matches(query, candidates, outside):
+    """Best keyword hits when neither the reranker nor dense search answered.
+
+    The word filter wants nearly every word of the question in one passage. With
+    no model score to fall back on, one ordinary word can empty the evidence. Keep
+    a leading hit that holds every name, code and number asked about and most of
+    the other words. The caller marks these passages as a loose match.
+    """
+    if not all(c.get("retrieval_fallback") and c.get("cross_score") is None and not c.get("dense_score")
+               for c in candidates):
+        return []
+    terms = _lookup_terms(query)
+    if len(terms) < 3:
+        return []
+    exact = _terms(" ".join(re.findall(
+        r"\b(?:[A-Z]{2,}|[a-zA-Z]*\d\w*|(?<!^)[A-Z][a-z]+)\b", query))) & terms
+    kept = []
+    for c in candidates[:5]:
+        meta = c.get("metadata") or {}
+        if (_year_and_course_miss(query, c) or not outside_scope.supports(outside, meta)
+                or not subject_supported(query, [c])):
+            continue
+        visible = _terms(" ".join(str(meta.get(k) or "") for k in ("title", "h1", "h2", "h3", "text")))
+        body = re.sub(r"^(?:H[1-4]|Document Title|Faculty Name):[^\n]*", "", str(meta.get("text") or ""), flags=re.M)
+        matched = terms & visible
+        if exact <= matched and len(matched) >= max(2, KEYWORD_ONLY_SHARE * len(terms)) and len(matched & _terms(body)) >= 2:
+            kept.append({**c, "relevance_score": 0.5, "cross_score": None})
     return kept
 
 
@@ -559,6 +597,27 @@ def fuse(
             item['multi_query_score'] *= secondary_boost
         kept.append(item)
     return sorted(kept, key=lambda c: c['multi_query_score'], reverse=True)
+
+
+def keep_lane_leaders(capped, fused, lexical, dense, count=LANE_LEADERS):
+    """Keep the best whole-corpus hits in the pool when the chosen folder misses them.
+
+    A chunk inside a chosen folder is found by four searches, one outside it by
+    two at most. So a wrong folder choice fills the pool and can push out even
+    the top hit of both whole-corpus searches. They take the last places here;
+    the reranker and the evidence checks still decide whether they are used.
+    """
+    present = {c['id'] for c in capped}
+    allowed = {c['id']: c for c in fused}
+    missing = []
+    for pool in (lexical, dense):
+        for hit in pool[:count]:
+            if hit['id'] in allowed and hit['id'] not in present:
+                present.add(hit['id'])
+                missing.append(allowed[hit['id']])
+    # Something is missing only when the pool is full. Entity matches keep their place.
+    spare = [c['id'] for c in capped if not c.get('entity_match')][::-1][:len(missing)]
+    return [c for c in capped if c['id'] not in spare] + missing[:len(spare)]
 
 
 def cap_candidates(fused, topical, limit=30):
@@ -1101,7 +1160,7 @@ def retrieve_planned(pipeline, plan, user_role='public', academic_scope=None, *,
             from .lambda_reranker import passage_limit
             limit = min(limit, passage_limit())
             topic_pool = topic_pool[:max(1, limit // 2)]
-        fused = cap_candidates(fused, topic_pool, limit)
+        fused = keep_lane_leaders(cap_candidates(fused, topic_pool, limit), fused, pools[0], pools[1])
         # A reserved topic slot in the pool can still sit beyond the
         # reranker's shortlist. Move one grounded hit into view without
         # replacing the original leaders or admitting a filtered passage.
@@ -1278,8 +1337,13 @@ def retrieve_planned(pipeline, plan, user_role='public', academic_scope=None, *,
                 )
         if not relevant and quality_guards_enabled():
             relevant = _reworded_matches(item['query'], question_ranked, outside, floor)
+            if not relevant:
+                relevant = _keyword_only_matches(item['query'], question_ranked, outside)
+                borderline = bool(relevant)
         if dropped:
             # Counts and chunk ids only: never the question text.
+            for why, ids in dropped.items():
+                count_event("evidence_dropped", why, len(ids))
             logger.info('Evidence filter dropped passages for sub-question %d: %s', index,
                         {reason: len(ids) for reason, ids in dropped.items()})
             logger.debug('Evidence filter dropped chunk ids for sub-question %d: %s', index, dropped)

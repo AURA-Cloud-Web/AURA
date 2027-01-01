@@ -198,6 +198,8 @@ def correct_spelling(
 
     corrected = _TOKEN.sub(replace, text)
     if changes:
+        from pipeline.query_diagnostics import count_event
+        count_event("spelling", "corrected", len(changes))
         logger.info("spelling corrections: %s", ", ".join(f"{a}->{b}" for a, b in changes))
     return corrected
 

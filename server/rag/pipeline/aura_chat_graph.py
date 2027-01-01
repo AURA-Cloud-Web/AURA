@@ -972,6 +972,8 @@ class AuraChatGraph:
         from privacy_filter import ResponsePrivacyFilter
         blocked, refusal = ResponsePrivacyFilter(user_role=user_role).check_explicit_privacy_request(query)
         if blocked:
+            from pipeline.query_diagnostics import count_event
+            count_event("gate_stop", "privacy" if query_override is None else "privacy_planner_search")
             state["result"] = {
                 "answer": refusal,
                 "sources": [],
@@ -4079,6 +4081,11 @@ class AuraChatGraph:
                 strict=state.get("folder_plan", {}).get("intent") in {"public_rag", "pulse_query", "hybrid_rag_pulse"},
             )
 
+            cleaned_answer = strip_sources_marker(answer)
+            is_soft_fail = (
+                "Sorry, I encountered an error while generating a response" in cleaned_answer
+                or "I'm having trouble reaching" in cleaned_answer
+            )
             if plan.get("guidance") and not cited_sources:
                 if plan["guidance"] == "procedure":
                     from pipeline.retrieval.policy_evidence import cited_policy_excerpt
@@ -4089,22 +4096,19 @@ class AuraChatGraph:
                         )
                         state["result"] = AuraChatGraph._with_prefix(state, excerpt)
                         return state
-                state["result"] = {
-                    "answer": RETRIEVAL_FAILURE_RESPONSE,
-                    "sources": [],
-                    "is_personal_data": True,
-                    "status": "failed",
-                    "failure_stage": "retrieval_empty",
-                    "failure_reason": "RETRIEVAL_EMPTY",
-                }
-                return state
+                # A busy or failed model is not proof that the information is missing.
+                if not is_soft_fail:
+                    state["result"] = {
+                        "answer": RETRIEVAL_FAILURE_RESPONSE,
+                        "sources": [],
+                        "is_personal_data": True,
+                        "status": "failed",
+                        "failure_stage": "retrieval_empty",
+                        "failure_reason": "RETRIEVAL_EMPTY",
+                    }
+                    return state
 
             is_personal = is_personal or bool(plan.get("guidance"))
-            cleaned_answer = strip_sources_marker(answer)
-            is_soft_fail = (
-                "Sorry, I encountered an error while generating a response" in cleaned_answer
-                or "I'm having trouble reaching" in cleaned_answer
-            )
             # Node 17.9/17.10 final response metadata & Node 18 cache-eligibility handoff
             node17_cache_elig = {
                 "eligible": (not is_soft_fail) and (not is_personal) and (query_type == "PUBLIC"),
