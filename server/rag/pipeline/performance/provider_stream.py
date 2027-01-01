@@ -48,7 +48,9 @@ class MeteredStream:
             chunk = next(self._iterator)
             remaining_seconds()
             if getattr(chunk, "usage", None) is not None:
-                self._usage = TokenUsage.from_response(chunk)
+                parsed = TokenUsage.from_response(chunk)
+                if parsed.input_tokens is not None or parsed.output_tokens is not None:
+                    self._usage = parsed
             if self._trace is not None and any(
                 getattr(getattr(choice, "delta", None), "content", None)
                 for choice in getattr(chunk, "choices", ()) or ()
