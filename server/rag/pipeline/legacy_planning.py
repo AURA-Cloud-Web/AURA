@@ -300,19 +300,18 @@ def finish_legacy_plan(self, state, query, sem_result, u_input):
                 exc=sr_exc,
                 degraded_to="legacy_scope_recheck",
             )
-    if (
-        state.get("node16_handoff") is not None
-        and state.get("result") is None
-        and getattr(self, "recovery_engine", None) is not None
-    ):
+    if state.get("node16_handoff") is not None and state.get("result") is None:
         try:
+            recovery = getattr(self, "recovery_engine", None)
+            if recovery is None:
+                return None
             from pipeline.fallback import build_recovery_input
             rec_in = build_recovery_input(
                 state=state,
                 stage="understand",
                 handoff=state.get("node16_handoff"),
             )
-            rec_res = self.recovery_engine.recover(rec_in)
+            rec_res = recovery.recover(rec_in)
             state["recovery_result"] = rec_res
             state["cache_eligibility"] = rec_res.cache_eligibility.value
             notice = (rec_res.response_directive.user_safe_notice or "").strip()

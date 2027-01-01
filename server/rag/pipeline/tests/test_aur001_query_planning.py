@@ -1699,6 +1699,23 @@ class TestShard2EmpiricalRegressions:
         assert ("program_name", ("BS-MS", "M.Sc. Data Science")) in plan.questions[0].entity_refs
 
 
+def test_legacy_plan_survives_recovery_startup_failure(monkeypatch):
+    from pipeline import legacy_planning
+
+    class Chat:
+        @property
+        def recovery_engine(self):
+            raise RuntimeError("recovery unavailable")
+
+    failure = Mock()
+    monkeypatch.setattr(legacy_planning, "log_soft_failure", failure)
+    state = {"node16_handoff": object()}
+    assert legacy_planning.finish_legacy_plan(Chat(), state, "query", None, None) is None
+    assert "result" not in state
+    failure.assert_called_once()
+    assert failure.call_args.args[0] == "AURA-NODE16-001"
+
+
 def test_recovery_is_built_only_when_needed_and_reused(monkeypatch):
     import pipeline.aura_chat_graph as graph
     import pipeline.fallback as fallback
