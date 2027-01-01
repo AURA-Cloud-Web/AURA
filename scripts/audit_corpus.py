@@ -79,7 +79,7 @@ def date_evidence(metadata):
     if metadata.get("source_type") == "XLSX":
         labels = set()
         for value in (title, str(metadata.get("source_file", ""))):
-            for year, end in re.findall(r"(?<!\d)(20\d\d)[–_-](\d{4}|\d{2})(?!\d)", value):
+            for year, end in re.findall(r"(?<!\d)(20\d\d)[–_-](\d{4}|\d{2})(?!\d|[–_-]\d{2}(?!\d))", value):
                 if not str(int(year) + 1).endswith(end):
                     return {}
                 labels.add(f"{year}-{int(year) + 1}")

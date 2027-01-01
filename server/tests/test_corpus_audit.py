@@ -80,6 +80,7 @@ def test_dates_keep_provenance_separate_from_policy_applicability():
     dates = audit.date_evidence
     workbook = {"source_type": "XLSX", "source_file": "Autumn2026-27_v9.xlsx"}
     assert dates(workbook) == {"workbook_academic_year": "2026-2027"}
+    assert dates(dict(workbook, source_file="Export_2009-10-12_v2.xlsx")) == {}
     assert dates(dict(workbook, title="Winter 2024-25")) == {}
     assert dates(dict(workbook, academic_year="2023-24")) == {"academic_year": "2023-24"}
     assert dates({"source": "Research (scraped 2026-06-01)"}) == {"source_scraped_date": "2026-06-01"}
