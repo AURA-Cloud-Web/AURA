@@ -360,8 +360,13 @@ under that repository's terms; see [NOTICE](NOTICE).
 
 ### Releasing changes across the API and website
 
-Render and Vercel deploy independently after CI. A passing build does not guarantee
-that the new API is live. For changes that require a new API contract, use separate PRs.
+Before publishing, GitHub Actions checks the Render readiness response for the
+deployed commit. It reads BACKEND_URL from the production Vercel pull. If Vercel
+hides that value, configure the GitHub Actions variable AURA_READY_ORIGIN with
+the same public HTTPS API base URL. The gate allows an earlier commit in the
+100-commit checkout only when every Render build input is unchanged. After
+40 unsuccessful attempts the previous site stays live. Check Render and rerun
+the production workflow on main after recovery. For changes that require a new API contract, use separate PRs.
 
 1. Merge the backward-compatible API and migration first. Keep old request and response fields working.
 2. Check the deployed revision in Render against the merged backend commit, check

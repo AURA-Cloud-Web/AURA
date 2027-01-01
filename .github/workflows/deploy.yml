@@ -27,10 +27,11 @@ jobs:
       (github.event.workflow_run.event == 'push' && github.event.workflow_run.head_repository.full_name == github.repository &&
        github.event.workflow_run.conclusion == 'success'))
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
         with:
+          fetch-depth: 100
           ref: ${{ github.event.workflow_run.head_sha || github.sha }}
       - name: Skip if a newer merge is on its way
         id: newest
@@ -54,6 +55,13 @@ jobs:
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
         run: vercel build --prod --token="$VERCEL_TOKEN"
+      - run: node --test scripts/wait_for_api.test.mjs
+        if: steps.newest.outputs.yes
+      - name: Wait for the matching Render API
+        if: steps.newest.outputs.yes
+        env:
+          AURA_READY_ORIGIN: ${{ vars.AURA_READY_ORIGIN }}
+        run: node scripts/wait_for_api.mjs
       - name: Check it, put it live, and go back if it does not work
         if: steps.newest.outputs.yes
         env:

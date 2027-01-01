@@ -1,5 +1,6 @@
 # Health probes — public /health; admin-only /health/detail.
 import os
+import re
 
 from fastapi import APIRouter, Depends
 from fastapi.responses import JSONResponse
@@ -26,7 +27,11 @@ def ready():
     fail on the old version too, so it must not stop a deploy or cause restarts.
     """
     if deps.is_ready():
-        return {"status": "ready"}
+        revision = os.getenv("RENDER_GIT_COMMIT", "")
+        headers = {"Cache-Control": "no-store"}
+        if re.fullmatch(r"[0-9a-f]{40}", revision):
+            headers["X-Aura-Revision"] = revision
+        return JSONResponse({"status": "ready"}, headers=headers)
     return JSONResponse({"status": "starting"}, status_code=503, headers={"Retry-After": "10"})
 
 

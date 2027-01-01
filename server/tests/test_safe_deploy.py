@@ -135,5 +135,10 @@ def test_render_waits_until_the_new_version_can_answer(monkeypatch):
     assert client.get("/health/ready").status_code == 503 and not tried.is_set()
 
     monkeypatch.setattr(deps, "_aura", object())
-    assert client.get("/health/ready").json() == {"status": "ready"}
+    monkeypatch.setenv("RENDER_GIT_COMMIT", "a" * 40)
+    response = client.get("/health/ready")
+    assert response.json() == {"status": "ready"}
+    assert response.headers["x-aura-revision"] == "a" * 40
+    monkeypatch.setenv("RENDER_GIT_COMMIT", "invalid")
+    assert "x-aura-revision" not in client.get("/health/ready").headers
     assert client.get("/health").status_code == 200
