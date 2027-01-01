@@ -1697,3 +1697,20 @@ class TestShard2EmpiricalRegressions:
         assert plan.terminal_status is None
         assert plan.requires_clarification is False
         assert ("program_name", ("BS-MS", "M.Sc. Data Science")) in plan.questions[0].entity_refs
+
+
+def test_recovery_is_built_only_when_needed_and_reused(monkeypatch):
+    import pipeline.aura_chat_graph as graph
+    import pipeline.fallback as fallback
+
+    for name in ("RetrievalPipeline", "AnswerGenerator", "QueryGuardrail", "WellnessGuardrail",
+                 "QueryUnderstanding", "PersonalQueryClassifier", "TimetableAgent"):
+        monkeypatch.setattr(graph, name, Mock())
+    monkeypatch.setattr(graph.AuraChatGraph, "_build_graph", Mock())
+    factory = Mock()
+    monkeypatch.setattr(fallback, "AdaptiveRecoveryEngine", factory)
+    chat = graph.AuraChatGraph()
+    factory.assert_not_called()
+    assert chat.recovery_engine is chat.recovery_engine
+    factory.assert_called_once_with(inference_router=chat.pipeline.planner.router)
+    assert chat._understanding_engines._built is None
