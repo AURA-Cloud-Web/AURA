@@ -207,8 +207,12 @@ def matches_campus_directory_query(query: str, person_names=()) -> bool:
 class QueryGuardrail:
     def __init__(self, pipeline=None):
         bm25 = getattr(getattr(pipeline, "retriever", None), "bm25", None)
-        from pipeline.retrieval.public_rosters import public_rosters
+        from pipeline.retrieval.public_rosters import public_offices, public_rosters
         self.public_rosters = public_rosters(getattr(bm25, "chunks", ()))
+        self.public_offices = public_offices(getattr(bm25, "chunks", ()))
+        for name, records in self.public_offices.items():
+            folders = set(self.public_rosters.get(name, ()))
+            self.public_rosters[name] = tuple(sorted(folders | {row["cluster"] for _, _, row in records}))
         self.public_person_names = _public_person_names(
             getattr(bm25, "chunks", ()), getattr(pipeline, "faculty_initials_map", None),
         )

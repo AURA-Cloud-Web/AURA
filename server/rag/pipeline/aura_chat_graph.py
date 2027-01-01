@@ -1338,7 +1338,9 @@ class AuraChatGraph:
         ctx = state.get("request_context")
         write_only = bool(ctx and getattr(ctx, "pulse_write_only", False))
         from pipeline.retrieval.public_rosters import roster_lookup
-        roster = roster_lookup(state["query"], getattr(getattr(self, "guardrail", None), "public_rosters", {}))
+        guard = getattr(self, "guardrail", None)
+        roster = roster_lookup(state["query"], getattr(guard, "public_rosters", {}),
+                               getattr(guard, "public_person_names", ()))
         if (roster and not state.get("held_clarification") and not write_only
                 and not state.get("calendar_action") and not state.get("pending_task_ref")):
             planning_query = state["query"]
@@ -3741,6 +3743,16 @@ class AuraChatGraph:
         legacy_public = (not state.get("folder_plan") and plan and plan.questions
                          and all(q.route == "public_rag" for q in plan.questions))
         if approved and ((state.get("folder_plan") or {}).get("intent") == "public_rag" or legacy_public):
+            if (query_type == "PUBLIC" and (state.get("folder_plan") or {}).get("roster_lookup")
+                    and state.get("followup_type") != FOLLOWUP_TRANSFORM
+                    and not getattr(state.get("request_context"), "pulse_write_only", False)):
+                from pipeline.retrieval.public_rosters import office_answer
+                guard = getattr(self, "guardrail", None)
+                answer = office_answer(state["query"], getattr(guard, "public_rosters", {}),
+                                       getattr(guard, "public_offices", {}), state.get("academic_scope"))
+                if answer:
+                    state["result"] = AuraChatGraph._with_prefix(state, answer)
+                    return state
             from pipeline.retrieval.comparisons import structured_answer
             result = structured_answer(self.pipeline, state)
             if result:
