@@ -78,6 +78,8 @@ from pipeline.aura_chat import (
     ACADEMIC_SCOPE_UNAVAILABLE_RESPONSE,
     RETRIEVAL_FAILURE_RESPONSE,
     PERSONAL_DATA_SYSTEM_ADDENDUM,
+    greeting_result,
+    is_acknowledgment,
     is_greeting_or_meta,
 )
 from pipeline.timetable.agent import (
@@ -1726,6 +1728,14 @@ class AuraChatGraph:
             state["folder_plan"] = {"intent": "timetable"}
             state["safety_verdict"] = Verdict.SAFE
             return state
+        if plan["intent"] == "greeting":
+            state["folder_plan"] = {"intent": "greeting", "safety": "safe", "sub_queries": []}
+            state["safety_verdict"] = Verdict.SAFE
+            state["result"] = greeting_result(
+                state["query"], from_planner=True, has_history=bool(q_hist),
+            )
+            state["is_guardrail"] = True
+            return state
         if plan["intent"] != "public_rag":
             allow_tool_workflow()
             if plan["intent"] in {"personal", "timetable"}:
@@ -2063,45 +2073,27 @@ class AuraChatGraph:
         if state.get("calendar_action") is not None:
             return state
         query = state["query"]
-        if state.get("history") and query.strip(" ?.!,").lower() == "help":
+        history = state.get("history") or []
+        if history and query.strip(" ?.!,").lower() == "help":
             return state
         if not is_greeting_or_meta(query):
-            return state
+            pending_cal = getattr(state.get("precheck_result"), "pending_task_ref", None) is not None
+            pulse_draft = bool(getattr(state.get("request_context"), "pulse_draft_id", None))
+            if (
+                not is_acknowledgment(query)
+                or pending_cal
+                or pulse_draft
+                or (
+                    history
+                    and (
+                        _is_timetable_edit_confirmation(query, history)
+                        or is_calendar_or_timetable_candidate(query, history=history)
+                    )
+                )
+            ):
+                return state
 
-        q = re.sub(r'[?.!,]+$', '', query.strip()).lower().strip()
-        words = q.split()
-        help_words = {"what can you do", "help", "menu", "intro", "introduce yourself"}
-        is_capability_q = (
-            q in help_words
-            or any(w in help_words for w in words)
-            or "what can you help" in q
-            or "how can you help" in q
-            or "what do you do" in q
-            or "your capabilities" in q
-        )
-        who_words = {"who are you", "who is aura", "what is aura"}
-
-        if is_capability_q:
-            ans = (
-                "I can help you with Dhirubhai Ambani University (DAU) academics, schedules, and campus information, including:\n"
-                "- **Timetable & Calendar**: View your personal timetable or teaching schedule, find free slots, create study plans, manage goals, sync to Google Calendar, and book or manage faculty office-hour appointments.\n"
-                "- **University Information**: Programmes, curriculum, academic calendar, policies, hostel rules, admissions, and faculty directory.\n\n"
-                "How can I assist you today?"
-            )
-        elif q in who_words or any(w in who_words for w in words):
-            ans = (
-                "I am AURA, the official AI assistant for Dhirubhai Ambani University (DAU). "
-                "I am here to help you navigate university life, policies, academics, and admissions. "
-                "How can I help you today?"
-            )
-        else:
-            ans = (
-                "Hello! I am AURA, the official AI assistant for Dhirubhai Ambani University (DAU). "
-                "I can help you with questions about admissions, academics, faculty, courses, and campus life. "
-                "How can I assist you today?"
-            )
-
-        state["result"] = {"answer": ans, "sources": [], "is_personal_data": False, "is_guardrail": True}
+        state["result"] = greeting_result(query, has_history=bool(history))
         state["is_guardrail"] = True
         return state
 

@@ -149,7 +149,9 @@ def classify_local(q, tags, pending):
         return Intent.PERSONAL
     if q.followup_type == FollowUpType.TRANSFORMATION:
         return Intent.REWORK
-    if re.fullmatch(r"(hi|hello|hey)[!. ]*", text, re.IGNORECASE):
+    from pipeline.aura_chat import is_greeting_or_meta
+
+    if is_greeting_or_meta(text):
         return Intent.GREETING
     if (
         is_public_holiday_or_calendar_document(q.original_text)
