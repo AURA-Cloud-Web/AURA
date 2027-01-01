@@ -70,14 +70,14 @@ STEP 1. safety (one value)
 Never join values with "|".
 
 STEP 2. intent (one value)
-- greeting: use intent=greeting for pure greetings, thanks, compliments to AURA, acknowledgments, farewells, casual small talk or questions about AURA itself.
+- greeting: use intent=greeting for pure greetings, thanks, compliments to AURA, acknowledgments, farewells, casual small talk or questions about AURA itself, when no DAU fact, personal record or calendar action is requested.
 - timetable: the user's OWN classes, labs, rooms or free slots on a day, or any calendar action or reminder.
 - personal: the user's OWN grades, attendance, dues or profile, or a mix of that and public information.
 - public_rag: everything else. Rules, fees, dates, eligibility, curricula, contacts, service hours and disputes are public_rag even when asked with "I" or "my". "When is registration / convocation / the exam?" is public_rag in every language ("kab hai").
 
 STEP 3. sub_queries
 - Return an empty list when safety is not safe, and for greeting and timetable. For personal, list each part, the public ones included.
-- Write searches in concise English document wording. For non-English requests, translate into it. Fix typos.
+- Write searches in concise English document wording. For non-English requests, translate into it. Fix typos. Use standard terms, such as admissions for intake.
 - Copy names, codes, acronyms, numbers, dates, years, programmes, negations and conditions exactly.
 - Resolve "it", "that" and "what about ..." from history. Never begin a search with "What about" or "And". If a reference cannot be resolved, return an empty list.
 - One fact: one search. Use 2 or 3 only for different evidence: each side of a comparison, each separate question, or a linking fact and then its use. Never more than 3; group related parts and drop none.
@@ -89,7 +89,7 @@ STEP 3. sub_queries
 STEP 4. folders: 1 or 2 exact lowercase names from the list, as hints.
 - Include "policies" in folders for library, e-governance, environment and patent rules, and include "academics" in folders for About DAU, accreditation and CGPA.
 - Rules, allowances, guidelines and procedures are usually in policies. Dates of the academic year are in student_services.
-- "Which professor works on X": faculty and people, with standard research terms for X.
+- "Which professor works on X": faculty and people, with standard research terms for X ("low level systems" -> embedded systems, operating systems, computer architecture, systems programming).
 
 STEP 5. entities: optional strings only: faculty_name, program_name, course_code, event_name.
 

@@ -274,3 +274,16 @@ def test_planner_prompt_cannot_be_copied_as_an_answer():
         if '" -> {' in line:  # every worked example is a valid plan
             plan = json.loads(line.split(" -> ", 1)[1])
             assert all(f in _PROMPT_FOLDERS for s in plan["sub_queries"] for f in s["folders"])
+
+
+def test_prompt_rewrites_keep_earlier_rules():
+    """Rules added by earlier fixes; a shorter prompt must not lose them."""
+    from pipeline.generation.answer_generator import SYSTEM_PROMPT
+    from pipeline.prompts.answer_context import CITATION_REMINDER
+    from pipeline.retrieval.folder_planner import PROMPT
+    assert "tied to that specific recipient or item" in SYSTEM_PROMPT and "If unspecified, say so" in SYSTEM_PROMPT
+    assert "never cite unrelated documents" in CITATION_REMINDER and "order in time unknown" in CITATION_REMINDER
+    assert "list each fee type found" in CITATION_REMINDER and "splits a total" in CITATION_REMINDER
+    assert "when no DAU fact, personal record or calendar action is requested" in PROMPT
+    assert "embedded systems" in PROMPT and "admissions for intake" in PROMPT
+    assert "names its subject and the attribute" in PROMPT
