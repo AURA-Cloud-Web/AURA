@@ -1,6 +1,6 @@
 fastapi>=0.100.0
 uvicorn[standard]>=0.22.0
-sentence-transformers>=2.2.2
+sentence-transformers>=6.3.0
 transformers>=4.30.0
 torch>=2.0.0
 pydantic>=2.0.0
