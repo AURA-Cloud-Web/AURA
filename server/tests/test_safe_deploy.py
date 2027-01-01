@@ -40,6 +40,9 @@ def deploy(tmp_path):
     cli = tmp_path / "vercel"
     cli.write_text(VERCEL)
     cli.chmod(0o755)
+    node = tmp_path / "node"
+    node.write_text('#!/usr/bin/env bash\necho "node $*" >> "$STATE/calls"\nexit "${PROBE_RESULT:-0}"\n')
+    node.chmod(0o755)
     servers = []
 
     def site(broken):
@@ -82,6 +85,15 @@ def test_a_working_site_goes_live(deploy):
     code, live, calls, output = deploy()
     assert (code, live) == (0, "new"), output
     assert "rollback" not in calls
+    assert calls.index("deploy ") < calls.index("node scripts/wait_for_api.mjs --once") < calls.index("promote ")
+
+
+@pytest.mark.parametrize("moved", ["", "1"])
+def test_revision_change_during_staging_stops_promotion(deploy, moved):
+    code, live, calls, output = deploy(PROBE_RESULT="1", MOVES_ON_UPLOAD=moved)
+    assert (code, live) == (1, "old"), output
+    assert "promote" not in calls
+    assert ("rollback old" in calls) == bool(moved)
 
 
 def test_a_broken_site_never_goes_live(deploy):
@@ -135,5 +147,10 @@ def test_render_waits_until_the_new_version_can_answer(monkeypatch):
     assert client.get("/health/ready").status_code == 503 and not tried.is_set()
 
     monkeypatch.setattr(deps, "_aura", object())
-    assert client.get("/health/ready").json() == {"status": "ready"}
+    monkeypatch.setenv("RENDER_GIT_COMMIT", "a" * 40)
+    response = client.get("/health/ready")
+    assert response.json() == {"status": "ready"}
+    assert response.headers["x-aura-revision"] == "a" * 40
+    monkeypatch.setenv("RENDER_GIT_COMMIT", "invalid")
+    assert "x-aura-revision" not in client.get("/health/ready").headers
     assert client.get("/health").status_code == 200
