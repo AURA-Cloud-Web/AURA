@@ -192,3 +192,13 @@ def test_log_backlog_is_bounded_and_recovers(monkeypatch):
         run()
     query_logger.submit_log_write(lambda: None)
     assert len(queued) == 3
+
+
+def test_search_diagnostics_only_retain_bounded_counts():
+    from pipeline.query_diagnostics import safe_diagnostics
+
+    row = {"lexical": 20000, "selected": -1, "dense": "unknown", "question": "private",
+           "path": "private.md", "original": True, "recovered": 1}
+    saved = safe_diagnostics({"searches": [None] + [row] * 20})
+    assert len(saved["searches"]) == 11
+    assert saved["searches"][0] == {"lexical": 10000, "selected": 0, "recovered": 1}

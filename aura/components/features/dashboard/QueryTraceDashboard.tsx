@@ -26,6 +26,18 @@ function ProviderTrace({ item, detail = false }: { item: QueryTraceItem; detail?
       {isAnswerProvider(answer) && item.status === "passed" && (
         <span className="ml-2 font-medium text-foreground">Answered by {providerLabels[answer]}</span>
       )}
+      {detail && diagnostics?.searches?.map((row, index) => (
+        <div key={index} className="mt-2 space-y-1">
+          <p className="font-medium text-foreground">
+            Search {index + 1}{row.failed ? " failed" : ""}
+            {row.roster ? " · Public listing" : ""}
+            {row.rewritten ? " · Reworded" : ""}
+            {row.recovered ? " · Recovered from original question" : ""}
+          </p>
+          <p>Keyword {row.lexical} · Vector {row.dense} · Original {row.original} · Combined {row.fused} · Ranked {row.ranked} · Selected {row.selected}</p>
+          <p>Filter counts · Missing words {row.word_misses} · Low score {row.low_scores} · Unscored {row.unscored}</p>
+        </div>
+      ))}
       {detail && attempts.length > 0 && (
         <ol className="mt-2 space-y-1 break-words">
           {attempts.map(({ provider, model, tier, outcome }, index) => (
@@ -47,6 +59,7 @@ export interface QueryTraceItem {
   user_dept: string | null
   diagnostics?: {
     cache_hit?: boolean
+    searches?: Array<Record<string, number>>
     answer_provider?: AnswerProvider
     attempts?: Array<{ provider: string; model: string; tier: string; outcome: string }>
   }

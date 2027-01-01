@@ -116,6 +116,8 @@ it("distinguishes API attempts from the final answer in the admin query trace", 
     ...report(1, "passed"), id: "trace-123", sources_count: 0,
     diagnostics: {
       answer_provider: "groq",
+      searches: [{ rewritten: 1, recovered: 1, lexical: 4, dense: 3, original: 2, fused: 6,
+        ranked: 6, selected: 2, word_misses: 4, low_scores: 0, unscored: 0 }],
       attempts: [
         { provider: "gemini", model: "model-a", tier: "answer", outcome: "http_503" },
         { provider: "groq", model: "model-b", tier: "answer", outcome: "completed" },
@@ -131,6 +133,8 @@ it("distinguishes API attempts from the final answer in the admin query trace", 
   fireEvent.click(screen.getByText("Report 1"))
   expect(await screen.findByText(/Gemini model-a, answer: http 503/)).toBeInTheDocument()
   expect(screen.getByText(/Groq model-b, answer: completed/)).toBeInTheDocument()
+  expect(screen.getByText(/Recovered from original question/)).toBeInTheDocument()
+  expect(screen.getByText(/Ranked 6 · Selected 2/)).toBeInTheDocument()
 })
 
 it("cancels old admin requests and displays only the new window's answer budget", async () => {

@@ -17,6 +17,7 @@ class QueryDiagnostics:
         self._answer_provider = None
         self._degraded = []
         self._last_limit = None
+        self._searches = []
 
     def dispatched(self) -> None:
         with self._lock:
@@ -48,10 +49,17 @@ class QueryDiagnostics:
         with self._lock:
             return self._answer_provider or (None if self._attempts else "local")
 
+    def search(self, counts):
+        with self._lock:
+            if len(self._searches) < 12:
+                self._searches.append(_safe_counts(counts))
+
     def snapshot(self) -> dict:
         with self._lock:
             result = {"attempts": [dict(item) for item in self._attempts],
                       "degraded": list(self._degraded)}
+            if self._searches:
+                result["searches"] = [dict(row) for row in self._searches]
             if self._answer_provider:
                 result["answer_provider"] = self._answer_provider
             return result
@@ -125,6 +133,18 @@ def record_limit(detail: object) -> None:
             pass
 
 
+def _safe_counts(row):
+    keys = ("lexical", "dense", "original", "fused", "ranked", "word_misses",
+            "low_scores", "unscored", "selected", "rewritten", "recovered", "roster", "failed")
+    return {k: min(10000, max(0, row[k])) for k in keys if type(row.get(k)) is int}
+
+
+def record_search(**counts):
+    collector = _current.get()
+    if collector is not None:
+        collector.search(counts)
+
+
 def safe_diagnostics(value: object) -> dict:
     """Copy only the schema we own before an asynchronous database write."""
     if not isinstance(value, dict):
@@ -133,10 +153,13 @@ def safe_diagnostics(value: object) -> dict:
     degraded = value.get("degraded")
     attempts = attempts if isinstance(attempts, list) else []
     degraded = degraded if isinstance(degraded, list) else []
+    searches = value.get("searches")
+    searches = [_safe_counts(row) for row in searches[:12] if isinstance(row, dict)] if isinstance(searches, list) else []
     answer = value.get("answer_provider")
     return {**({"answer_provider": answer} if answer in ("groq", "gemini", "mixed", "local") else {}),
             "attempts": [{key: str(item.get(key, ""))[:128]
                           for key in ("provider", "model", "tier", "outcome")}
                          for item in attempts[:64] if isinstance(item, dict)],
             "degraded": [str(reason)[:128] for reason in degraded[:64]],
+            **({"searches": searches} if searches else {}),
             "cache_hit": bool(value.get("cache_hit", False))}

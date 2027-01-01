@@ -1731,3 +1731,42 @@ def test_recovery_is_built_only_when_needed_and_reused(monkeypatch):
     assert chat.recovery_engine is chat.recovery_engine
     factory.assert_called_once_with(inference_router=chat.pipeline.planner.router)
     assert chat._understanding_engines._built is None
+
+
+@pytest.mark.parametrize("query", ["Who is The Meet Virugama ?", "who is meet virugama",
+                                   "Tell me about Nia Kapoor."])
+def test_public_list_lookup_corrects_invented_role_without_history(query):
+    from pipeline.retrieval.public_rosters import public_rosters
+
+    planner = Mock(return_value={"intent": "public_rag", "safety": "safe", "sub_queries": [
+        {"query": "Faculty member profile", "folders": ["faculty"], "entities": {"faculty_name": "Someone Else"}}
+    ]})
+    graph = _make_graph(planner)
+    graph.guardrail.public_rosters = public_rosters([
+        {"cluster": "administration", "authorization": ["public"],
+         "text": "- Meet Virugama – GitHub: example\n- **Nia Kapoor** — Coordinator"},
+        {"cluster": "governance", "authorization": ["faculty"], "text": "- Nia Kapoor"},
+    ])
+    out = graph._n_plan_turn({"query": query, "history": [{"role": "user", "content": "List faculty"}],
+                              "summary": "Discussing professors"})
+    assert planner.call_args.args[1:] == ([], None)
+    plan = out["folder_plan"]
+    assert plan["roster_lookup"]
+    sq, = plan["sub_queries"]
+    assert sq["folders"] == ["administration"]
+    assert sq["entities"] == {}
+    assert sq["query"] == ("Tell me about nia kapoor?" if "Nia" in query else "Who is meet virugama?")
+
+
+def test_roster_lookup_is_exact_and_does_not_override_safety():
+    from pipeline.retrieval.public_rosters import public_rosters, roster_lookup
+
+    roster = public_rosters([
+        {"cluster": "governance", "authorization": ["public"], "text": "- Nia Kapoor"},
+        {"cluster": "faculty", "authorization": ["student"], "text": "- Ana Shah"},
+    ])
+    for q in ("Who is Ana Shah?", "Who is Nia?", "Who is Nia Kapoor and what is her GPA?", "Who is she?"):
+        assert roster_lookup(q, roster) is None
+    graph = _make_graph(lambda *a: {"intent": "public_rag", "safety": "unsafe", "sub_queries": []})
+    graph.guardrail.public_rosters = roster
+    assert graph._n_plan_turn({"query": "Who is Nia Kapoor?"})["result"]["status"] == "flagged"

@@ -22,7 +22,7 @@ from .topic_query import rank_topic_hits, single_unit_page, topic_query, univers
 from .relevance import answer_matcher, _lookup_terms, _terms, fallback_relevance, quality_guards_enabled, retrieval_fallback
 from .relevance import gte_rescue_enabled, rescue_ranked_enabled, subject_supported
 from pipeline.llm_context import ContextThreadPoolExecutor
-from pipeline.query_diagnostics import record_degraded
+from pipeline.query_diagnostics import record_degraded, record_search
 from pipeline.model_call_budget import ModelBudgetExceeded, charge_operation
 from pipeline.performance.profiling import track
 
@@ -838,6 +838,30 @@ def _planned_dense(pipeline, query, metadata_filter, folder_filter, include_fold
     return dense, folder_dense
 
 
+def _literal_lookup(original, planned):
+    """Only retry self-contained lookups expanded with extra planner terms."""
+    if not original or not re.match(r"\s*(?:who|what|when|where|tell me about)\b", original, re.I):
+        return False
+    if re.search(r"\b(?:it|its|that|this|they|their|he|him|his|she|her|those|these|my|our|there|and|or|not|except)\b", original, re.I):
+        return False
+    anchors = _terms(original)
+    return len(anchors) >= 2 and anchors < _terms(planned)
+
+
+def _literal_matches(original, ranked, original_ids):
+    # The same role, academic scope, folder exclusions and ranking cap have
+    # already been applied. Do not overrule a model score or a missing attribute.
+    outside = outside_scope.named_outside(original)
+    for hit in ranked:
+        if (hit["id"] not in original_ids or not hit.get("retrieval_fallback")
+                or hit.get("cross_score") is not None or _year_and_course_miss(original, hit)):
+            continue
+        meta = hit["metadata"]
+        if (outside_scope.supports(outside, meta) and evidence_allowed(original, meta)
+                and subject_supported(original, [hit]) and fallback_relevance(original, meta) >= 1):
+            yield {**hit, "relevance_score": 1.0}
+
+
 def retrieve_planned(pipeline, plan, user_role='public', academic_scope=None, *, include_folder_dense=True):
     from .artifacts import require_bundle
     require_bundle()
@@ -854,6 +878,8 @@ def retrieve_planned(pipeline, plan, user_role='public', academic_scope=None, *,
         academic_scope, " ".join([plan.get("original_query") or "", *(q.get("query") or "" for q in questions)]))
     procedure = plan.get("guidance") == "procedure"
     original_query = plan.get("original_query") or ""
+    literal = (len(questions) == 1 and not plan.get("guidance") and quality_guards_enabled()
+               and _literal_lookup(original_query, questions[0]["query"]))
     roles = get_allowed_roles(user_role)
     floor = float(os.getenv('AURA_MIN_RELEVANCE_SCORE', '0.02'))
     rel_ratio = float(os.getenv('AURA_RELATIVE_RELEVANCE_RATIO', '0.20'))
@@ -998,7 +1024,7 @@ def retrieve_planned(pipeline, plan, user_role='public', academic_scope=None, *,
                     search_query, top_k=bm25_top_k, metadata_filter=metadata_filter, allowed_roles=roles)
                     if (c.get('score') or 0) > 0]
                 original_hits = []
-                if procedure and item is questions[0] and original_query and original_query != raw_query:
+                if (procedure or literal) and item is questions[0] and original_query and original_query != raw_query:
                     original_hits = pipeline.retriever.bm25.retrieve(
                         original_query, top_k=10, metadata_filter=metadata_filter, allowed_roles=roles)
                 topic = topic_query(raw_query, pipeline.retriever.bm25)
@@ -1403,6 +1429,20 @@ def retrieve_planned(pipeline, plan, user_role='public', academic_scope=None, *,
                     and service.supported(c["metadata"])
                 ][:min(cap, 2)]
                 borderline = bool(relevant)
+        stages = search_stages[index - 1]
+        recovered = False
+        if not relevant and literal:
+            original_ids = {row["id"] for row in stages.get("original", ())}
+            relevant = list(_literal_matches(original_query, question_ranked, original_ids))[:cap]
+            recovered = bool(relevant)
+        record_search(
+            **{key: len(stages.get(key, ())) for key in ("lexical", "dense", "original", "fused")},
+            failed=int(bool(stages.get("failed"))), ranked=len(question_ranked),
+            word_misses=len(dropped.get("no_word_match", ())), low_scores=len(dropped.get("low_score", ())),
+            unscored=len(dropped.get("unscored", ())), selected=len(relevant),
+            rewritten=int(bool(original_query and original_query != item["query"])),
+            recovered=int(recovered), roster=int(bool(plan.get("roster_lookup"))),
+        )
         selected.append(relevant)
         per_question.append({'index': index, 'question': item['query'], 'chunks': len(relevant), 'in_context': False,
                              'borderline': borderline,
