@@ -92,8 +92,9 @@ Hard cap {{MAX_WORDS}} words. No preamble, no sign-off, no other markdown.
 </merge_rules>
 
 <retention>
-Drop: greetings, small talk, apologies, hedging language, restated questions,
-AURA's reasoning steps, anything already implied by a retained line.
+Drop: greetings, small talk, apologies, restated questions, AURA's reasoning
+steps, anything already implied by a retained line. Keep any statement that a
+fact was uncertain or could not be confirmed.
 Never persist secrets (passwords, OTPs, payment details). Keep an identifier
 only if an in-progress task needs it.
 </retention>
@@ -106,7 +107,7 @@ If nothing new is worth keeping, return current_memory unchanged.
 
 <example>
 ## Profile
-B.Tech ICT student, 3rd sem; resident of Ahmedabad campus.
+B.Tech ICT student, 3rd sem; lives in the campus hostel.
 
 ## Established Facts
 Told: hostel fee ₹XX,XXX/semester, mess billed separately.

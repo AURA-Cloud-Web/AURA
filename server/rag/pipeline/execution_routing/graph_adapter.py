@@ -436,6 +436,7 @@ def execute_public_read(graph: AuraChatGraph, state: AuraState):
         with track("node17_public_generation"):
             answer = graph.generator.generate(
                 query=retrieved.get("standalone_query") or op.query,
+                original_question=state["query"],
                 context=context, plan=retrieved.get("plan"),
                 evidence_sources=[material[item["evidence_id"]][1] for item in evidence],
                 history=state.get("selected_history", state.get("history")) or [],

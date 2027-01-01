@@ -92,7 +92,17 @@ def diagnostics_context(context: contextvars.Context) -> None:
     context.run(_current.set, _current.get())
 
 
+def count_event(event: str, detail: str, amount: int = 1) -> None:
+    """Count something worth watching. Pass fixed codes only, never user text."""
+    try:
+        from api.metrics import ANSWER_EVENTS
+        ANSWER_EVENTS.labels(event, detail).inc(amount)
+    except Exception:
+        pass
+
+
 def record_degraded(reason: str) -> None:
+    count_event("degraded", reason)
     collector = _current.get()
     if collector is not None:
         try:

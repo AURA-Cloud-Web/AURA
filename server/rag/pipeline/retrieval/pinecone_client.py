@@ -234,6 +234,9 @@ class PineconeIndexAdapter:
             if namespaces is None:
                 return
             entry = namespaces.get(self._namespace)
+            if entry is None and self._namespace in ("", "__default__"):
+                # Pinecone reports the default namespace under either name.
+                entry = namespaces.get("__default__") or namespaces.get("")
             count = 0 if entry is None else int(_get(entry, "vector_count"))
             if count != expected:
                 logger.warning("retrieval.index_mismatch expected_chunks=%d namespace_vectors=%d", expected, count)

@@ -453,6 +453,8 @@ class QueryPlanner:
         except ValueError as exc:
             # A dropped part of a claim still leaves a usable plan. Keep it, so
             # this check can improve an answer but never cost the user one.
+            from pipeline.query_diagnostics import count_event
+            count_event("plan_rejected", type(exc).__name__)
             partial = (validate_plan(raw_plan, has_history=has_history)
                        if isinstance(exc, IncompleteClaim) else None)
             left = remaining_calls()

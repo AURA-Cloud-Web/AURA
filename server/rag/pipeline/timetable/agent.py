@@ -699,9 +699,18 @@ _NON_CLARIFY_QUESTION_RE = re.compile(
 )
 
 
+# Rooms and facilities are booked through campus offices, never through the calendar.
+_CAMPUS_BOOKING_RE = re.compile(
+    r"\b(?:hostel|accommodation|guest\s*-?\s*house|library|mess|sports|ground|court|auditorium|"
+    r"transport|bus|cab)\s+(?:rooms?\s+|seats?\s+|facility\s+)?bookings?\b",
+    re.IGNORECASE,
+)
+
+
 def _is_phase2_calendar_query(query: str, history: Optional[list[dict]] = None) -> bool:
     """Return True when the query clearly targets Phase 2 calendar planning/CRUD workflows."""
     q = strip_quoted_and_disclaimed_clauses(query or "")
+    q = _CAMPUS_BOOKING_RE.sub(" ", q).strip()
     if not q:
         return False
     if _PHASE2_MASS_DELETE_RE.search(q) and any(

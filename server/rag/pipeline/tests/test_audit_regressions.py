@@ -114,7 +114,7 @@ ASKED = "List the library late fees in a table with two columns."
 
 def test_answer_model_sees_the_users_words_and_the_search_rewrite():
     prompt = _prompt("Library late fees", original_question=ASKED)
-    assert f"answer this): {ASKED}" in prompt
+    assert f"QUESTION: {ASKED}" in prompt
     assert "1. Library late fees" in prompt
 
 
@@ -139,3 +139,151 @@ def test_graph_hands_the_users_words_to_the_generator():
     AuraChatGraph._n_generate(SimpleNamespace(generator=generator), state)
     sent = generator.generate.call_args.kwargs
     assert sent["original_question"] == ASKED and sent["query"] == "Library late fees"
+
+
+# --- campus bookings are not calendar bookings
+@pytest.mark.parametrize("q", ["How many days before can I cancel a hostel booking?",
+    "Can I cancel my guest house booking?", "What are the library seat booking rules?"])
+def test_campus_bookings_are_not_calendar_actions(q):
+    from pipeline.timetable.agent import _is_phase2_calendar_query
+    assert not _is_phase2_calendar_query(q)
+
+
+@pytest.mark.parametrize("q", ["cancel my booking with Prof Das", "show my bookings", "cancel my meeting tomorrow"])
+def test_control_calendar_bookings_still_reach_the_calendar(q):
+    from pipeline.timetable.agent import _is_phase2_calendar_query
+    assert _is_phase2_calendar_query(q)
+
+
+@pytest.mark.parametrize("q,expected", [("who is the executive registrar", False), ("effective date of the policy", False),
+    ("my calender for monday", True), ("resheduled my lecure", True)])
+def test_ordinary_words_are_not_calendar_typos(q, expected):
+    from pipeline.timetable.calendar_query_normalizer import _matches_fuzzy_calendar_token
+    assert _matches_fuzzy_calendar_token(q) is expected
+
+
+# --- keyword search alone, when neither the reranker nor dense search answers
+def _hit(text, **extra):
+    return {"id": "c1", "metadata": {"title": "Hostel Rules", "text": text}, "retrieval_fallback": True, **extra}
+
+
+KEY_RULE = "A resident who loses the hostel room key pays a fine of Rs. 500 plus the cost of a new lock."
+KEY_QUESTION = "What is the usual fine when a resident loses the hostel room key?"
+
+
+def test_keyword_only_search_keeps_a_passage_missing_one_ordinary_word():
+    from pipeline.retrieval.planned_retrieval import _keyword_only_matches
+    assert _keyword_only_matches(KEY_QUESTION, [_hit(KEY_RULE)], ())
+
+
+def test_control_keyword_only_search_stays_strict():
+    from pipeline.retrieval.planned_retrieval import _keyword_only_matches
+    assert not _keyword_only_matches(KEY_QUESTION, [_hit(KEY_RULE, dense_score=0.5)], ())
+    assert not _keyword_only_matches(KEY_QUESTION, [_hit(KEY_RULE, cross_score=0.1)], ())
+    assert not _keyword_only_matches("What is the fine for a lost hostel room key in Mumbai?", [_hit(KEY_RULE)], ())
+    assert not _keyword_only_matches("What is the swimming pool membership fee?", [_hit(KEY_RULE)], ())
+
+
+def test_events_are_counted_without_user_text():
+    from api.metrics import ANSWER_EVENTS
+    from pipeline.query_diagnostics import record_degraded
+    counter = ANSWER_EVENTS.labels("degraded", "retrieval.test_reason")
+    before = counter._value.get()
+    record_degraded("retrieval.test_reason")
+    assert counter._value.get() == before + 1
+
+
+def test_several_questions_are_numbered_only_when_the_user_asked_several():
+    from pipeline.generation.answer_generator import MULTI_QUESTION_ADDENDUM
+    assert "one connected answer" in MULTI_QUESTION_ADDENDUM
+
+
+# --- a wrong folder choice must not hide the best whole-corpus hit
+def _rows(prefix, n):
+    return [{"id": f"{prefix}{i}", "metadata": {}} for i in range(n)]
+
+
+def test_top_whole_corpus_hit_survives_a_wrong_folder_choice():
+    from pipeline.retrieval.planned_retrieval import keep_lane_leaders
+    inside, best = _rows("in", 20), {"id": "best", "metadata": {}}
+    kept = [c["id"] for c in keep_lane_leaders(inside, [*inside, best], [best], [best])]
+    assert kept == [f"in{i}" for i in range(19)] + ["best"]
+
+
+def test_control_lane_leaders_respect_filters_and_entity_matches():
+    from pipeline.retrieval.planned_retrieval import keep_lane_leaders
+    inside, best = _rows("in", 20), {"id": "best", "metadata": {}}
+    # Absent from the fused list: an excluded folder or another programme removed it.
+    assert keep_lane_leaders(inside, inside, [best], [best]) == inside
+    assert keep_lane_leaders(inside, inside, [inside[0]], [inside[3]]) == inside
+    named = [{**c, "entity_match": True} for c in inside]
+    assert keep_lane_leaders(named, [*named, best], [best], []) == named
+
+
+def test_planner_may_name_several_people():
+    from pipeline.retrieval.folder_planner import validate_plan
+    plan = {"intent": "public_rag", "safety": "safe", "sub_queries": [{
+        "query": "Research areas of Asha Rao and Vikram Shah", "folders": ["faculty"],
+        "entities": {"faculty_name": ["Asha Rao", "Vikram Shah", 7], "program_name": [], "course_code": ["IT101"]}}]}
+    assert validate_plan(plan)["sub_queries"][0]["entities"] == {
+        "faculty_name": ["Asha Rao", "Vikram Shah"], "course_code": "IT101"}
+
+
+def test_default_namespace_is_counted_under_either_name(caplog):
+    from pipeline.retrieval.pinecone_client import PineconeIndexAdapter
+    adapter = PineconeIndexAdapter.__new__(PineconeIndexAdapter)
+    adapter._timeout, adapter._namespace = 1.0, ""
+    adapter._index = type("I", (), {"describe_index_stats": lambda self, timeout: {
+        "namespaces": {"__default__": {"vector_count": 5}}}})()
+    with caplog.at_level("WARNING"):
+        adapter.check_bundle_size(5)
+        assert not caplog.records
+        adapter.check_bundle_size(6)
+        assert "index_mismatch" in caplog.text
+
+
+# --- a busy model must not be reported as missing information
+def _situation_answer(text):
+    generator = MagicMock()
+    generator.generate.return_value = text
+    state = {"query": "how long do I have to complain", "public_search": True, "query_type": "PUBLIC",
+             "rag_context": '<doc id="1">File within 3 months.</doc>', "history": [], "sources": [],
+             "folder_plan": {"intent": "public_rag", "guidance": "emergency"},
+             "retrieval_result": {"context": "", "sources": [], "plan": {}}}
+    AuraChatGraph._n_generate(SimpleNamespace(generator=generator), state)
+    return state["result"]
+
+
+def test_failed_model_is_not_reported_as_missing_information():
+    from pipeline.generation.answer_generator import SOFT_FAILURE_ANSWER
+    result = _situation_answer(SOFT_FAILURE_ANSWER)
+    assert result["failure_reason"] == "SOFT_FAILURE_ANSWER" and "could not find" not in result["answer"]
+
+
+def test_control_uncited_situation_advice_is_still_withheld():
+    result = _situation_answer("You have one year.")
+    assert result["failure_reason"] == "RETRIEVAL_EMPTY" and "one year" not in result["answer"]
+
+
+def test_planner_prompt_cannot_be_copied_as_an_answer():
+    import json
+    from pipeline.retrieval.folder_planner import PROMPT, _PROMPT_FOLDERS
+    shape = PROMPT.split("Every value comes from")[0]
+    assert "BTech" not in shape
+    for line in PROMPT.splitlines():
+        if '" -> {' in line:  # every worked example is a valid plan
+            plan = json.loads(line.split(" -> ", 1)[1])
+            assert all(f in _PROMPT_FOLDERS for s in plan["sub_queries"] for f in s["folders"])
+
+
+def test_prompt_rewrites_keep_earlier_rules():
+    """Rules added by earlier fixes; a shorter prompt must not lose them."""
+    from pipeline.generation.answer_generator import SYSTEM_PROMPT
+    from pipeline.prompts.answer_context import CITATION_REMINDER
+    from pipeline.retrieval.folder_planner import PROMPT
+    assert "tied to that specific recipient or item" in SYSTEM_PROMPT and "If unspecified, say so" in SYSTEM_PROMPT
+    assert "never cite unrelated documents" in CITATION_REMINDER and "order in time unknown" in CITATION_REMINDER
+    assert "list each fee type found" in CITATION_REMINDER and "splits a total" in CITATION_REMINDER
+    assert "when no DAU fact, personal record or calendar action is requested" in PROMPT
+    assert "embedded systems" in PROMPT and "admissions for intake" in PROMPT
+    assert "names its subject and the attribute" in PROMPT

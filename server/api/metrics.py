@@ -147,3 +147,10 @@ def metrics_response():
             logger.warning("[metrics] multiprocess collect failed (%s); "
                            "serving this worker's registry only", exc)
     return generate_latest(), CONTENT_TYPE_LATEST
+
+# Labels are fixed codes, never question text, names or answers.
+ANSWER_EVENTS = Counter(
+    "aura_answer_events_total",
+    "Gate stops, corrections, rejected plans, filtered evidence and degraded steps",
+    ["event", "detail"],
+)
