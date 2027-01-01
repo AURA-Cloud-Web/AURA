@@ -163,7 +163,7 @@ follow-ups from history. Preserve private/timetable routing for questions about 
 
 
 _FACULTY_INITIALS_RE = re.compile(
-    r"(?:\b(?i:prof\.?)\s+(?P<after>[A-Z]{2,3})\b|\b(?P<before>[A-Z]{2,3})\s+(?i:sir|ma['’]?am|prof\.?)\b)"
+    r"(?:\b(?i:prof\.?)\s+(?P<after>[A-Z]{2,3})\b(?!\s+[A-Z][a-z]{2,})|\b(?P<before>[A-Z]{2,3})\s+(?i:sir|ma['’]?am|prof\.?)\b)"
 )
 _UNRESOLVED_FOLLOWUP_RE = re.compile(r"^(?:what\s+about|and)\b", re.IGNORECASE)
 _CLAIM_OPENER_RE = re.compile(
@@ -323,6 +323,14 @@ def validate_plan(raw, *, has_history=False, query=None):
         if not isinstance(item, dict):
             raise ValueError('Invalid question')
         q, folders = item.get('query'), item.get('folders')
+        if isinstance(folders, str):
+            folders = [folders]
+        if isinstance(folders, list):
+            # A wrong name beside a right one, an alias or an extra folder does
+            # not change the question, so it must not cost a second model call.
+            known = [canonicalize_folder(f) for f in folders if isinstance(f, str)]
+            known = list(dict.fromkeys(f for f in known if f in FOLDERS))
+            folders = known[:MAX_FOLDERS_PER_QUERY] or folders
         if not isinstance(q, str) or not q.strip() or len(q) > 2000:
             raise ValueError('Invalid question text')
         if require_folders:

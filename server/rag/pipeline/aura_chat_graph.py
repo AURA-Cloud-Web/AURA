@@ -4021,7 +4021,7 @@ class AuraChatGraph:
             # follow-up keeps its context.
             gen_query = resolved_query
 
-        gen_kwargs = {}
+        gen_kwargs = {"original_question": state["query"]} if has_rag else {}
         if has_rag and retrieval_result.get("sources"):
             gen_kwargs["evidence_sources"] = retrieval_result["sources"]
         if is_multi:

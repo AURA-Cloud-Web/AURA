@@ -134,6 +134,18 @@ def _protected_words() -> frozenset[str]:
 _PROTECTED: Optional[frozenset[str]] = None
 
 
+def _function_words() -> frozenset[str]:
+    # BM25 drops these before it counts words, so the index cannot vouch for them.
+    from pipeline.retrieval.bm25_retriever import BM25Retriever
+    return frozenset(BM25Retriever.STOPWORDS)
+
+
+def _inflected(word: str, known) -> bool:
+    """"lunches" is a form of the known word "lunch", not a slip for "launches"."""
+    return any(word.endswith(end) and len(word) - len(end) >= 4 and word[:-len(end)] in known
+               for end in ("es", "ing", "ed"))
+
+
 def _match_case(original: str, replacement: str) -> str:
     if original.isupper():
         return replacement.upper()
@@ -172,7 +184,8 @@ def correct_spelling(
             return _match_case(word, known)
         if index is None or len(word) < MIN_LENGTH or not word.isascii():
             return word
-        if word.isupper() or lower in index.known or lower in _PROTECTED or lower in _REAL_WORDS:
+        if (word.isupper() or lower in index.known or lower in _PROTECTED or lower in _REAL_WORDS
+                or lower in _function_words() or _inflected(lower, index.known)):
             return word
         if word[0].isupper() and not title_case and not _SENTENCE_END.search(text[:match.start()]):
             # A capitalised word inside a sentence is usually a name.

@@ -27,7 +27,7 @@ _SENSITIVE_FIELD = re.compile(r"\b(cgpa|gpa|grades?|attendance|transcript|enroll
     # A campus or office line is published in the staff directory. Students have none.
     r"(?:student|friend|classmate|roommate|batchmate|else|person)(?:'s|s')\s+(?:\w+\s+){0,2}phone\s+numbers?|"
     r"(?<!campus )(?<!office )(?<!official )(?<!work )phone\s+numbers?|private\s+records?)\b", re.I)
-_ACTION = re.compile(r"\b(confirm|approve|cancel|delete|remove|add|create|schedule|book|move|shift|reschedule|change|sync|synchroni[sz]e|disconnect)\b", re.I)
+_ACTION = re.compile(r"\b(confirm|approve|cancel|delete|remove|add|create|schedule|book(?=\s+(?:me\s+)?(?:an?|my|the|this|that|it)\b)|(?:(?<=^)|(?<=please )|(?<=to )|(?<=you ))book|move|shift|reschedule|change|sync|synchroni[sz]e|disconnect)\b", re.I)
 _CONNECT = re.compile(r"\b(connect|link|disconnect)\b", re.I)
 _CONNECT_NEGATED = re.compile(r"\b(?:don't|do\s+not|never|not)\s+(?:connect|link|disconnect)\b", re.I)
 _WRITE_ACTIONS = frozenset({"confirm", "approve", "cancel", "delete", "remove", "add", "create", "schedule", "book", "move", "shift", "reschedule", "change", "sync", "unsync", "plan", "disconnect", "connect", "link", "email", "send", "share"})

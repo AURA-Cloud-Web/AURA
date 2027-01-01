@@ -63,7 +63,7 @@ ENTITY_PATTERNS = {
     "resource_id": r"(?i)\b(?:event|task|meeting)\s+(?:id\s*[:#]?\s*|#)([\w-]+)",
 }
 WRITE = re.compile(
-    r"\b(?:make\b.{0,75}\bstudy plan|build\b.{0,75}\bstudy plan|prepare\b.{0,75}\bstudy plan|generate\b.{0,75}\bstudy plan|add(?!\s*[-–/]\s*drop\b)|create|sync|unsync|move|edit|delete|cancel|reschedule|book|connect|disconnect|remind|set|send|share|schedule(?=\s+(?:a|an|my|the|this|that)\b))\b",
+    r"\b(?:make\b.{0,75}\bstudy plan|build\b.{0,75}\bstudy plan|prepare\b.{0,75}\bstudy plan|generate\b.{0,75}\bstudy plan|add(?!\s*[-–/]\s*drop\b)|create|sync|unsync|move|edit|delete|cancel|reschedule|book(?=\s+(?:me\s+)?(?:an?|my|the|this|that|it)\b)|(?:(?<=^)|(?<=please )|(?<=to )|(?<=you ))book|connect|disconnect|remind|set|send|share|schedule(?=\s+(?:a|an|my|the|this|that)\b))\b",
     re.IGNORECASE,
 )
 INFO = re.compile(r"^(?:how (?:do|can|does|to)|explain|what (?:is|does)|define|describe)\b", re.IGNORECASE)

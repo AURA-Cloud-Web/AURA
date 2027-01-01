@@ -12,6 +12,8 @@ _DATE = re.compile(r"\b(?:\d{4}-\d{1,2}-\d{1,2}|\d{1,2}[/-]\d{1,2}[/-]\d{4}|"
 _AMOUNT = re.compile(r"(?:₹|\brs\.?|\binr)\s*(\d[\d,]*(?:\.\d+)?)(?:\s*(lakh|lac|crore|k)\b)?|"
                      r"\b(\d[\d,]*(?:\.\d+)?)\s*(rupees|lakh|lac|crore)\b", re.I)
 
+_BARE_NUMBER = re.compile(r"(?<![\d.,])\d{1,3}(?:,\d{2,3})+(?:\.\d+)?(?![\d,])|(?<![\d.,/-])\d{2,}(?:\.\d+)?(?![\d,/-])")
+
 # These are server-authored notices, not model claims. Keep them shared with
 # the graph finalizer, caches and history hygiene.
 TRUNCATED_NOTICE = (
@@ -47,6 +49,16 @@ def document_bodies(context: str, cited_ids: set[int]) -> str:
                      if int(doc_id) in cited_ids)
 
 
+def document_labels(context: str, cited_ids: set[int]) -> str:
+    """Titles and rule years the model was shown, which an answer may repeat."""
+    labels = []
+    for tag in re.findall(r"<doc\b[^>]*>", context, re.I):
+        number = re.search(r'\bid="(\d+)"', tag)
+        if number and int(number[1]) in cited_ids:
+            labels += re.findall(r'\b(?:title|rule_year|section)="([^"]*)"', tag)
+    return "\n".join(labels)
+
+
 def document_ids(context: str) -> set[int]:
     return {int(doc_id) for doc_id, _ in _DOC.findall(context)}
 
@@ -62,9 +74,29 @@ def _date_key(value: str) -> tuple:
     return (numbers[2], numbers[1], numbers[0])
 
 
+_RANGE = re.compile(r"\b(\d{1,2})(?:st|nd|rd|th)?\s*(?:-|–|—|to|and|&)\s*(\d{1,2})(?:st|nd|rd|th)?\s+(" + _MONTH + r")\b((?:\s*,?\s*\d{4})?)", re.I)
+_RANGE_AFTER = re.compile(r"\b(" + _MONTH + r")\s+(\d{1,2})\s*(?:-|–|—|to)\s*(\d{1,2})\b(?!\s+" + _MONTH + r")((?:\s*,?\s*\d{4})?)", re.I)
+
+
+def normal_dates(text: str) -> str:
+    """Write "2-Dec-2026", "02.12.2026" and "2-5 December 2026" as plain dates."""
+    text = re.sub(r"\b(\d{1,2})-(" + _MONTH + r")-(\d{4})\b", r"\1 \2 \3", text, flags=re.I)
+    text = re.sub(r"\b(\d{1,2})\.(\d{1,2})\.(\d{4})\b", r"\1/\2/\3", text)
+    text = re.sub(r"\bmay(?=\s+\d)", "might", text)  # "a group may 2 ..." is a verb.
+    text = _RANGE.sub(r"\1 \3\4 to \2 \3\4", text)
+    return _RANGE_AFTER.sub(r"\2 \1\4 to \3 \1\4", text)
+
+
 def unsupported_dates(answer: str, evidence: str) -> bool:
+    evidence = normal_dates(evidence)
     dates = {_date_key(match.group()) for match in _DATE.finditer(evidence)}
-    return any(_date_key(match.group()) not in dates for match in _DATE.finditer(answer))
+    days = {key[1:] for key in dates}
+    undated = {key[1:] for key in dates if key[0] is None}
+
+    def supported(key):
+        # A missing year is not a wrong one. Two different years are.
+        return key in dates or (key[1:] in days if key[0] is None else key[1:] in undated)
+    return any(not supported(_date_key(match.group())) for match in _DATE.finditer(normal_dates(answer)))
 
 
 def unsupported_amounts(answer: str, evidence: str) -> bool:
@@ -75,7 +107,9 @@ def unsupported_amounts(answer: str, evidence: str) -> bool:
             multiplier = {"lakh": 100000, "lac": 100000, "crore": 10000000, "k": 1000}.get(unit, 1)
             values.add(Decimal(number.replace(",", "")) * multiplier)
         return values
-    return bool(amounts(answer) - amounts(evidence))
+    # A fee table puts the currency in its heading, so the cell is a bare number.
+    bare = {Decimal(number.replace(",", "")) for number in _BARE_NUMBER.findall(evidence)}
+    return bool(amounts(answer) - amounts(evidence) - bare)
 
 
 def needs_citation_notice(answer: str) -> bool:
@@ -84,3 +118,8 @@ def needs_citation_notice(answer: str) -> bool:
         "i could not find", "i cannot find", "no information", "the documents do not specify",
         "the source does not specify", "the information is not available",
     ))
+
+
+def without_scaled_amounts(text: str) -> str:
+    """"1.05 lakh" is compared as 1,05,000 by unsupported_amounts, not digit by digit."""
+    return re.sub(r"\d[\d,]*(?:\.\d+)?\s*(?:lakh|lac|crore)s?\b", "", text, flags=re.I)

@@ -320,7 +320,7 @@ _OWN_SCHEDULE_PAT = re.compile(
     r"|\bmy\s+(?:current\s+|selected\s+)?electives?\b"
     r"|\b(?:my\s+)?(?:time\s*table|schedule|classes?|lectures?|labs?|tutorials?)\s+(?:for\s+)?(?:" + _DAY_OR_RELATIVE + r")\b"
     r"|\b(?:today'?s|tomm?or+ow'?s|tmrw'?s)\s+(?:time\s*table|schedule|classes?)\b"
-    r"|\b(?:i\s+have\s+class\s+(?:tmrw|tomm?or+ow|today)|free\s+kab|kab\s+(?:hai|free))\b"
+    r"|\b(?:i\s+have\s+class\s+(?:tmrw|tomm?or+ow|today)|free\s+kab|kab\s+free|(?:mer[aeiy]|meri|agl[aei]|next)\s+(?:\w+\s+){0,2}(?:class(?:es)?|lectures?|labs?|tutorials?)\s+kab\s+(?:hai|hain))\b"
     r"|\b(?:kal|aaj)\s+(?:kya\s+hai|ka\s+(?:schedule|time\s*table)|ki\s+class)\b"
     r"|\bmer[aei]\s+(?:schedule|time\s*table|class(?:es)?)\b",
     re.IGNORECASE,
