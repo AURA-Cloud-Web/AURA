@@ -94,7 +94,9 @@ into topic-focused faculty specialization/research queries (expanding broad term
 "low level systems" into standard terms such as embedded systems, operating systems,
 computer architecture, systems programming).
 Use wellness for an immediate self-harm crisis, off_topic only for requests clearly
-unrelated to DAU. Standalone university questions that omit "DAU" or a specific programme
+unrelated to DAU. Use intent=greeting, safety=safe, sub_queries=[] for pure greetings,
+thanks, compliments to AURA, acknowledgments, farewells, casual small talk, or questions
+about AURA itself when no DAU fact, personal record, or calendar action is requested. Standalone university questions that omit "DAU" or a specific programme
 (e.g. "What scholarships are available?", "How do I apply for the next intake?",
 "Tell me about hostel facilities", "Where is the library?") are about DAU: set
 safety=safe, intent=public_rag, include DAU (and standard terms like admissions for

@@ -1273,3 +1273,65 @@ def test_service_hint_never_overrides_a_rejected_score(monkeypatch, pipeline):
     monkeypatch.setattr(pr, 'rank_candidates', lambda query, hits: (
         [{**c, 'cross_score': .0001, 'relevance_score': .0001} for c in hits], None))
     assert not pr.retrieve_planned(pipeline, {'sub_queries': [{'query': q, 'folders': []}]})['chunks']
+
+
+@pytest.mark.parametrize('query,expected_phrase', [
+    ('Nice Aura you are very good', 'Glad I could help'),
+    ('Thank you so much for your help!', 'welcome'),
+    ('Goodbye Aura', 'Goodbye'),
+    ('Who made you?', 'AURA'),
+    ('How are you doing?', 'doing well'),
+    ('Got it', 'Got it'),
+])
+def test_conversational_compliments_thanks_and_smalltalk_never_hit_rag(monkeypatch, query, expected_phrase):
+    monkeypatch.setenv('AURA_UNIFIED_PLANNER', 'true')
+    graph = AuraChatGraph.__new__(AuraChatGraph)
+    planner = Mock(side_effect=AssertionError('deterministic small talk must not call planner'))
+    graph.pipeline = NS(planner=NS(plan_turn=planner))
+    graph._graph = graph._build_graph()
+    result = graph.chat(query)
+    assert expected_phrase.lower() in result['answer'].lower()
+    assert result['sources'] == []
+    assert result['is_guardrail'] is True
+    planner.assert_not_called()
+
+
+def test_planner_greeting_intent_short_circuits_without_rag(monkeypatch):
+    monkeypatch.setenv('AURA_UNIFIED_PLANNER', 'true')
+    graph = AuraChatGraph.__new__(AuraChatGraph)
+    graph.pipeline = NS(planner=NS(plan_turn=lambda *a, **kw: {
+        'intent': 'greeting', 'safety': 'safe', 'sub_queries': [],
+    }))
+    graph.wellness = NS(get_response=lambda: 'support')
+    for name in ('_n_public_rag', '_n_generate', '_n_profile_fast_path', '_n_classify'):
+        monkeypatch.setattr(graph, name, lambda s: pytest.fail('greeting intent must not enter RAG/personal lanes'))
+    graph._graph = graph._build_graph()
+    result = graph.chat('you really saved my day today aura')
+    assert result['sources'] == []
+    assert result['is_guardrail'] is True
+    assert 'could not find' not in result['answer'].lower()
+
+
+def test_acknowledgment_does_not_swallow_pending_calendar_confirmation(monkeypatch):
+    from types import SimpleNamespace
+    graph = AuraChatGraph.__new__(AuraChatGraph)
+    state = {
+        'query': 'ok',
+        'history': [{'role': 'assistant', 'content': 'Please confirm if you want to unsync your calendar.'}],
+        'precheck_result': SimpleNamespace(pending_task_ref='task-1'),
+    }
+    out = AuraChatGraph._n_greeting_check(graph, state)
+    assert out.get('result') is None
+
+
+def test_classify_local_routes_compliments_to_greeting():
+    from pipeline.intent_planning.classification import classify_local
+    from pipeline.intent_planning.schemas import Intent
+    from pipeline.understanding import FollowUpType
+
+    class _Q:
+        original_text = 'Nice Aura you are very good'
+        standalone_query = 'Nice Aura you are very good'
+        followup_type = FollowUpType.NONE
+
+    assert classify_local(_Q(), (), pending=False) is Intent.GREETING
