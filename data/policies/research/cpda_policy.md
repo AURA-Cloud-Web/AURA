@@ -3,11 +3,12 @@ title: "CPDA Policy"
 url: "https://www.daiict.ac.in/sites/default/files/other-files/CPDA_Policy.pdf"
 category: "policies"
 scraped_by: "AURA KB Team (manual transcription from user-uploaded PDF)"
-scraped_date: "2026-08-08"
+scraped_date: "2027-01-01"
 source_type: PDF
 pdf_name: "CPDA_Policy.pdf"
 parent_page: "https://www.daiict.ac.in/policies"
 effective_date: "2026-01-01"
+amended_date: "2026-08-25"
 status: "FULL TEXT — transcribed from scanned PDF (no text layer). Signed Dr. G. Venkatesh (Director, School of Technology) and T. Bandyopadhyay (Director General). Supersedes the Conference Travel Support Policy dated 15 May 2024."
 authorization: ["public"]
 ---
@@ -19,9 +20,11 @@ authorization: ["public"]
 CPDA supports faculty in presenting research at academic conferences and related professional development. Covers:
 - Presenting a paper at international or national conferences/symposiums.
 - Publication expenses (overlength charges, open-access charges, etc.).
-- Books, computer accessories for research (e.g. external hard disks), and contingent items — **max ₹20,000/year**.
-- Membership of professional societies — **max ₹20,000/year**.
 - Attending training/research programs for professional development.
+- Up to **₹80,000 per year in total** for these three together (amended 25 August 2026; earlier the limits were ₹20,000 per year for books and accessories and ₹20,000 per year for memberships):
+  - books, computer accessories for research (e.g. external hard disks) and other contingent items;
+  - membership of professional societies;
+  - subscriptions to software and online research tools, including AI-assisted tools such as Claude, ChatGPT and Google Gemini.
 
 Faculty are encouraged to publish in high-visibility, well-attended reputed conferences and journals.
 
@@ -37,7 +40,7 @@ Faculty are encouraged to publish in high-visibility, well-attended reputed conf
 
 ## Incentive for Excellence in Faculty Research
 
-Faculty receive financial awards for publications in top-tier journals/conferences. Once an individual hits the annual incentive cap, further awards are credited as a **bonus to their CPDA** — this bonus remains valid for as long as the faculty member is a full-time employee, and can be used for conference travel, electronic accessories, and professional memberships.
+Faculty receive financial awards for publications in top-tier journals/conferences. Until these awards add up to **₹4 lakh in a financial year**, the faculty member can take them in their bank account or as a credit to their CPDA. After ₹4 lakh, further awards in that financial year are credited to their CPDA. The credit stays valid for as long as the faculty member is a full-time employee. It can be used for everything the CPDA covers, and also to buy electronic equipment and hire manpower for research.
 
 ## Application Procedure
 
@@ -55,115 +58,65 @@ h. Available balance in the faculty's CPDA.
 - Grants **under ₹1 lakh**: Dean R&D approves directly. **Over ₹1 lakh**: needs Director's approval.
 - Decision communicated by Dean R&D to the applicant via email.
 
-**Effective date: 1 January 2026.** This policy supersedes the Conference Travel Support Policy dated 15 May 2024.
+**Effective date: 1 January 2026. Amended: 25 August 2026.** This policy supersedes the Conference Travel Support Policy dated 15 May 2024.
 
 Signed: **Dr. G. Venkatesh** (Director, School of Technology) and **T. Bandyopadhyay** (Director General), DAU, Gandhinagar.
 
 ## Full Text of the Source Document
 
->» be
+**Cumulative Professional Development Allowance (CPDA) Policy**
 
-Dhirubhai Ambani
-University
+This document provides guidelines and procedures for applying for the Cumulative Professional Development Allowance (CPDA).
 
-Cumulative Professional Development Allowance (CPDA) Policy
+### Purpose (source text)
 
-This document provides guidelines and procedures for applying for the Cumulative Professional
-Development Allowance (CPDA).
+The CPDA grant is primarily intended for faculty members to present research papers at academic conferences. The CPDA intends to support the following:
 
-Purpose
+- Presenting a research paper at international conferences/symposiums.
+- Presenting a research paper at national conferences/symposiums.
+- Publication expenses (e.g., overlength charges, open access charges, etc.) related to a journal paper
+- Attending training and research programs for professional development
+- A faculty member may utilize up to an aggregate of Rs. 80,000 per year toward the following:
+  - Purchase of books, computer accessories for facilitating research (e.g., external hard disks), and other contingent items
+  - Membership of professional societies
+  - Subscriptions to software and online research tools, including AI-assisted tools and platforms such as Claude, ChatGPT, Google Gemini, etc.
 
-The CPDA grant is primarily intended for faculty members to present research papers at academic
-conferences. The CPDA intends to support the following:
+Faculty members are encouraged to publish in reputed conferences and journals that have high visibility and attendance by the academic community.
 
-e Presenting a research paper at international conferences/symposiums.
+### Terms of the Financial Grant (source text)
 
-e Presenting a research paper at national conferences/symposiums.
+Each faculty member, after the confirmation of their service, is eligible to receive a CPDA grant of Rs. 1.0 lakh on the 1st of April of every year (Y) whose validity will be over the current financial year and the next two years, i.e., until the 30th of March of Y + 3.
 
-e Publication expenses (e.g., overlength charges, open access charges, etc.) related to a
-journal paper
+- The CPDA grant received on April 1 of Year Y – 3, which remains unutilized as of March 30 of Y, shall lapse.
+- The aggregate CPDA grant on, e.g., 1st of April of Y will, therefore, be Rs. 3 lakhs (one lakh each for Y, Y – 1, and Y – 2).
+- If a faculty member has depleted the CPDA funds of Rs. 3 lakhs available to them in the current Year Y, they can request up to a maximum of Rs. 2 lakhs of advance from the Year Y + 1 and Y + 2. Thus, the negative balance in a faculty's CPDA can be a maximum of Rs. 2 lakhs. The faculty members must repay any negative CPDA balance upon termination of employment with the Institute.
+- A faculty member can request support multiple times within a financial year, provided the total amount does not exceed the established limit. However, the CPDA funds cannot be used during any period when the faculty member is on lien or extraordinary leave.
 
-e Purchase of books, computer accessories for facilitating research (e.g., external hard disks),
-and other contingent items (up to a maximum of Rs. 20000 per year)
+The following parameters will be used to prioritize support requests from faculty members: (i) sponsored projects earned by the faculty member (as PI/co-PI), including their financial outlay, (ii) number of doctoral students guided by the faculty members.
 
-e Membership of professional societies (up to a maximum of Rs. 20000 per year)
+### Incentive for Excellence in Faculty Research (source text)
 
-e Attending training and research programs for professional development
+- Faculty members receive financial awards for publications in top-tier journals or conferences.
+  - Until a faculty member obtains a publication incentive award of Rs. 4 lakhs aggregated over a financial year, they can opt to receive this award either in their bank account or as a credit to their CPDA.
+  - However, after a faculty member reaches the annual aggregated publication incentive award of Rs. 4 lakhs, further awards in that financial year shall be transferred as a credit to their CPDA.
+- In addition to all the expense items where a faculty can use the Institute-allocated CPDA, the faculty may use this publication incentive credit to their CPDA to purchase electronic equipment, to hire manpower to facilitate their research, etc.
+- This credit to a faculty's CPDA through the faculty publication incentive shall remain valid for the duration of the faculty member's affiliation with the Institute as a full-time employee.
 
-Faculty members are encouraged to publish in reputed conferences and journals that have high
-visibility and attendance by the academic community.
-
-Terms of the Financial Grant
-
-Each faculty member, after the confirmation of their service, is eligible to receive a CPDA grant of Rs.
-1.0 lakh on the 1st of April of every year (Y) whose validity will be over the current financial year and
-the next two years, i.e., until the 30th of March of Y + 3.
-
-e The CPDA grant received on April 1 of Year Y — 3, which remains unutilized as of March 30
-of Y, shall lapse.
-
-e The aggregate CPDA grant on, e.g., 1st of April of Y will, therefore, be Rs. 3 lakhs (one lakh
-each for Y,Y —1, and Y — 2).
-
-e |f.a faculty member has depleted the CPDA funds of Rs. 3 lakhs available to them in the
-current Year Y, they can request up to a maximum of Rs. 2 lakhs of advance from the Year
-Y +1andY + 2. Thus, the negative balance in a faculty’s CPDA can be a maximum of Rs. 2
-lakhs. The faculty members must repay any negative CPDA balance upon termination of
-Employment with the Institute.
-
-e A faculty member can request support multiple times within a financial year, provided the
-total amount does not exceed the established limit. However, the CPDA funds cannot be
-used during any period when the faculty member is on lien or extraordinary leave.
-
-The following parameters will be used to prioritize support requests from faculty members: (i)
-Sponsored projects earned by the faculty member (as PI/co-P!), including their financial outlay, (ii)
-Number of doctoral students guided by the faculty members.
-
-Incentive for Excellence in Faculty Research
-
-Faculty members receive financial awards for publications in top-tier journals or conferences. Once
-an individual reaches the annual incentive cap, further awards shall be credited as a bonus to their
-CPDA. This bonus shall remain valid over the entire time the faculty remains affiliated with the
-Institute as a full-time employee, and it may be used for professional expenses such as conference
-travel, electronic accessories, and professional memberships.
-
-Application Procedure
+### Application Procedure (source text)
 
 Applications for financial support using the CPDA should be submitted to the Dean of R&D via email.
 
 1. The following information should be included:
-a. Conference dates and location
-Rank of the Conference: A*, A, B, or DAU, Approved or other
-Acceptance notification and acceptance rate, if applicable
-Title of paper, abstract of the paper, and the authors’ list
-Manuscript draft of the accepted paper
-Requested CPDA amount with a breakdown of the expenses in three categories:
-registration, travel, and accommodation.
-g. Travel, accommodation, and other expenses should conform to the Institutional
-guidelines.
-i. The faculty members are advised to use the Host Institution’s Guest House
-facilities, if available.
+   - a. Conference dates and location
+   - b. Rank of the Conference: A*, A, B, or DAU Approved or other
+   - c. Acceptance notification and acceptance rate, if applicable
+   - d. Title of paper, abstract of the paper, and the authors' list
+   - e. Manuscript draft of the accepted paper
+   - f. Requested CPDA amount with a breakdown of the expenses in three categories: registration, travel, and accommodation.
+   - g. Travel, accommodation, and other expenses should conform to the Institutional guidelines. The faculty members are advised to use the Host Institution's Guest House facilities, if available.
+   - h. Available amount in the faculty's CPDA
+2. Faculty members may use their CPDA balance to support the conference travel expenses incurred by their students - the UG, the PG or the PhD students. The faculty member should endorse and send the email application on behalf of their student.
+3. When the total requested grant amount is less than Rs 1 lakh, Dean R&D may approve the grant application. When this amount exceeds Rs. 1 lakh, Dean R&D shall obtain the Director's approval.
+4. The decision regarding the grant application will be conveyed by the Dean R&D to the applicant via email.
 
-h. Available amount in the faculty’s CPDA
-
->oaoe
-
-incurred by their students - the UG, the PG or the PhD students. The faculty member s
-endorse and send the email application on behalf of their student.
-3. When the total requested grant amount is less than Rs 1 lakh, Dean R&D may approve
-grant application. When this amount exceeds Rs. 1 lakh, Dean R&D shall obtain the
-Director’s approval.
-4. The decision regarding the grant application will be conveyed by the Dean R&D to the
-applicant via email.
-
-| “bboy
-
-- Director School of Technology Director General
-. Dr. G. Venkatesh T. Bandyopadhyay
-Director - School of Technology Director General
-
-Dhirubhai Ambani University (DAU), Gandhinagar DAU, Gandhinagar
-
-Effective’ date of this policy document: January 1, 2026
-
-1 This CPDA policy supersedes the Conference Travel Support Policy dated May 15, 2024.
+Signed by the Director, School of Technology, and the Director General. Effective date of this policy document: January 1, 2026, and amended on August 25, 2026. This CPDA policy supersedes the Conference Travel Support Policy dated May 15, 2024.

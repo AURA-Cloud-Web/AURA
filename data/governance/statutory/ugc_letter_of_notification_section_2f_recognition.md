@@ -3,7 +3,7 @@ title: "UGC Letter of Notification (Section 2(f) Recognition)"
 url: "https://daiict.ac.in/themes/daiict/images/UGC-Notification.pdf"
 category: "Governance"
 scraped_by: "Om Patel"
-scraped_date: "2026-05-31"
+scraped_date: "2027-01-01"
 team: "Team E"
 source_type: PDF
 pdf_source: "https://daiict.ac.in/themes/daiict/images/UGC-Notification.pdf"
@@ -30,75 +30,12 @@ Per the DAU About Us page: On 30 November 2004, DA-IICT was included in the list
 
 ## Full Text of the Source Document
 
-aé firdi-110 002
+University Grants Commission, Bahadurshah Zafar Marg, New Delhi-110 002. Letter No. F.9-18/2004 (CPP-I), November 2004 (stamped 3 NOV 2004).
 
-UNIVERSITY GRANTS COMMISSION
-BAHADURSHAH ZAFAR MARG
-NEW DELHI-110 002
+A university named as Dhirubhai Ambani Institute of Information and Communication Technology (Private University), Gandhinagar has been established by Act No. 6 of 2003 of State Government of Gujarat and notified through the State Gazette vide Notification No. VSP-2001-1-ITD dated 21-4-2003. The said university has been included in the list of universities maintained by the University Grants Commission under Section-2 (f) of the UGC Act, 1956.
 
-29236351, 23252701, TITITT IU, ZI2ILG
-23295735, ZILITILY, TIISTIS, 232947
+However, the above university is not eligible to receive any assistance from University Grants Commission and any other sources funded by the Government of India under Section 12 (B) of the UGC Act, 1956.
 
-UGC website-www .ugc.ac.in
+Signed by (Mrs. Urmil Gulati), Under Secretary.
 
-November, 2004
-
-3 NOV 2004
-
-A university named as Dhirubhai Ambani Institute of Information ~ and
-Communication Technology (Private University), Gandhinagar has been established by Act
-No. 6 of 2003 of State Government of Gujarat and notified through the State Gazette vide _
-Notification No. VSP-2001-1-ITD dated 21-4-2003. The said university has been included
-in the list of universities maintained by the University Grants Commission under Section- 2
-(f) of the UGC Act, 1956.
-
-No. F.9-18/2004 (CPP-H)
-
-However, the above university is not eligible to receive any assistance from
-University Grants Commission and any other sources funded by the Government of India
-under Section 12 (B) of the UGC Act, 1956.
-
-wy
-(Mrs. Urmil G alati)
-Under Secretary
-
-Copy to:-
-
-* The Vice-Chancellor, Dhirubhai Ambani Institute of Information and Communication
-Technology, Gandhinagar, Post Bag No. 4, Near Indroda Circle, Gandhinagar-382 007
-(Gujarat).
-
-2. The Secretary, Government of India, Ministry of Human Resource Development,
-(Department of Secondary & Higher Education), Shastri Bhavan, New Delhi-110 001.
-
-3. The Principal Secretary to the Governor of Gujarat, Raj Bhavan, Gandhinagar.
-
-4. The Secretary General, Association of Indian Universities, 16 Kotla Marg, New
-Dethi-110 002.
-
-5. Director, (NAAC) National Assessment and Accreditation Council (NAAC),
-Banglaore-560 010.
-
-6. The Director, Medical Council of India, Kotla Road, New Delhi-110 002.
-
-7. The Secretary, Union Public Service Commission, Shahajahan Road, New Dethi-110 001.
-
-8. The Joint Secretary, (SU), UGC, New Dethi.
-
-9. Senior Statistical Officer, UGC, 35, Ferozshah Road, New Delhi-110 901.
-
-10. ISO (web-site}, UGC, New Dethi.
-
-11. Section Officer (Meeting Section), UGC, New Delhi
-
-12. All Regional Offices, UGC.
-
-13. All Section of the UGC, New Delhi.
-
-14. D.T.P. Cell, UGC, New Delhi. ,
-15. Guard file. -
-16. F.9- 4/2004 (CPP-1) ye
-(Mrs. Urmil Galati)
-Re yA ar\e An Under Secretary
-
-oP tons
+Copies were sent to the Vice-Chancellor, DA-IICT, Gandhinagar; the Ministry of Human Resource Development; the Principal Secretary to the Governor of Gujarat; the Association of Indian Universities; the National Assessment and Accreditation Council (NAAC); the Medical Council of India; the Union Public Service Commission; and UGC offices.
