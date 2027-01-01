@@ -382,6 +382,23 @@ def test_prompt_puts_documents_before_question_and_empty_context_skips_llm(budge
     assert ans == NO_CONTEXT_ANSWER and "dau.edu.in" not in ans and call.call_count == 0
 
 
+def test_document_category_cannot_supply_the_requested_award_category(budget_8k):
+    context = ('<context><doc id="1" title="Annual Prize" category="Alumni" '
+               'scraped_date="2026-12-30" q="1">Awarded to Asha for contributions '
+               'to Engineering. Category: Engineering.</doc></context>')
+    client = MagicMock()
+    client.base_url = "http://inference.test/v1"
+    client.chat.completions.create.return_value = NS(
+        choices=[NS(message=NS(content="Engineering. [1]"), finish_reason="stop")])
+    with patch.object(ag.InferenceRouter, "call_with_rotation", side_effect=lambda fn, **kw: fn(client)):
+        answer = AnswerGenerator().generate("Which category did Asha win?", context, None)
+    messages = client.chat.completions.create.call_args.kwargs["messages"]
+    prompt = messages[-1]["content"]
+    assert '<doc id="1" title="Annual Prize" q="1">' in prompt
+    assert "Alumni" not in prompt and "Category: Engineering." in prompt
+    assert ag.extract_cited_ids(answer) == {1} and "2026-12-30" in answer
+
+
 def test_uncited_date_note_unsupported_numbers_and_drop_irrelevant(budget_8k):
     answer = "I could not find that information in the available university data."
     assert append_data_period_note(answer, '<doc id="1" rule_year="2025-26">x</doc>', set()) == answer

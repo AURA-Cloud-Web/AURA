@@ -603,6 +603,70 @@ def _install_transport(provider_name: str, handler):
     InferenceRouter._http[provider_name] = httpx.Client(transport=httpx.MockTransport(handler))
 
 
+def test_stalled_platform_answer_uses_groq_then_retries_gemini_after_a_minute(monkeypatch):
+    from pipeline.model_call_budget import model_call_budget
+    from pipeline import inference_router as router
+
+    now = [time.monotonic()]
+    monkeypatch.setattr(router.time, "monotonic", lambda: now[0])
+    monkeypatch.delenv("AURA_GEMINI_FALLBACK_TIMEOUT_S", raising=False)
+    calls = []
+
+    def reply(request):
+        assert request.extensions["timeout"]["read"] == 6.0
+        calls.append("gemini")
+        if len(calls) == 1:
+            raise httpx.ReadTimeout("no response", request=request)
+        return stream()
+
+    def stream():
+        return httpx.Response(200, headers={"content-type": "text/event-stream"},
+                              text='data: {"choices":[{"index":0,"delta":{"content":"ok"}}]}\n\ndata: [DONE]\n\n')
+
+    _install_transport("gemini", reply)
+    _install_transport("groq", lambda request: calls.append("groq") or stream())
+    for elapsed in (0, 30, 31):
+        now[0] += elapsed
+        with model_call_budget(3):
+            output = InferenceRouter.call_with_rotation(
+                lambda c: c.chat.completions.create(messages=[], stream=True), preferred="gemini")
+            assert [part.choices[0].delta.content for part in output] == ["ok"]
+    assert calls == ["gemini", "groq", "groq", "gemini"]
+
+
+@pytest.mark.parametrize("backup,stream,utility,expected", [
+    (False, True, False, 28.0), (True, False, False, 28.0),
+    (True, True, True, 12.0), (True, True, False, 4.0),
+])
+def test_gemini_idle_limit_only_for_streaming_answers_with_backup(monkeypatch, backup, stream, utility, expected):
+    from pipeline.model_call_budget import model_call_budget
+
+    if not backup:
+        monkeypatch.delenv("GROQ_API_KEY")
+    monkeypatch.setenv("AURA_GEMINI_FALLBACK_TIMEOUT_S", "4")
+    monkeypatch.setenv("LLM_READ_TIMEOUT", "28")
+    monkeypatch.setenv("LLM_UTILITY_READ_TIMEOUT", "12")
+    seen = []
+
+    def reply(request):
+        seen.append(request.extensions["timeout"]["read"])
+        if stream:
+            return httpx.Response(200, headers={"content-type": "text/event-stream"},
+                                  text='data: {"choices":[{"index":0,"delta":{"content":"ok"}}]}\n\ndata: [DONE]\n\n')
+        return httpx.Response(200, json=_completion_json())
+
+    _install_transport("gemini", reply)
+    _install_transport("groq", lambda request: pytest.fail("healthy Gemini should answer"))
+    with model_call_budget(3):
+        output = InferenceRouter.call_with_rotation(
+            lambda c: c.chat.completions.create(
+                messages=[], stream=stream, extra_body={"aura_tier": "utility"} if utility else {}),
+            preferred="gemini")
+        if stream:
+            list(output)
+    assert seen == [expected]
+
+
 def test_gemini_request_hits_the_openai_compat_endpoint_with_bearer_auth_and_model(monkeypatch):
     monkeypatch.setenv("GEMINI_MODEL", "gemini-3.6-flash")
     seen = {}
