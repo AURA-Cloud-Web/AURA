@@ -17,7 +17,7 @@ Circular of the Knowledge Consortium of Gujarat (KCG), Department of Education, 
 
 - **Portal:** https://mysy.guj.nic.in/
 - **Family income limit:** Rs. 6 lakh per year
-- **Eligibility:** 65% or more in a diploma and admission to a degree (D2D); or 80 percentile or more in Std. 12 (Science or General stream) and admission to a bachelor's programme
+- **Eligibility:** 80 percentile or more in Std. 12 (Science or General stream) and admission to a bachelor's programme
 - **Tuition assistance:** 50% of the tuition fee or the maximum below, whichever is less
 
 | Course | Tuition assistance (maximum, per year) | Hostel and food (per year) | Books and equipment (first year) |
@@ -45,6 +45,6 @@ Circular of the Knowledge Consortium of Gujarat (KCG), Department of Education, 
 
 | Course | Basis of merit | Scholarships | Maximum assistance |
 |---|---|---|---|
-| Engineering/Technology | D2D: diploma result (310); degree: admission committee rules (570) | 880 (shared with one other course group) | Rs. 1,00,000 |
+| Engineering/Technology | Admission committee rules | 570 (shared with one other course group) | Rs. 1,00,000 |
 
 > **Note on this copy:** This is an English summary of a circular written in Gujarati. It covers only the parts that apply to DAU programmes; the circular also sets amounts for courses DAU does not offer. Check the linked PDF for the original wording.
