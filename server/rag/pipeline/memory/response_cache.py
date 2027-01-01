@@ -201,7 +201,7 @@ def _cache_version() -> str:
     packing = os.getenv("AURA_DEDUP_EVIDENCE", "true").lower() == "true"
     node17 = os.getenv("AURA_NODE17_PUBLIC_EXECUTION", "false").lower() == "true"
     return (
-        f"context-free-v11-{route}-{quality}-{corpus}-{prompt}"
+        f"context-free-v12-{route}-{quality}-{corpus}-{prompt}"
         f"-dedup{int(packing)}-node17{int(node17)}-{routing_revision()}"
     )
 

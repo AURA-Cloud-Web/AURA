@@ -18,7 +18,7 @@ from pipeline.prompts.answer_context import CITATION_REMINDER, DATE_CONTEXT
 from pipeline.retrieval.relevance import quality_guards_enabled
 from .grounding_notices import (
     MISSING_CITATIONS_NOTICE, UNSUPPORTED_FIGURES_NOTICE, document_bodies,
-    document_ids, needs_citation_notice, unsupported_amounts, unsupported_dates,
+    document_ids, document_labels, normal_dates, without_scaled_amounts, needs_citation_notice, unsupported_amounts, unsupported_dates,
     TRUNCATED_NOTICE, TRUNCATED_NO_SOURCES_NOTICE as _TRUNCATED_NO_SOURCES_NOTICE,
 )
 
@@ -869,6 +869,7 @@ class AnswerGenerator:
         questions=None,
         followup_type=None,
         evidence_sources=None,
+        original_question=None,
     ):
         # Declared outside the try so the catch-all below can still name the
         # node when the failure happened during or after dispatch.
@@ -932,6 +933,15 @@ class AnswerGenerator:
                 )
             else:
                 question_block = f"QUESTION: {query}"
+            asked = str(original_question or "").strip()
+            if asked and followup_type != "transform_previous" and asked != query.strip():
+                # The planner rewrites for search. Only the user's own words hold
+                # the language, format, length and conditions they asked for.
+                covers = question_list if is_multi else [query]
+                question_block = (
+                    f"QUESTION (the user's own words; answer this): {asked}\n"
+                    "WHAT IT REFERS TO (search rewrite; use it only to resolve references and to check "
+                    "that every part is covered):\n" + "\n".join(f"{i}. {q}" for i, q in enumerate(covers, start=1)))
 
             guidance = isinstance(plan, dict) and plan.get("guidance") in ("procedure", "emergency")
             if isinstance(plan, dict) and plan.get("course_policy_comparison"):
@@ -1475,7 +1485,8 @@ class AnswerGenerator:
             return ""
         evidence = document_bodies(context, cited_ids)
         body = _DATA_PERIOD_LINE_RE.sub("", _SOURCES_MARKER_RE.sub("", answer))
-        unmatched = (unsupported_numbers(body, evidence) or unsupported_dates(body, evidence)
+        labels = document_labels(context, cited_ids)
+        unmatched = (unsupported_numbers(without_scaled_amounts(body), normal_dates(evidence + "\n" + labels)) or unsupported_dates(body, evidence)
                      or unsupported_amounts(body, evidence))
         if not unmatched and raw_answer and claim_local_grounding_enabled():
             for claim, refs in _cited_claim_spans(raw_answer, cited_ids):

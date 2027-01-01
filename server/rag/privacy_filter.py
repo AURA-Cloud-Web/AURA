@@ -191,6 +191,19 @@ _PHONE_AS_DEVICE = re.compile(
     rf"|\b(?:us(?:e|es|ed|ing)|carry(?:ing)?|carried|bring(?:ing)?|brought|charg(?:e|ing))\s+"
     rf"(?:(?:a|the|their|our|any)\s+)?{_DEVICE}{_NOT_A_NUMBER}(?!['’])\b"
     rf"|\b{_DEVICE}\s+(?:addiction|usage|use|ban|allowed|permitted|prohibited|banned)\b"
+    # Having a phone somewhere: "have a mobile phone in the exam", "keep phones in the lab".
+    rf"|\b(?:ha(?:ve|ving|s)|keep(?:ing)?|kept|tak(?:e|ing)|possess(?:ing|ion\s+of)?)\s+(?:(?:a|an|any|the|our|their|my|switched[\s-]off)\s+){{0,3}}"
+    rf"(?:{_DEVICE}|mobiles?)(?:\s+with\s+(?:me|us|them))?\s+(?:inside|in|into|during|at|to|while)\s+(?:(?:a|an|any|the|my|our)\s+)?"
+    rf"(?:\w+\s+)?(?:exam(?:ination)?s?|tests?|quiz(?:zes)?|viva|class(?:es|rooms?)?|labs?|lectures?|library|halls?)\b"
+    rf"|\bfor\s+(?:having|keeping|possessing)\s+(?:an?\s+)?{_DEVICE}{_NOT_A_NUMBER}(?!['’])\b"
+    # The planner's search wording is checked too: "mobile phones in examination hall rule".
+    rf"|\b{_DEVICE}\s+(?:in|inside|during)\s+(?:(?:a|an|the)\s+)?(?:exam(?:ination)?s?|tests?|class(?:es|rooms?)?|labs?|library)\b"
+    rf"|\bpossession\s+of\s+(?:an?\s+)?{_DEVICE}{_NOT_A_NUMBER}(?!['’])\b"
+    # The network, not a number.
+    r"|\bmobile\s+(?:network|coverage|signals?|data|towers?|recharge|reception)\b"
+    rf"|\b(?:a|my)\s+(?:lost|stolen|missing|misplaced)\s+(?:{_DEVICE}|mobile){_NOT_A_NUMBER}(?!['’])"
+    rf"|\b{_DEVICE}\s+(?:are\s+|is\s+)?(?:allowed|permitted|prohibited|banned)\b"
+    rf"|\b(?:are|is)\s+(?:a\s+|the\s+)?(?:{_DEVICE}|mobiles?)\s+(?:allowed|permitted|prohibited|banned)\b"
     # "exam me phone mil gaya": a phone was found during an exam.
     rf"|\b(?:exam|viva|midsem|endsem)\s+(?:me|mein|mai)\s+{_DEVICE}\s+(?:mil\s+(?:gaya|jaye)|pakda|allowed)\b"
     # Telling us that a number changed is not asking for it.
