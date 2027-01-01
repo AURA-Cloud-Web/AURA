@@ -3,7 +3,7 @@ title: "Curbing Ragging"
 url: "https://www.daiict.ac.in/curbing-ragging"
 category: "Rules"
 scraped_by: "Claude (rescrape)"
-scraped_date: "2026-08-07"
+scraped_date: "2027-01-01"
 team: "Team D"
 note: "Anti-Ragging Committee Details 2026-27 PDF verified directly from user-provided upload."
 authorization: ["public"]
@@ -32,20 +32,20 @@ Full regulatory text: UGC Regulations for Curbing Ragging (PDF) — https://www.
 DAU follows a **zero-tolerance policy** toward ragging; anyone directly or indirectly involved is dealt with strictly, with expulsion from the Institute plus police action as per law. All new students and parents must submit UGC-prescribed undertakings.
 
 ## Anti-Ragging Committee 2026-27 (PDF — full text verified)
-Ref. No.: DAU/DSO/002/2025-26/07 & /09 | Date: 01/07/2026 | Issued by: Shri Siddharth Swaminarayan, Executive Registrar
+Ref. No.: DAU/DSO/002/2025-26/40 | Date: 25/08/2026 | Signed by: Dr. Tathagata Bandyopadhyay, Director General. This reissue replaces the notice of 1 July 2026 (Ref. /07 & /09); the Executive Registrar is no longer on the list.
 
 ### Anti-Ragging Vigilance Committee (Faculty & Staff) 2026-27
 | Name / Role | Room No. / Ext. | Contact No. |
 |---|---|---|
-| Shri Siddharth Swaminarayan, Executive Registrar | Registrar's Office, Admin Bldg, Ground Floor / 567 | 9377472002 |
 | Prof. Kalyan Sasidhar, Dean (Students) | Faculty Block 2, Ground Floor 2109 / 560 | 9274389287 |
 | Prof. Madhukant Sharma, Resident Warden (Men) | Faculty Block 1, Ground Floor 1109 / 554 | 9025774090 |
-| Prof. Sreeja Rajendran, Warden (Women) | Faculty Block 3, Ground Floor 3108 / 707 | 9074703191 |
+| Prof. Sreeja Rajendran, Warden (Women) | Faculty Block 3, Ground Floor 3111 / 707 | 9074703191 |
 | Prof. Purbasha Das, Assistant Warden (Women) | Faculty Block 4, First Floor 4210 / 653 | 9818030774 |
 | Ms. Priya Kumari, Resident Warden (HOR Women) | HOR - Women / 667 | 9153083737 |
 | Mr. Jigar Yagnik, Controller of Examination | COE Office, First Floor (Admin Bldg) / 604 | 9327043613 |
-| Mr. Jitendra Parmar, Assistant Manager - Hostel | HoR - Men / 544 | 9328994140 |
+| Mr. Jitendra Parmar, Manager - Hostel | HoR - Men / 544 | 9328994140 |
 | Mr. Shirish Varma, Sr. Executive - Hostels | HoR - Men / 545 | 9328994142 |
+| Mr. Abhilash Bhaskaran, Assistant Manager | Faculty Block 2, Ground Floor 2108 / 659 | See the source notice |
 | Dr. Krutika Raval, Head - HR & Administration | Admin Building, Ground Floor / 591 | 9727750022 |
 | Prof. Nandini Banerjee, Student Wellbeing Counsellor | Faculty Block 2, Ground Floor 2110 / 620 | 9327010243 |
 | Prof. Arnab Ray, Associate Professor | Faculty Block 2, Ground Floor 2210 / 612 | 9920430865 |
@@ -53,7 +53,7 @@ Ref. No.: DAU/DSO/002/2025-26/07 & /09 | Date: 01/07/2026 | Issued by: Shri Sidd
 | Mr. Rahul Prajapati, Assistant Registrar - Student Support & Academic | Student Support, Ground Floor (New Admin Bldg) / 703 | 9099900873 |
 | Mr. Rajendra Shah, Sr. Manager - Lab | Lab Building, First Floor, 102 / 531 | 8306958204 |
 | Ms. Anuradha Srivastava, Assistant Manager - Placement | Placement Block, Club House, First Floor / 646 | 9974162064 |
-| Mr. Prabhunath Sharma, Assistant Manager - Design & Systems | MDes Studio-1, Ground Floor, CEP 004 / 635 | 9376104328 |
+| Mr. Prabhunath Sharma, Manager - Design & Systems | MDes Studio-1, Ground Floor, CEP 004 / 635 | 9376104328 |
 | Mr. Vipul Makwana, Sr. Executive - Communications | Placement Block, First Floor / 704 | 7016158970 |
 
 ### Anti-Ragging Vigilance Squad 2026-27
