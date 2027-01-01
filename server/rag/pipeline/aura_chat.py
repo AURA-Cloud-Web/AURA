@@ -85,8 +85,18 @@ _FAREWELL_PHRASES = (
     "tc",
 )
 _THANKS_PHRASES = (
+    "thank you very much for your help",
+    "thanks very much for your help",
+    "thank you so much for your help",
+    "thanks so much for your help",
+    "thank you for all your help",
+    "thanks for all your help",
+    "thank you for all the help",
+    "thanks for all the help",
     "thank you for your help",
     "thanks for your help",
+    "thank you for everything",
+    "thanks for everything",
     "thank you for the help",
     "thanks for the help",
     "thank you for helping",
@@ -328,12 +338,15 @@ def is_acknowledgment(query: str) -> bool:
 
 
 def classify_greeting_kind(query: str) -> str | None:
-    """Classify a conversational/meta turn into its response category, if any."""
+    """Classify a conversational/meta turn by its longest matching phrase."""
     q = re.sub(r"[^\w\s']", " ", (query or "").lower())
-    for kind, pattern in _CATEGORY_RES:
-        if pattern.search(q):
-            return kind
-    return None
+    best: tuple[int, int, str] | None = None
+    for priority, (kind, pattern) in enumerate(_CATEGORY_RES):
+        for m in pattern.finditer(q):
+            cand = (m.end() - m.start(), -priority, kind)
+            if best is None or cand > best:
+                best = cand
+    return best[2] if best is not None else None
 
 
 def greeting_result(query: str, *, from_planner: bool = False, has_history: bool = False) -> dict:

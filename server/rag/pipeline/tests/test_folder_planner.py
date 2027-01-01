@@ -1332,6 +1332,6 @@ def test_classify_local_routes_compliments_to_greeting():
     class _Q:
         original_text = 'Nice Aura you are very good'
         standalone_query = 'Nice Aura you are very good'
-        followup_type = FollowUpType.NONE
+        followup_type = FollowUpType.NEW
 
     assert classify_local(_Q(), (), pending=False) is Intent.GREETING

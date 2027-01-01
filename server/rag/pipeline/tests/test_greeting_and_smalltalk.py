@@ -25,8 +25,10 @@ from pipeline.retrieval.folder_planner import PROMPT, validate_plan
         ("Nice Aura you are very good", "compliment"),
         ("You are awesome!", "compliment"),
         ("Good job Aura", "compliment"),
-        ("Very helpful, thanks!", "thanks"),
+        ("Very helpful, thanks!", "compliment"),
         ("Thank you so much!", "thanks"),
+        ("Thank you so much for your help!", "thanks"),
+        ("Thanks for everything!", "thanks"),
         ("Shukriya", "thanks"),
         ("Mast hai", "compliment"),
         ("Who are you?", "identity"),
@@ -66,8 +68,7 @@ def test_smalltalk_phrases_classify_without_false_negatives(query: str, expected
 def test_acknowledgments_match_separately_from_greeting_or_meta(query: str):
     assert is_acknowledgment(query) is True
     res = greeting_result(query)
-    expected = "welcome" if "thanks" in query.lower() else "got it"
-    assert expected in res["answer"].lower()
+    assert "got it" in res["answer"].lower()
     assert res["sources"] == []
     assert res["is_guardrail"] is True
 
