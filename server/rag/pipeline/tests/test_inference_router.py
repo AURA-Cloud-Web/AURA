@@ -1564,3 +1564,133 @@ def test_lite_override_and_missing_model(monkeypatch, model):
     if model == "custom-flash-lite":
         expected.append(model)
     assert calls == expected + ["openai/gpt-oss-120b"]
+
+
+def test_gemini_stream_records_usage_without_model_profiles_env(monkeypatch):
+    import json
+    from pipeline.model_call_budget import model_call_budget
+
+    monkeypatch.delenv("AURA_MODEL_PROFILES", raising=False)
+    recorded = []
+    monkeypatch.setattr("pipeline.user_llm_keys.record_key_usage", lambda *a: recorded.append(a))
+    seen_bodies = []
+
+    def gemini(request):
+        body = json.loads(request.content)
+        seen_bodies.append(body)
+        chunks = [
+            {"id": "1", "object": "chat.completion.chunk", "created": 0, "model": body["model"],
+             "choices": [{"index": 0, "delta": {"content": "Hello"}}]},
+            {"id": "1", "object": "chat.completion.chunk", "created": 0, "model": body["model"],
+             "choices": [], "usage": {"prompt_tokens": 120, "completion_tokens": 35, "total_tokens": 155}},
+            {"id": "1", "object": "chat.completion.chunk", "created": 0, "model": body["model"],
+             "choices": [], "usage": {}},
+        ]
+        sse = "".join(f"data: {json.dumps(c)}\n\n" for c in chunks) + "data: [DONE]\n\n"
+        return httpx.Response(200, text=sse, headers={"content-type": "text/event-stream"})
+
+    _install_transport("gemini", gemini)
+    _install_transport("groq", lambda req: pytest.fail("healthy Gemini should answer"))
+    token = bind_user_keys(UserLLMKeys(
+        groq_keys=(("gk1", "user-groq-key-0123456789"),),
+        gemini_keys=(("gem1", "user-gemini-key-0123456789"),),
+    ))
+    try:
+        with model_call_budget(3):
+            stream = InferenceRouter.call_with_rotation(
+                lambda client: client.chat.completions.create(messages=[], max_tokens=200, stream=True),
+                preferred="gemini",
+            )
+            assert [c.choices[0].delta.content for c in stream if c.choices] == ["Hello"]
+    finally:
+        reset_user_keys(token)
+
+    assert len(seen_bodies) == 1
+    assert seen_bodies[0]["stream_options"] == {"include_usage": True}
+    assert recorded == [("gem1", 120, 35)]
+
+
+def test_empty_gemini_stream_failover_does_not_record_usage_on_gemini_key(monkeypatch):
+    import json
+    from pipeline.model_call_budget import model_call_budget
+
+    monkeypatch.delenv("AURA_MODEL_PROFILES", raising=False)
+    recorded = []
+    monkeypatch.setattr("pipeline.user_llm_keys.record_key_usage", lambda *a: recorded.append(a))
+
+    def gemini(request):
+        return httpx.Response(200, text="data: [DONE]\n\n", headers={"content-type": "text/event-stream"})
+
+    def groq(request):
+        body = json.loads(request.content)
+        assert body["stream_options"] == {"include_usage": True}
+        chunks = [
+            {"id": "2", "object": "chat.completion.chunk", "created": 0, "model": body["model"],
+             "choices": [{"index": 0, "delta": {"content": "ok"}}]},
+            {"id": "2", "object": "chat.completion.chunk", "created": 0, "model": body["model"],
+             "choices": [], "usage": {"prompt_tokens": 80, "completion_tokens": 20, "total_tokens": 100}},
+        ]
+        sse = "".join(f"data: {json.dumps(c)}\n\n" for c in chunks) + "data: [DONE]\n\n"
+        return httpx.Response(200, text=sse, headers={"content-type": "text/event-stream"})
+
+    _install_transport("gemini", gemini)
+    _install_transport("groq", groq)
+    token = bind_user_keys(UserLLMKeys(
+        groq_keys=(("gk1", "user-groq-key-0123456789"),),
+        gemini_keys=(("gem1", "user-gemini-key-0123456789"),),
+    ))
+    try:
+        with model_call_budget(3):
+            stream = InferenceRouter.call_with_rotation(
+                lambda client: client.chat.completions.create(messages=[], max_tokens=200, stream=True),
+                preferred="gemini",
+            )
+            assert [c.choices[0].delta.content for c in stream if c.choices] == ["ok"]
+    finally:
+        reset_user_keys(token)
+
+    assert recorded == [("gk1", 80, 20)]
+
+
+def test_stream_options_omitted_when_profile_disables_stream_usage(monkeypatch):
+    import json
+    from pipeline.model_call_budget import model_call_budget
+
+    monkeypatch.setenv("AURA_MODEL_PROFILES", json.dumps({
+        "version": "test",
+        "models": [{
+            "provider": "gemini",
+            "model": "gemini-3.6-flash",
+            "revision": "r1",
+            "context_window": 32768,
+            "max_output_tokens": 16384,
+            "tasks": ["generation"],
+            "data_classes": ["restricted"],
+            "key_sources": ["platform"],
+            "evaluated_languages": ["en"],
+            "evaluated_complexity": 5,
+            "supports_streaming": True,
+            "supports_stream_usage": False,
+        }],
+    }))
+    seen_bodies = []
+
+    def gemini(request):
+        seen_bodies.append(json.loads(request.content))
+        return httpx.Response(
+            200,
+            text='data: {"choices":[{"index":0,"delta":{"content":"ok"}}]}\n\ndata: [DONE]\n\n',
+            headers={"content-type": "text/event-stream"},
+        )
+
+    _install_transport("gemini", gemini)
+    _install_transport("groq", lambda req: pytest.fail("only Gemini profile is configured"))
+    with model_call_budget(3):
+        stream = InferenceRouter.call_with_rotation(
+            lambda client: client.chat.completions.create(messages=[], max_tokens=200, stream=True),
+            preferred="gemini",
+        )
+        assert [c.choices[0].delta.content for c in stream if c.choices] == ["ok"]
+
+    assert len(seen_bodies) == 1
+    assert "stream_options" not in seen_bodies[0]

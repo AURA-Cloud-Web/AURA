@@ -344,7 +344,7 @@ class _Completions:
         profile = registry.profile(provider.name, model) if registry is not None else None
         if registry is not None and (profile is None or not profile.accepts_task(task, cand.source)):
             raise _CandidateUnavailable("No approved model profile for this inference task.")
-        if kwargs.get("stream") and profile is not None and profile.supports_stream_usage:
+        if kwargs.get("stream") and (profile is None or profile.supports_stream_usage):
             kwargs.setdefault("stream_options", {"include_usage": True})
         budgeted = in_chat_request()
         input_tokens = TokenBudget().estimate_completion_input(kwargs) if budgeted or profile else 0
@@ -1161,6 +1161,20 @@ class InferenceRouter:
                     if groq_tpm:
                         failing_providers.discard("groq")
                 result = invoke_provider(fn, client)
+                if groq_backup:
+                    if isinstance(result, MeteredStream):
+                        try:
+                            ready = result.prime()
+                        except json.JSONDecodeError as exc:
+                            raise _CandidateUnavailable("Malformed Gemini stream.") from exc
+                        if not ready:
+                            raise _CandidateUnavailable("Gemini ended the stream without output.")
+                    elif hasattr(result, "choices") and not any(
+                        (getattr(choice.message, "content", None) or "").strip() or getattr(choice.message, "tool_calls", None)
+                        or getattr(choice.message, "refusal", None) or getattr(choice, "finish_reason", None) == "content_filter"
+                        for choice in result.choices
+                    ):
+                        raise _CandidateUnavailable("Gemini returned no output.")
                 usage = getattr(result, "usage", None)
                 if isinstance(result, MeteredStream):
                     if cand.key_id:
@@ -1183,20 +1197,6 @@ class InferenceRouter:
                 elif cand.key_id:
                     from pipeline.user_llm_keys import record_key_usage
                     record_key_usage(cand.key_id, 0, 0, 0)
-                if groq_backup:
-                    if isinstance(result, MeteredStream):
-                        try:
-                            ready = result.prime()
-                        except json.JSONDecodeError as exc:
-                            raise _CandidateUnavailable("Malformed Gemini stream.") from exc
-                        if not ready:
-                            raise _CandidateUnavailable("Gemini ended the stream without output.")
-                    elif hasattr(result, "choices") and not any(
-                        (getattr(choice.message, "content", None) or "").strip() or getattr(choice.message, "tool_calls", None)
-                        or getattr(choice.message, "refusal", None) or getattr(choice, "finish_reason", None) == "content_filter"
-                        for choice in result.choices
-                    ):
-                        raise _CandidateUnavailable("Gemini returned no output.")
             except _CandidateUnavailable as exc:
                 last_exc = exc
                 unavailable.add(idx)
