@@ -908,7 +908,7 @@ class AnswerGenerator:
             if profile:
                 profile_text += "--- ACCESS CONTROL RULES ---\n"
                 if role == "student":
-                    profile_text += "CRITICAL: You are assisting a STUDENT. You MUST NOT provide any personal, academic (grades, CPI), or contact information regarding OTHER students under any circumstances. If the question asks for another student's details, politely decline.\n\n"
+                    profile_text += "CRITICAL: You are assisting a STUDENT. You MUST NOT provide any personal, academic (grades, CPI), or contact information regarding OTHER students under any circumstances. For a simple identity question, cite only a documented public university role or project contribution. Never disclose student IDs, contact details, grades, enrollment records or private attributes. Decline requests for those details.\n\n"
                 elif role in ("professor", "faculty"):
                     subjects = profile.get("subjects", [])
                     if subjects:

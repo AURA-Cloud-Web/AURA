@@ -1770,3 +1770,58 @@ def test_roster_lookup_is_exact_and_does_not_override_safety():
     graph = _make_graph(lambda *a: {"intent": "public_rag", "safety": "unsafe", "sub_queries": []})
     graph.guardrail.public_rosters = roster
     assert graph._n_plan_turn({"query": "Who is Nia Kapoor?"})["result"]["status"] == "flagged"
+
+
+@pytest.mark.parametrize("question", [
+    "who is yash judal?", "Who is Yash Judla?", "who is yash judall", "Who is Yesh Judal?",
+])
+def test_public_committee_roles_are_cited_without_disclosing_other_fields(question):
+    from pipeline.guardrails.query_guardrail import QueryGuardrail
+
+    graph = _make_graph(lambda *a: {"intent": "public_rag", "safety": "safe", "sub_queries": [
+        {"query": "student details", "folders": ["people"], "entities": {}}
+    ]})
+    row = {"cluster": "academics", "authorization": ["public"],
+           "relative_path": "data/academics/committee.md", "title": "Committee",
+           "start_line": 12, "end_line": 12,
+           "text": "Name: Mr. Yash Judal. Role: SBG Convenor. Phone: hidden. ID: private"}
+    graph.pipeline.retriever = NS(bm25=NS(chunks=[row]))
+    graph.guardrail = QueryGuardrail(graph.pipeline)
+    state = graph._n_plan_turn({"query": question})
+    state.update(public_search=True, query_type="PUBLIC")
+    result = graph._n_public_rag(state)["result"]
+    assert "Yash Judal" in result["answer"] and "SBG Convenor" in result["answer"]
+    assert ("If you mean" in result["answer"]) == (question.lower().rstrip("?") != "who is yash judal")
+    assert "hidden" not in str(result) and "private" not in str(result)
+    assert result["sources"][0]["start_line"] == 12 and "[1]" in result["answer"]
+
+
+def test_role_lookup_excludes_ambiguous_misspellings_and_nonpublic_records():
+    from pipeline.retrieval.public_rosters import public_offices, office_answer, roster_lookup
+
+    roster = {"nita kumar": ("people",), "nita kumal": ("people",)}
+    assert roster_lookup("Who is Nita Kumad?", roster) is None
+    assert roster_lookup("Who is Nita Kumar?", {"nita kumal": ("people",)}, {"nita kumar"}) is None
+    assert roster_lookup("Who is Nita Kumar's phone contact?", roster) is None
+    row = {"cluster": "people", "authorization": ["public"], "relative_path": "data/people/list.md",
+           "text": "Name: Nita Kumar (Convener, SBG). Role: —"}
+    assert public_offices([{**row, "authorization": ["student"]}]) == {}
+    assert public_offices([{**row, "text": "Name: Nita Kumar. Role: GPA 9.5"}]) == {}
+    offices = public_offices([row])
+    assert office_answer("Who is Nita Kumar?", roster, offices)["answer"].endswith("**Convener, SBG** [1].")
+    assert office_answer("Who is Nita Kumar?", roster, offices, NS(document_is_eligible=lambda m: False)) is None
+
+
+def test_public_office_survives_compiled_dispatch_and_returns_real_citation(monkeypatch):
+    from pipeline.guardrails.query_guardrail import QueryGuardrail
+
+    graph, calls = _build_offline_compiled_graph(monkeypatch, unified=True)
+    row = {"cluster": "governance", "authorization": ["public"],
+           "relative_path": "data/governance/council.md", "title": "Council", "start_line": 8, "end_line": 8,
+           "text": "Name: Nita Kumar. Role: Student Secretary. Contact: private"}
+    graph.guardrail = QueryGuardrail(NS(retriever=NS(bm25=NS(chunks=[row]))))
+    for query in ("Who is Nita Kumar?", "Who is Nita Kumra?"):
+        result = graph.chat(query)
+        assert "Student Secretary" in result["answer"] and "private" not in result["answer"]
+        assert result["sources"][0]["path"] == row["relative_path"]
+    assert calls["generation"] == 0
