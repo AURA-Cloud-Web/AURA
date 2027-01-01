@@ -52,3 +52,4 @@ data/student_faculty/reports/sports_committee_4.md,student,Which activities are 
 data/student_faculty/templates/sbg_format_for_awards_achievements_record.md,student,What information is recorded in the awards and achievements record format?,Details of the Award,,
 data/student_services/achievements.md,public,How many pages are in the achievements feed?,8 pages,,
 data/student_services/calendars/academic_calendar.md,public,What does the official academic calendar cover?,registration,,
+data/academics/programs_of_study/course_syllabus_undergraduate_postgraduate.md,public,What data models does the IT413 No SQL Databases course teach?,"key-value, columnar, and graph databases",,
