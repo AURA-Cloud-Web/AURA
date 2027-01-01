@@ -66,6 +66,7 @@ jobs:
         if: steps.newest.outputs.yes
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          AURA_READY_ORIGIN: ${{ vars.AURA_READY_ORIGIN }}
           # Optional: lets the check open a copy that Vercel's sign-in protects.
           VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
         run: scripts/deploy_site.sh

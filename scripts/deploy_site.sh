@@ -17,8 +17,10 @@ echo "Uploaded: $staged"
 
 result=0
 check "$staged" || result=$?
-if [ "$result" = 1 ]; then
-  echo "::error::The new site failed its check, so it was not put live."
+# The upload and smoke checks can outlast the revision we checked before staging.
+# Exit 3 means a protected preview, which we verify on the public address instead.
+if [[ "$result" != 0 && "$result" != 3 ]] || ! node scripts/wait_for_api.mjs --once; then
+  echo "::error::Pre-promotion checks failed. Keeping the previous site live."
   # The project's own vercel.app address can move when a build is uploaded, so make sure.
   [ "$(live_id)" = "$previous" ] || vercel rollback "$previous" --yes --token="$VERCEL_TOKEN"
   exit 1

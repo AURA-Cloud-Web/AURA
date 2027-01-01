@@ -40,6 +40,9 @@ def deploy(tmp_path):
     cli = tmp_path / "vercel"
     cli.write_text(VERCEL)
     cli.chmod(0o755)
+    node = tmp_path / "node"
+    node.write_text('#!/usr/bin/env bash\necho "node $*" >> "$STATE/calls"\nexit "${PROBE_RESULT:-0}"\n')
+    node.chmod(0o755)
     servers = []
 
     def site(broken):
@@ -82,6 +85,15 @@ def test_a_working_site_goes_live(deploy):
     code, live, calls, output = deploy()
     assert (code, live) == (0, "new"), output
     assert "rollback" not in calls
+    assert calls.index("deploy ") < calls.index("node scripts/wait_for_api.mjs --once") < calls.index("promote ")
+
+
+@pytest.mark.parametrize("moved", ["", "1"])
+def test_revision_change_during_staging_stops_promotion(deploy, moved):
+    code, live, calls, output = deploy(PROBE_RESULT="1", MOVES_ON_UPLOAD=moved)
+    assert (code, live) == (1, "old"), output
+    assert "promote" not in calls
+    assert ("rollback old" in calls) == bool(moved)
 
 
 def test_a_broken_site_never_goes_live(deploy):

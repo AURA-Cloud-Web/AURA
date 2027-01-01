@@ -41,7 +41,7 @@ export async function waitForApi(base, probe = fetch, pause = sleep, attempts = 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const base = process.env.AURA_READY_ORIGIN || parseEnv(readFileSync(".vercel/.env.production.local", "utf8")).BACKEND_URL
   if (!base || !URL.canParse(base)) throw new Error("Set the AURA_READY_ORIGIN repository variable to the Render origin")
-  await waitForApi(base)
+  await waitForApi(base, fetch, sleep, process.argv.includes("--once") ? 1 : 40)
   if (git("ls-remote", "origin", "refs/heads/main").split(/\s/)[0] !== git("rev-parse", "HEAD"))
     throw new Error("A newer main revision superseded this build")
 }
