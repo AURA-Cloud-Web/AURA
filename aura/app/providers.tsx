@@ -2,6 +2,7 @@
 import { useEffect } from "react"
 import { usePathname, useRouter } from "next/navigation"
 import { SessionProvider, useSession } from "next-auth/react"
+import { KeyWelcome } from "@/components/features/settings/KeyWelcome"
 import { CommandPaletteHost } from "@/components/features/CommandPaletteHost"
 
 /**
@@ -24,6 +25,7 @@ export default function Providers({ children }: { children: React.ReactNode }) {
       <TwoFactorGate />
       {children}
       <CommandPaletteHost />
+      <KeyWelcome />
     </SessionProvider>
   )
 }

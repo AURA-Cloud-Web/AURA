@@ -63,6 +63,7 @@ describe('Settings > API keys page', () => {
     mockServer(state())
     render(<ApiKeysSettingsPage />)
     expect(await screen.findByText('2 of 3 questions left today')).toBeInTheDocument()
+    expect(screen.getByText(/we recommend adding both Gemini and Groq API keys/)).toBeInTheDocument()
     expect(screen.getByText(/key to ask 20 a day/)).toBeInTheDocument()
     expect(screen.getByText(/5:30 AM IST/i)).toBeInTheDocument()
   })
@@ -100,6 +101,31 @@ describe('Settings > API keys page', () => {
     render(<ApiKeysSettingsPage />)
     expect(await screen.findByText('31 of 100 questions left today')).toBeInTheDocument()
     expect(screen.queryByText(/key to ask \d/)).toBeNull()
+  })
+
+  it.each([
+    ['Gemini', 'Google AI Studio', 'https://aistudio.google.com/apikey', 'free-tier project', 'gemini'],
+    ['Groq', 'Groq Console', 'https://console.groq.com/keys', 'Free plan', 'groq'],
+  ])('keeps the %s guide next to its matching key field', async (name, link, url, tier, id) => {
+    mockServer(state())
+    render(<ApiKeysSettingsPage />)
+    const summary = await screen.findByText(`How to get a free ${name} API key`)
+    fireEvent.click(summary)
+    const guide = summary.closest('details')!
+    expect(guide.open).toBe(true)
+    expect(within(guide).getByRole('link', { name: link })).toHaveAttribute('href', url)
+    expect(guide).toHaveTextContent(tier)
+    expect(guide).toHaveTextContent('Save key')
+    expect(guide).toHaveTextContent('never paste it in chat')
+    expect(guide.closest('section')!.querySelector('input[type=password]')).toHaveAttribute('id', `key-${id}`)
+  })
+
+  it('stops recommending setup after both providers have a key', async () => {
+    const saved = { set: true, hint: 'abcd', updatedAt: null }
+    mockServer(state({ keys: { groq: saved, gemini: saved } }))
+    render(<ApiKeysSettingsPage />)
+    await screen.findByText('2 of 3 questions left today')
+    expect(screen.queryByText(/we recommend adding both Gemini and Groq API keys/)).toBeNull()
   })
 
   it('treats the key field as a secret', async () => {
