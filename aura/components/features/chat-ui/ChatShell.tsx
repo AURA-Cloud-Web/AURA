@@ -10,6 +10,7 @@ import { usePWAInstall } from "@/hooks/use-pwa-install"
 import { DocumentViewerProvider } from "@/hooks/use-document-viewer"
 import { Sidebar } from "./Sidebar"
 import { Header } from "./Header"
+import { GuestWelcome } from "./GuestWelcome"
 import { MessageList } from "./MessageList"
 import { Composer } from "./Composer"
 import { MobileNav } from "@/components/ui/mobile-nav"
@@ -302,6 +303,9 @@ export function ChatShell() {
           onClose={() => setBugReportOpen(false)}
         />}
 
+        {hasHydrated && sessionStatus === "authenticated" && sessionRole === "guest" && !session?.user?.twoFactorPending
+          ? <GuestWelcome />
+          : null}
         <DocumentViewerSheet />
       </div>
     </DocumentViewerProvider>

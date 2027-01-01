@@ -4,6 +4,7 @@ test.describe("AURA PWA - Smoke Tests", () => {
   test("@pwa preserves a draft across disconnection and reconnection", async ({ page, context }) => {
     await page.goto("/login");
     await page.getByRole("button", { name: "Continue as guest" }).click();
+    await page.getByRole("dialog").getByRole("button", { name: "Continue as guest" }).click();
     await expect(page.getByText("3 messages left")).toBeVisible();
     const input = page.getByLabel("Message AURA");
     const send = page.getByLabel("Send message");
@@ -18,12 +19,30 @@ test.describe("AURA PWA - Smoke Tests", () => {
     await expect(input).toHaveValue("What programs does DAU offer?");
   });
 
+  test("guest welcome offers DAU sign-in once and keeps guest access optional", async ({ page }) => {
+    await page.goto("/login");
+    await page.getByRole("button", { name: "Continue as guest" }).click();
+    const dialog = page.getByRole("dialog", { name: "Get the most out of AURA" });
+    await expect(dialog).toContainText("your own API keys");
+    await expect(dialog).toContainText("Google Calendar");
+    await dialog.getByRole("link", { name: "Sign in with DAU" }).click();
+    await expect(page.getByRole("button", { name: "Continue with your DAU account" })).toBeVisible();
+
+    await page.getByRole("button", { name: "Continue as guest" }).click();
+    await page.getByLabel("Message AURA").fill("What can I ask?");
+    await expect(dialog).toHaveCount(0);
+  });
+
   // Test 1: Unauthenticated user flow
   test("guest user sees limited chat access and a sign-in action", async ({ page }) => {
     await page.goto("/");
 
     await page.getByRole("button", { name: "Continue as guest" }).click();
+    await page.getByRole("dialog").getByRole("button", { name: "Continue as guest" }).click();
     await expect(page.getByRole("textbox", { name: "Message AURA" })).toBeVisible();
+    await page.reload();
+    await expect(page.getByRole("textbox", { name: "Message AURA" })).toBeVisible();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
     await expect(page.getByText("3 messages left")).toBeVisible();
     await page.getByRole("link", { name: "Sign in", exact: true }).click();
     await expect(page.getByRole("button", { name: "Continue with your DAU account" })).toBeVisible();

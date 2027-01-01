@@ -39,6 +39,20 @@ describe("chat feedback regressions", () => {
     stubDomEnvironment()
   })
 
+  it("lets a guest close the welcome dialog and keeps it closed on the next visit", async () => {
+    mockSessionValue(useSession, "guest", { email: null, erpId: "GUEST-1" })
+    const view = render(<ChatShell />)
+    const welcome = await screen.findByRole("dialog", { name: "Get the most out of AURA" })
+    expect(screen.getByRole("link", { name: "Sign in with DAU" })).toHaveAttribute("href", "/login")
+    fireEvent(welcome, new Event("cancel", { cancelable: true }))
+    expect(welcome).not.toBeInTheDocument()
+    view.unmount()
+
+    render(<ChatShell />)
+    await waitFor(() => expect(screen.getByLabelText("Message AURA")).toBeEnabled())
+    expect(screen.queryByRole("dialog", { name: "Get the most out of AURA" })).toBeNull()
+  })
+
   it("reopens the conversation without asking for a name on every mount", async () => {
     mockSession("student")
     localStorage.setItem(
@@ -57,6 +71,7 @@ describe("chat feedback regressions", () => {
       const view = render(<ChatShell />)
       expect(await screen.findByText("Earlier question")).toBeInTheDocument()
       expect(screen.queryByText(NAME_PROMPT)).toBeNull()
+      expect(screen.queryByRole("dialog", { name: "Get the most out of AURA" })).toBeNull()
       const keys = chatStorageKeys("account:202300001")
       expect(localStorage.getItem(keys.active)).toBe("existing-chat")
       expect(JSON.parse(localStorage.getItem(keys.threads)!)).toHaveLength(1)
