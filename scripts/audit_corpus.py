@@ -2,6 +2,7 @@
 
 import argparse
 from collections import Counter, defaultdict
+from datetime import date
 import hashlib
 import json
 from pathlib import Path
@@ -60,6 +61,34 @@ def source_key(url):
                        unquote(parsed.path).rstrip("/"), parsed.query, parsed.fragment))
 
 
+def date_evidence(metadata):
+    """Use labelled provenance only. Never infer policy validity from a scrape."""
+    fields = ("scraped_date", "reverified_date", "effective_date", "effective_year",
+              "academic_year", "synthesis_date", "published_date", "authored_date")
+    dates = {key: str(metadata[key]) for key in fields if metadata.get(key)}
+    if dates:
+        return dates
+    source = str(metadata.get("source", ""))
+    stamp = re.search(r"\(scraped (\d{4}-\d\d-\d\d)\)\s*$", source, re.I)
+    if stamp:
+        try:
+            return {"source_scraped_date": date.fromisoformat(stamp[1]).isoformat()}
+        except ValueError:
+            return {}
+    title = str(metadata.get("title", ""))
+    if metadata.get("source_type") == "XLSX":
+        labels = set()
+        for value in (title, str(metadata.get("source_file", ""))):
+            for year, end in re.findall(r"(?<!\d)(20\d\d)[–_-](\d{4}|\d{2})(?!\d|[–_-]\d{2}(?!\d))", value):
+                if not str(int(year) + 1).endswith(end):
+                    return {}
+                labels.add(f"{year}-{int(year) + 1}")
+        if len(labels) == 1:
+            return {"workbook_academic_year": labels.pop()}
+    minutes = re.search(r"\bminutes\s+(20\d\d)$", title, re.I)
+    return {"minutes_year": minutes[1]} if minutes else {}
+
+
 def document_record(path, data_dir):
     raw = path.read_bytes()
     text = raw.decode("utf-8-sig")
@@ -76,7 +105,7 @@ def document_record(path, data_dir):
     return {
         "path": path.relative_to(data_dir).as_posix(), "title": metadata.get("title"),
         "url": metadata.get("url"), "authorization": roles,
-        "dates": {key: str(metadata[key]) for key in ("scraped_date", "reverified_date", "effective_date", "effective_year", "academic_year", "synthesis_date", "published_date") if metadata.get(key)},
+        "dates": date_evidence(metadata),
         "sha256": hashlib.sha256(raw).hexdigest(),
         "body_sha256": hashlib.sha256(body.encode("utf-8")).hexdigest(),
         "body_chars": len(body), "issues": issues,
@@ -159,8 +188,11 @@ def audit(data_dir, *, check_near=False, index_metadata=None):
     issues = [r for r in records if r["issues"]]
     report = {
         "corpus_sha256": digest.hexdigest(),
+        "provenance_dates": {r["path"]: r["dates"] for r in records
+                             if r["dates"].keys() & {"workbook_academic_year", "minutes_year",
+                                                    "source_scraped_date", "authored_date"}},
         "missing_dates": [r["path"] for r in records if not r["dates"]],
-        "summary": {"documents": len(records),
+        "summary": {"documents": len(records), "missing_dates": sum(not r["dates"] for r in records),
                     "issues": dict(Counter(issue for r in records for issue in r["issues"])),
                     "authorization": dict(Counter(",".join(r["authorization"] or ["missing_or_invalid"]) for r in records)),
                     "duplicate_body_groups": len(duplicates), "shared_source_groups": len(source_groups)},
