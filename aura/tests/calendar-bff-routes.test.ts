@@ -389,6 +389,30 @@ describe("Calendar & Timetable BFF routes", () => {
     expect((await eventsSseGet(new Request("https://aura.example/api/calendar/events"))).status).toBe(200)
   })
 
+  it("keeps idle streams alive and reports an interrupted upstream without a false completion", async () => {
+    vi.mocked(global.fetch).mockResolvedValueOnce(new Response(
+      ': keep-alive\r\n\r\ndata: {"type":"text-delta","delta":"hello"}\r\n\r\n',
+    ))
+    const response = await chatPost(jsonRequest("https://aura.example/api/chat", { question: "Hello?" }))
+    const body = await response.text()
+    expect(body).toContain(": keep-alive")
+    expect(body).toContain("hello")
+    expect(body).toContain("STREAM_INTERRUPTED")
+    expect(body).not.toContain("[DONE]")
+  })
+
+  it("finishes the stream at DONE without waiting for an upstream socket close", async () => {
+    const cancel = vi.fn()
+    const body = new ReadableStream({
+      start(c) { c.enqueue(new TextEncoder().encode("data: [DONE]\n\n")) },
+      cancel,
+    })
+    vi.mocked(global.fetch).mockResolvedValueOnce(new Response(body))
+    const response = await chatPost(jsonRequest("https://aura.example/api/chat", { question: "Hello?" }))
+    expect(await response.text()).toBe(": connected\n\ndata: [DONE]\n\n")
+    expect(cancel).toHaveBeenCalled()
+  })
+
   it("tells the page when the chat server is full, so it can keep the question queued", async () => {
     vi.mocked(global.fetch).mockImplementation(async () =>
       jsonResponse({ detail: "busy" }, 503, { "X-Aura-Shed-By": "backend", "Retry-After": "7" }),

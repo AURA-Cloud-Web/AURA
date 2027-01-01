@@ -427,7 +427,7 @@ async function* parseSSEStream(response: Response, signal?: AbortSignal) {
         }
       }
     }
-    if (!signal?.aborted) throw new Error(STREAM_ERROR_FALLBACK)
+    if (!signal?.aborted) throw AppError.network()
   } finally {
     reader.releaseLock()
   }
@@ -1172,7 +1172,7 @@ export function useAuraChat() {
         return true
       }
       let partial = ""
-      interrupt.current = () => {
+      const keepInterrupted = () => {
         if (controller.signal.aborted || restorePrevious()) return
         // Personal classification can arrive after the last token. Never persist
         // unclassified text outside this in-memory session.
@@ -1182,6 +1182,7 @@ export function useAuraChat() {
         setMessages(next)
         if (threadId) persistMessages(threadId, next)
       }
+      interrupt.current = keepInterrupted
       setMessages(baseMessages)
 
       // Rolling memory: send the running summary plus every turn after it. The
@@ -1325,6 +1326,10 @@ export function useAuraChat() {
               typeof chunk.ownKey === "boolean" ? chunk.ownKey : undefined,
             )
           } else if (chunk.type === "error") {
+            if (chunk.code === "STREAM_INTERRUPTED") throw AppError.network()
+            if (chunk.code === "STREAM_TIMEOUT") {
+              throw new AppError({ code: ErrorCode.BACKEND_UNAVAILABLE, message: "The reply took too long. Please try again." })
+            }
             streamErrorCode = typeof chunk.code === "string" ? chunk.code : "RAG_PIPELINE_ERROR"
             streamLimitType =
               chunk.limitType === "token_limit" ||
@@ -1548,16 +1553,16 @@ export function useAuraChat() {
         }
       } catch (err) {
         if (controller.signal.aborted || !mountedRef.current) return
-        if (isAbortError(err)) return
-        const msg = getUserMessage(err)
+        const connectionLost = (err instanceof AppError && err.code === ErrorCode.NETWORK)
+          || isAbortError(err) || (err instanceof Error && /network error|networkerror|failed to fetch|load failed|connection reset|terminated/i.test(err.message))
+        const msg = connectionLost
+          ? (navigator.onLine === false
+              ? "You’re offline. Reconnect before trying again."
+              : "The connection was interrupted. Check whether any requested change was saved before retrying.")
+          : getUserMessage(err)
         setErrorMessage(msg)
-        toastAppError(err)
-        if (restorePrevious()) return
-        const failedMessages = baseMessages.map((message, index) =>
-          index === baseMessages.length - 1 ? { ...message, is_error: true } : message,
-        )
-        setMessages(failedMessages)
-        persistMessages(threadId, failedMessages)
+        toastError(msg)
+        keepInterrupted()
       } finally {
         if (abortRef.current === controller) { abortRef.current = null; interrupt.current = null }
         if (mountedRef.current && !controller.signal.aborted) {

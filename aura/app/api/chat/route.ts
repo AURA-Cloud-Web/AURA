@@ -149,6 +149,8 @@ export async function POST(req: Request) {
 }
 
 async function handleChatPost(req: Request): Promise<Response> {
+  // Leave time to close the stream before the host cuts the function off.
+  const deadline = AbortSignal.timeout((maxDuration - 2) * 1000)
   const session = await getServerSession(authOptions)
   const member = session?.user?.erpId && session.user.role && session.user.role !== "guest" ? session.user : null
   if (!matchesExpectedAccount(req, member?.email)) {
@@ -259,9 +261,10 @@ async function handleChatPost(req: Request): Promise<Response> {
         userProfile: payload.studentProfile,
         ...(payload.calendarAction ? { calendarAction: payload.calendarAction } : {}),
       }),
-      signal: req.signal,
+      signal: AbortSignal.any([req.signal, deadline]),
     })
   } catch (err) {
+    if (deadline.aborted) return new Response("The reply took too long. Please try again.", { status: 504 })
     console.error("[chat] backend unreachable:", err)
     return new Response("Backend unavailable", { status: 502 })
   }
@@ -332,28 +335,38 @@ async function handleChatPost(req: Request): Promise<Response> {
   const stream = new ReadableStream<Uint8Array>({
     async start(controller) {
       let buffer = ""
-
-      const emit = (rawEvent: string): void => {
-        const out = relaySseEvent(rawEvent)
-        if (out) controller.enqueue(encoder.encode(out))
+      let completed = false
+      const emit = (raw: string) => {
+        if (cancelled || completed) return
+        const out = relaySseEvent(raw)
+        if (out) {
+          controller.enqueue(encoder.encode(out))
+          completed = out === "data: [DONE]\n\n"
+        }
       }
 
       try {
-        for (;;) {
+        controller.enqueue(encoder.encode(": connected\n\n"))
+        while (!cancelled && !completed) {
           const { done, value } = await reader.read()
-          if (done) break
-          buffer += decoder.decode(value, { stream: true })
-          // SSE events are delimited by a blank line.
-          let sep: number
-          while ((sep = buffer.indexOf("\n\n")) !== -1) {
-            emit(buffer.slice(0, sep))
-            buffer = buffer.slice(sep + 2)
+          buffer += decoder.decode(value, { stream: !done })
+          const events = buffer.split(/\r?\n\r?\n/)
+          buffer = events.pop() ?? ""
+          for (const event of events) emit(event.replaceAll("\r\n", "\n"))
+          if (done) {
+            if (buffer.trim()) emit(buffer.replaceAll("\r\n", "\n"))
+            break
           }
         }
-        if (buffer.trim()) emit(buffer)
-      } catch (err) {
-        console.error("[chat] stream relay error:", err)
+      } catch {
+        if (!cancelled && !req.signal.aborted) console.warn("[chat] interrupted upstream stream")
       } finally {
+        if (!completed && !cancelled && !req.signal.aborted) {
+          controller.enqueue(encoder.encode(sseLine({
+            type: "error", code: deadline.aborted ? "STREAM_TIMEOUT" : "STREAM_INTERRUPTED",
+          })))
+        }
+        if (!cancelled) void reader.cancel().catch(() => {})
         reader.releaseLock()
         if (!cancelled) controller.close()
       }
@@ -390,7 +403,7 @@ function relaySseEvent(rawEvent: string): string | null {
     .map((line) => line.slice(5).replace(/^ /, ""))
     .join("\n")
 
-  if (!data) return null
+  if (!data) return rawEvent.startsWith(":") ? ": keep-alive\n\n" : null
   if (data === "[DONE]") return "data: [DONE]\n\n"
 
   let parsed: unknown

@@ -173,6 +173,16 @@ describe("chat memory regressions", () => {
     expect(JSON.stringify(sent.history)).not.toMatch(/private|Google Calendar/i)
   })
 
+  it("explains a broken connection without silently repeating a write", async () => {
+    mockGuestSession()
+    vi.mocked(global.fetch).mockRejectedValueOnce(new TypeError("network error"))
+    const { result } = renderHook(useAuraChat)
+    await act(async () => { await result.current.handleSendMessage("Confirm my booking") })
+    expect(result.current.errorMessage).toMatch(/connection was interrupted/)
+    expect(result.current.messages.at(-1)).toMatchObject({ role: "user", is_error: true })
+    expect(vi.mocked(global.fetch).mock.calls.filter(([url]) => url === "/api/chat")).toHaveLength(1)
+  })
+
   it("does not reuse a stream that ended before its completion marker", async () => {
     mockGuestSession()
     vi.mocked(global.fetch)
@@ -182,6 +192,10 @@ describe("chat memory regressions", () => {
       .mockResolvedValueOnce(sse([JSON.stringify({ type: "text-delta", delta: "Valid answer" })]))
     const { result } = renderHook(() => useAuraChat())
     await act(async () => { await result.current.handleSendMessage("Interrupted question") })
+    expect(result.current.messages.at(-1)).toMatchObject({
+      role: "assistant", content: "partial", is_error: true, is_personal_data: true,
+    })
+    expect(JSON.stringify(localStorage)).not.toContain("partial")
     await act(async () => { await result.current.handleSendMessage("Next question") })
     const [, init] = vi.mocked(global.fetch).mock.calls[1]
     expect(JSON.parse(init!.body as string).history).toEqual([])

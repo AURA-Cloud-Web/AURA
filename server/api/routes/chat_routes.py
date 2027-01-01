@@ -54,6 +54,7 @@ from pipeline.query_logger import record_query_trace_async, classify_query_outco
 from access_control import resolve_effective_role
 
 router = APIRouter(tags=["chat"])
+STREAM_HEARTBEAT_SECONDS = 10.0
 _scope_resolver = AcademicScopeResolver()
 logger = logging.getLogger(__name__)
 
@@ -1104,7 +1105,16 @@ async def chat_stream(
             streamed_any = False
             while True:
                 try:
-                    kind, payload = await asyncio.wait_for(events.get(), max(0, deadline - time.monotonic()))
+                    remaining = max(0, deadline - time.monotonic())
+                    try:
+                        kind, payload = await asyncio.wait_for(events.get(), min(STREAM_HEARTBEAT_SECONDS, remaining))
+                    except asyncio.TimeoutError:
+                        if time.monotonic() >= deadline:
+                            raise
+                        # Keep both HTTP legs alive while retrieval or inference is silent.
+                        # Comments consume no event slot and never reset the turn budget.
+                        yield ": keep-alive\n\n"
+                        continue
                     event_slots.release()
                     if kind in ("done", "error"):
                         await asyncio.wait_for(asyncio.shield(worker), max(2.0, deadline - time.monotonic()))
