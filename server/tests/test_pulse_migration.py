@@ -4,7 +4,7 @@ import psycopg2
 from psycopg2 import sql
 import pytest
 
-from db.migrate_pulse_authors import migrate
+from db.migrate_pulse_authors import migrate, status
 from pipeline.campus_pulse import author
 
 
@@ -23,9 +23,16 @@ def test_pulse_migration_preserves_ownership_once(postgres_db, monkeypatch):
                 cur.execute(sql.SQL("CREATE TABLE {} ({} char(64) PRIMARY KEY)").format(sql.Identifier(table), sql.Identifier(column)))
                 cur.execute(sql.SQL("INSERT INTO {} VALUES (%s)").format(sql.Identifier(table)), (previous,))
             cur.execute("ALTER TABLE campus_reviews ADD author_programme text, ADD author_entry_year smallint")
+        assert status(conn).startswith("Shared key")
+        monkeypatch.setenv("AURA_PULSE_AUTHOR_SECRET", "new" * 12)
+        assert status(conn).startswith("Dedicated key")
+        monkeypatch.delenv("AURA_PULSE_AUTHOR_SECRET")
         monkeypatch.setenv("AURA_PULSE_LEGACY_KEY", "old" * 12)
         assert author(identity) is None
+        with pytest.raises(ValueError, match="independent"):
+            status(conn)
         monkeypatch.setenv("AURA_PULSE_AUTHOR_SECRET", "new" * 12)
+        assert "Maintenance keys" in status(conn)
         migrate(conn)
         with conn, conn.cursor() as cur:
             cur.execute("SELECT author_hash, author_programme FROM campus_reviews")
@@ -34,11 +41,15 @@ def test_pulse_migration_preserves_ownership_once(postgres_db, monkeypatch):
         with pytest.raises(psycopg2.errors.UndefinedColumn):
             migrate(conn, apply=True)
         monkeypatch.setenv("INTERNAL_RESOLVE_SECRET", "rotated")
+        assert status(conn).startswith("Legacy columns removed")
         current = author(identity)
         assert current and current != previous
         with conn, conn.cursor() as cur:
             for table in tables:
                 cur.execute(sql.SQL("SELECT * FROM {}").format(sql.Identifier(table)))
                 assert cur.fetchall() == [(current,)]
+        monkeypatch.delenv("AURA_PULSE_LEGACY_KEY")
+        with pytest.raises(ValueError, match="independent"):
+            status(conn)
     finally:
         conn.close()
