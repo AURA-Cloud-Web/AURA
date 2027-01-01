@@ -33,6 +33,7 @@ test("uses the system theme until a choice is made, then remembers it across pag
   await expect(root).toHaveCSS("color-scheme", "dark")
 
   await page.getByRole("button", { name: "Continue as guest" }).click()
+  await page.getByRole("dialog").getByRole("button", { name: "Continue as guest" }).click()
   await expect(page.getByLabel("Message AURA")).toBeVisible()
   await expect(root).toHaveCSS("color-scheme", "dark")
   await expect(page.locator("main")).toHaveCSS("background-color", "rgb(0, 0, 0)")
