@@ -207,6 +207,8 @@ def matches_campus_directory_query(query: str, person_names=()) -> bool:
 class QueryGuardrail:
     def __init__(self, pipeline=None):
         bm25 = getattr(getattr(pipeline, "retriever", None), "bm25", None)
+        from pipeline.retrieval.public_rosters import public_rosters
+        self.public_rosters = public_rosters(getattr(bm25, "chunks", ()))
         self.public_person_names = _public_person_names(
             getattr(bm25, "chunks", ()), getattr(pipeline, "faculty_initials_map", None),
         )

@@ -1335,6 +1335,15 @@ class AuraChatGraph:
                 "needs_clarification": True,
             }
             return state
+        ctx = state.get("request_context")
+        write_only = bool(ctx and getattr(ctx, "pulse_write_only", False))
+        from pipeline.retrieval.public_rosters import roster_lookup
+        roster = roster_lookup(state["query"], getattr(getattr(self, "guardrail", None), "public_rosters", {}))
+        if (roster and not state.get("held_clarification") and not write_only
+                and not state.get("calendar_action") and not state.get("pending_task_ref")):
+            planning_query = state["query"]
+        else:
+            roster = None
         parts = comparison_parts(planning_query)
         from pipeline.retrieval import plan_validator as pv
         from pipeline.retrieval.query_requirements import analyze_request
@@ -1345,8 +1354,8 @@ class AuraChatGraph:
         )
         reqs = analyze_request(
             planning_query,
-            history=state.get("selected_history", q_hist),
-            summary=state.get("selected_summary", state.get("summary")),
+            history=[] if roster else state.get("selected_history", q_hist),
+            summary=None if roster else state.get("selected_summary", state.get("summary")),
             faculty_names=directory_names,
         )
         used_deterministic_fallback = False
@@ -1375,8 +1384,8 @@ class AuraChatGraph:
             plan = cached_plan_turn(
                 self.pipeline.planner,
                 planning_query,
-                state.get("selected_history", state.get("history")),
-                state.get("selected_summary", state.get("summary")),
+                [] if roster else state.get("selected_history", state.get("history")),
+                None if roster else state.get("selected_summary", state.get("summary")),
                 cache_allowed=cache_allowed,
             )
         except Exception as plan_exc:
@@ -1559,8 +1568,6 @@ class AuraChatGraph:
                     "sources": [], "status": "failed", "failure_stage": "planning",
                 }
                 return state
-        ctx = state.get("request_context")
-        write_only = bool(ctx and getattr(ctx, "pulse_write_only", False))
         from pipeline.guardrails.query_guardrail import (
             matches_campus_directory_query, public_profile_subject,
         )
@@ -1656,6 +1663,16 @@ class AuraChatGraph:
         elif deferred_privacy and AuraChatGraph._check_explicit_privacy(self, state):
             return state
         state["safety_verdict"] = Verdict.SAFE
+        # Keep the ordinary privacy and safety checks above. A public listing
+        # can name a student, club or officer without implying a faculty role.
+        roster_applied = False
+        if (roster and plan["intent"] == "public_rag" and not plan.get("guidance")
+                and len(sub_queries) <= 1 and not (sub_queries and (
+                    sub_queries[0].get("hard_restrict_to_folders") or sub_queries[0].get("excluded_folders")))):
+            lookup_query, folders = roster
+            roster_applied = True
+            plan = {**plan, "sub_queries": [{"query": lookup_query,
+                                             "folders": list(folders), "entities": {}}]}
         state["planner_draft"] = plan
         if pulse_enabled() and plan["intent"] in {"pulse_contribute", "pulse_query", "hybrid_rag_pulse"}:
             if not write_only or plan["intent"] == "pulse_contribute":
@@ -1835,6 +1852,7 @@ class AuraChatGraph:
             **plan,
             "original_query": state["query"],
             "coverage": cov_dict,
+            **({"roster_lookup": True} if roster_applied else {}),
             **({"comparison": True} if is_comp else {}),
         }
         state["planner_coverage"] = cov_dict

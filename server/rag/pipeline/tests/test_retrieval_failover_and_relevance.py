@@ -52,7 +52,7 @@ def _evidence_doc(doc_id, **metadata):
 
 
 def _run_planned(monkeypatch, query, docs, rerank, folders=("admissions",), chunks=None,
-                 sub_queries=None, workers=2, role="public", scope=None, provider="pinecone", neighbors=None):
+                 sub_queries=None, workers=2, role="public", scope=None, provider="pinecone", neighbors=None, original=None):
     monkeypatch.setenv("AURA_RAG_QUALITY_GUARDS", "true")
     monkeypatch.setenv("RERANKER_MODE", provider)
     if provider == "lambda":
@@ -63,6 +63,7 @@ def _run_planned(monkeypatch, query, docs, rerank, folders=("admissions",), chun
     monkeypatch.setattr("pipeline.retrieval.artifacts.require_bundle", lambda: {})
     monkeypatch.setattr(pr, "hosted_rerank", rerank)
     lexical = BM25Retriever.__new__(BM25Retriever)
+    lexical._refresh_if_stale = lambda: None
     lexical.chunks = [d["metadata"] for d in (chunks or docs)]
     lexical.retrieve = lambda q, *a, metadata_filter=None, **kw: (
         [] if "relative_path" in str(metadata_filter) else list(docs))
@@ -75,6 +76,8 @@ def _run_planned(monkeypatch, query, docs, rerank, folders=("admissions",), chun
         pipeline.chunk_by_coordinate = {(m["document_id"], m["chunk_index"]): m for m in neighbors}
     pipeline._multi_pool = ContextThreadPoolExecutor(max_workers=workers)
     plan = {"sub_queries": sub_queries or [{"query": query, "folders": list(folders), "entities": {}}]}
+    if original:
+        plan["original_query"] = original
     try:
         return pr.retrieve_planned(pipeline, plan, user_role=role, academic_scope=scope)
     finally:
@@ -1152,3 +1155,34 @@ def test_lexical_sibling_cannot_borrow_the_university_name(monkeypatch):
     result = _run_planned(monkeypatch, "PG students admitted to Oak University 2015-16", docs, None)
     assert "Oak University" in result["context"] and "Elm University" not in result["context"]
     assert result["per_question"][0]["chunks"] == 1
+
+
+@pytest.mark.parametrize("original,expanded,body", [
+    ("Who is The Meet Virugama ?", "Who is faculty member Meet Virugama?", "Meet Virugama develops the university assistant."),
+    ("Where is Lotus Hall?", "Where is Lotus Hall sports complex?", "Lotus Hall is on the west campus."),
+    ("What is the Aurora Fellowship?", "What is the Aurora Fellowship stipend?", "The Aurora Fellowship supports research."),
+])
+def test_original_evidence_survives_invented_terms(monkeypatch, original, expanded, body):
+    from pipeline.query_diagnostics import QueryDiagnostics, collect_diagnostics, safe_diagnostics
+
+    docs = [_evidence_doc("public", text=body),
+            _evidence_doc("private", text=body + " restricted", authorization=["faculty"])]
+    trace = QueryDiagnostics()
+    with collect_diagnostics(trace):
+        result = _run_planned(monkeypatch, expanded, docs, None, provider="off", original=original)
+    assert [c["id"] for c in result["chunks"]] == ["public"]
+    saved = safe_diagnostics(trace.snapshot())
+    assert saved["searches"][0]["selected"] == 1
+    assert saved["searches"][0]["recovered"] == 1
+    assert original not in str(saved) and body not in str(saved)
+
+
+def test_literal_recovery_respects_followups_user_constraints_and_model_rejections():
+    assert not pr._literal_lookup("Where is their club?", "Where is their campus club?")
+    assert not pr._literal_lookup("Who is she?", "Who is she in the faculty?")
+    record = _evidence_doc("entry", text="Rina Sen leads the team.")
+    record.update(retrieval_fallback=True, cross_score=None)
+    for question in ("Who is Rina Sen in 2027?", "What is Rina Sen's email?", "Who is Rina Das?"):
+        assert not list(pr._literal_matches(question, [record], {"entry"}))
+    assert not list(pr._literal_matches("Who is Rina Sen?", [record], set()))
+    assert not list(pr._literal_matches("Who is Rina Sen?", [{**record, "cross_score": -9}], {"entry"}))
