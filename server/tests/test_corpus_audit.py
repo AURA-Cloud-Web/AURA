@@ -74,3 +74,16 @@ def test_index_audit_distinguishes_ids_from_text_and_omits_passage_content(tmp_p
     assert result["duplicate_ids"] == ["b"]
     assert result["repeated_passage_groups"] == result["extra_occurrences"] == 1
     assert "some passage" not in json.dumps(result)
+
+
+def test_dates_keep_provenance_separate_from_policy_applicability():
+    dates = audit.date_evidence
+    workbook = {"source_type": "XLSX", "source_file": "Autumn2026-27_v9.xlsx"}
+    assert dates(workbook) == {"workbook_academic_year": "2026-2027"}
+    assert dates(dict(workbook, title="Winter 2024-25")) == {}
+    assert dates(dict(workbook, academic_year="2023-24")) == {"academic_year": "2023-24"}
+    assert dates({"source": "Research (scraped 2026-06-01)"}) == {"source_scraped_date": "2026-06-01"}
+    assert dates({"source": "Research (scraped 2026-02-30)"}) == {}
+    assert dates({"authored_date": "2026-07-08"}) == {"authored_date": "2026-07-08"}
+    assert dates({"title": "Meeting minutes 2023"}) == {"minutes_year": "2023"}
+    assert dates({"title": "Undated rule", "source": "cites 2007 revision"}) == {}
