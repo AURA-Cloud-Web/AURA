@@ -6,7 +6,6 @@ import { WifiOff } from "lucide-react"
 import { useAuraChat } from "@/hooks/use-aura-chat"
 import type { CalendarPlanDecision } from "@/lib/chat-types"
 import { useGoogleCalendarSync } from "@/hooks/use-google-calendar-sync"
-import { usePWAInstall } from "@/hooks/use-pwa-install"
 import { DocumentViewerProvider } from "@/hooks/use-document-viewer"
 import { Sidebar } from "./Sidebar"
 import { Header } from "./Header"
@@ -19,7 +18,6 @@ import { EmptyState } from "./EmptyState"
 import { DocumentViewerSheet } from "./DocumentViewerSheet"
 import { useSession } from "next-auth/react"
 import { draftKey, useDraft } from "@/lib/draft"
-import { InstallPromptBanner } from "./InstallPromptBanner"
 import dynamic from "next/dynamic"
 
 const ProfileModal = dynamic(() => import("./ProfileModal").then(m => m.ProfileModal))
@@ -28,7 +26,6 @@ const BugReportModal = dynamic(() => import("./BugReportModal").then(m => m.BugR
 
 export function ChatShell() {
   const chat = useAuraChat()
-  const { canInstall, promptInstall } = usePWAInstall()
   const router = useRouter()
   const searchParams = useSearchParams()
   const { data: session, status: sessionStatus } = useSession()
@@ -214,10 +211,6 @@ export function ChatShell() {
               onToggleDesktopSidebar={toggleDesktopSidebar}
               desktopSidebarOpen={desktopSidebarOpen}
               onClearChat={chat.handleClearChat}
-              canInstall={canInstall}
-              onInstall={() => {
-                void promptInstall()
-              }}
               activeThreadTitle={hasMessages ? activeThreadTitle : undefined}
             />
 
@@ -269,13 +262,13 @@ export function ChatShell() {
                   composer={composer}
                   onSelectPrompt={chat.handleSendMessage}
                   userName={chat.studentProfile.name}
+                  isFirstVisit={chat.hasHydrated && isMember && (session?.user?.newRegistration === true || chat.threads.length === 0)}
                   disabled={!chat.hasHydrated || chat.loading || chat.isRecording || chat.isTranscribing || isOffline}
                 />
               </div>
             )}
 
             {hasMessages && composer}
-            <InstallPromptBanner inline />
             {isMember ? (
               <MobileNav items={navItems("/", navAccess(session?.user))} className="shrink-0" />
             ) : sessionStatus === "loading" ? (

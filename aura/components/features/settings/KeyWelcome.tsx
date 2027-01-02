@@ -4,12 +4,13 @@ import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { useSession } from "next-auth/react"
 import { useEffect, useState } from "react"
-import { KeyRound, X } from "lucide-react"
+import { Download, KeyRound, Share, Smartphone, X } from "lucide-react"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { Dialog } from "@/components/ui/dialog"
 import { chatStorageScope } from "@/lib/auth/chat-storage"
 import type { LlmKeysState } from "@/lib/llm-keys-types"
 import { USER_KEYS_API } from "@/hooks/use-llm-keys"
+import { usePWAInstall } from "@/hooks/use-pwa-install"
 
 export function KeyWelcome() {
   const { data, status } = useSession()
@@ -25,6 +26,8 @@ export function KeyWelcome() {
 
 function KeyOffer({ storageKey, registered }: { storageKey: string; registered: boolean }) {
   const [offer, setOffer] = useState<{ current: number; next: number } | null>(null)
+  const [showInstallSteps, setShowInstallSteps] = useState(false)
+  const { canInstall, isInstalled, installing, isIos, isAndroid, promptInstall } = usePWAInstall()
 
   useEffect(() => {
     // Only an explicit reminder can outlive the registration session.
@@ -69,7 +72,7 @@ function KeyOffer({ storageKey, registered }: { storageKey: string; registered: 
   if (!offer) return null
   return (
     <Dialog label="Ask more questions each day" onClose={() => dismiss()}
-      className="m-auto w-[min(92vw,27rem)] rounded-2xl p-5 shadow-xl sm:p-6">
+      className="m-auto max-h-[90dvh] w-[min(92vw,27rem)] overflow-y-auto rounded-2xl p-5 shadow-xl sm:p-6">
       <div className="flex items-center justify-between">
         <KeyRound className="size-10 rounded-xl bg-aura-cobalt-soft p-2 text-aura-cobalt-hover" aria-hidden="true" />
         <Button variant="ghost" size="icon" aria-label="Dismiss key setup" title="Dismiss key setup" onClick={() => dismiss()}>
@@ -86,6 +89,64 @@ function KeyOffer({ storageKey, registered }: { storageKey: string; registered: 
         <strong className="text-foreground">{offer.current} to {offer.next} questions</strong>.
         We’ll show you how to get each free key step by step.
       </p>
+      {!isInstalled ? (
+        <div className="mt-4 rounded-xl border border-aura-cobalt/20 bg-accent/45 p-3.5">
+          <div className="flex flex-wrap items-center justify-between gap-2.5">
+            <div className="flex min-w-[12rem] flex-1 items-start gap-2.5">
+              <Smartphone className="mt-0.5 size-4 shrink-0 text-aura-cobalt" aria-hidden="true" />
+              <div className="min-w-0">
+                <p className="text-sm font-semibold text-foreground">Download AURA as an app</p>
+                <p className="mt-0.5 text-xs leading-relaxed text-aura-slate">
+                  Install on your home screen or desktop for one-tap access and class reminders.
+                </p>
+              </div>
+            </div>
+            {canInstall ? (
+              <Button
+                variant="outline"
+                size="sm"
+                className="ml-auto shrink-0"
+                disabled={installing}
+                onClick={() => {
+                  void promptInstall()
+                }}
+              >
+                <Download aria-hidden="true" />
+                {installing ? "Installing…" : "Install app"}
+              </Button>
+            ) : (
+              <Button
+                variant="outline"
+                size="sm"
+                className="ml-auto shrink-0"
+                onClick={() => setShowInstallSteps((prev) => !prev)}
+              >
+                {showInstallSteps ? "Hide steps" : "How to install"}
+              </Button>
+            )}
+          </div>
+          {showInstallSteps && !canInstall ? (
+            <p className="mt-2.5 rounded-lg border border-border bg-card px-3 py-2 text-xs leading-relaxed text-aura-navy-soft">
+              {isIos ? (
+                <>
+                  In Safari, tap <Share className="inline size-3.5 align-text-bottom text-aura-cobalt" aria-hidden="true" />{" "}
+                  <span className="font-semibold text-foreground">Share</span>, then{" "}
+                  <span className="font-semibold text-foreground">Add to Home Screen</span>.
+                </>
+              ) : isAndroid ? (
+                <>
+                  Open your browser menu (<span className="font-semibold text-foreground">⋮</span>) and tap{" "}
+                  <span className="font-semibold text-foreground">Install app</span>.
+                </>
+              ) : (
+                <>
+                  Click the <span className="font-semibold text-foreground">Install</span> icon in your browser address bar or menu.
+                </>
+              )}
+            </p>
+          ) : null}
+        </div>
+      ) : null}
       <div className="mt-6 flex flex-col gap-2 sm:flex-row-reverse">
         <Link href="/settings/api-keys" className={buttonVariants()} onClick={() => dismiss()}>Add API keys</Link>
         <Button variant="ghost" onClick={() => dismiss(true)}>Remind me later</Button>

@@ -8,7 +8,6 @@ import { AskAura } from "@/components/features/dashboard/AskAura"
 import { DashboardTabs } from "@/components/features/dashboard/DashboardTabs"
 import { WorkspaceShell } from "@/components/ui/workspace-shell"
 import { TimetableCard } from "@/components/features/dashboard/TimetableCard"
-import { InstallPromptBanner } from "@/components/features/chat-ui/InstallPromptBanner"
 import { NotificationToggle } from "@/components/features/dashboard/NotificationToggle"
 import { useUrlTab } from "@/hooks/use-url-tab"
 import { useSchedulingGoals } from "@/hooks/use-scheduling-goals"
@@ -149,7 +148,6 @@ export function StudentAcademicDashboard({
           </div>
         )}
       </WorkspaceShell>
-      <InstallPromptBanner />
     </>
   )
 }

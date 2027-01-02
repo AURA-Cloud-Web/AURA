@@ -10,9 +10,12 @@ import {
   BookOpen,
   AlertCircle,
   Shield,
+  Smartphone,
 } from "lucide-react"
 import { ThemeToggle } from "@/components/ui/theme-toggle"
 import { WelcomeMark } from "@/components/ui/welcome-mark"
+import { InstallAppDialog } from "@/components/features/chat-ui/InstallPromptBanner"
+import { usePWAInstall } from "@/hooks/use-pwa-install"
 import { toastError } from "@/lib/toast"
 
 function GoogleIcon({ className }: { className?: string }) {
@@ -83,6 +86,41 @@ function mayRetrySignIn(): boolean {
   } catch {
     return false
   }
+}
+
+function LoginInstallCallout() {
+  const { canInstall, isInstalled, installing, promptInstall } = usePWAInstall()
+  const [guideOpen, setGuideOpen] = useState(false)
+
+  if (isInstalled) return null
+
+  return (
+    <>
+      <div className="mt-6 flex items-center justify-between gap-3 rounded-xl border border-border bg-card/70 px-3.5 py-2.5">
+        <div className="flex min-w-0 items-center gap-2.5">
+          <Smartphone className="size-4 shrink-0 text-aura-cobalt" aria-hidden="true" />
+          <p className="truncate text-xs font-medium text-aura-navy-soft">
+            Use AURA as an app
+          </p>
+        </div>
+        <button
+          type="button"
+          disabled={installing}
+          onClick={() => {
+            if (canInstall) {
+              void promptInstall()
+            } else {
+              setGuideOpen(true)
+            }
+          }}
+          className="shrink-0 rounded-lg border border-aura-cobalt/25 bg-accent/65 px-2.5 py-1.5 text-xs font-semibold text-aura-cobalt-hover transition-colors hover:bg-accent disabled:opacity-60"
+        >
+          {canInstall ? (installing ? "Installing…" : "Install app") : "How to install"}
+        </button>
+      </div>
+      <InstallAppDialog open={guideOpen} onClose={() => setGuideOpen(false)} />
+    </>
+  )
 }
 
 function LoginCard() {
@@ -203,6 +241,8 @@ function LoginCard() {
       <p className="mt-2 text-balance text-center text-sm text-aura-slate">
         Guests can ask about admissions, programs and campus life.
       </p>
+
+      <LoginInstallCallout />
 
       {process.env.NODE_ENV === "development" && (
         <div className="mt-5 border-t border-border pt-4">
