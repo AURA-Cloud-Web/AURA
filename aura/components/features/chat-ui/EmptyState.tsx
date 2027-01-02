@@ -18,12 +18,14 @@ import {
 } from "lucide-react"
 import { useSession } from "next-auth/react"
 import { chatStorageScope } from "@/lib/auth/chat-storage"
+import { InstallPromptBanner } from "./InstallPromptBanner"
 import { WelcomeTour } from "./WelcomeTour"
 
 interface EmptyStateProps {
   onSelectPrompt: (text: string) => void
   composer?: ReactNode
   userName?: string
+  isFirstVisit?: boolean
   disabled?: boolean
 }
 
@@ -110,7 +112,7 @@ function timeGreeting(date: Date): string {
   return "Good evening"
 }
 
-export function EmptyState({ onSelectPrompt, composer, userName, disabled = false }: EmptyStateProps) {
+export function EmptyState({ onSelectPrompt, composer, userName, isFirstVisit = false, disabled = false }: EmptyStateProps) {
   const { data: session } = useSession()
   const [mounted, setMounted] = useState(false)
   useEffect(() => setMounted(true), [])
@@ -149,6 +151,9 @@ export function EmptyState({ onSelectPrompt, composer, userName, disabled = fals
         </nav>
       )}
       {isStudent || isFaculty ? <WelcomeTour scope={chatStorageScope(session?.user)} faculty={isFaculty} /> : null}
+      <div className="mx-5 mt-4 empty:hidden sm:mx-7">
+        <InstallPromptBanner inline firstTime={isFirstVisit} />
+      </div>
       <section aria-label="Suggested questions" className="mx-5 mt-5 sm:mx-7 sm:mt-7">
         <h2 className="mb-1 text-sm font-semibold text-aura-slate">Try asking</h2>
         <div className="grid gap-x-7 sm:grid-cols-2">

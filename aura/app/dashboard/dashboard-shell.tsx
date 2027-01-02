@@ -4,7 +4,6 @@ import React from "react"
 import dynamic from "next/dynamic"
 import { useRouter } from "next/navigation"
 import { DashboardSkeleton } from "@/components/features/dashboard/DashboardSkeleton"
-import { InstallPromptBanner } from "@/components/features/chat-ui/InstallPromptBanner"
 import { chatStorageScope } from "@/lib/auth/chat-storage"
 
 // One dashboard for each role, so nobody downloads the other two.
@@ -39,7 +38,6 @@ export default function DashboardShell({ user }: DashboardShellProps) {
   const departmentName = user.department
 
   if (role === "student") {
-    // Shows its own install banner.
     return (
       <StudentAcademicDashboard
         userName={user.name || "Student"}
@@ -71,10 +69,5 @@ export default function DashboardShell({ user }: DashboardShellProps) {
     )
   }
 
-  return (
-    <>
-      {body}
-      <InstallPromptBanner />
-    </>
-  )
+  return body
 }

@@ -43,6 +43,7 @@ it('shows the server limits and links to the guide once per new account', async 
   const view = render(<KeyWelcome />)
   expect(await screen.findByRole('dialog')).toHaveTextContent('4 to 25 questions')
   expect(screen.getByRole('dialog')).toHaveTextContent('we recommend adding both Gemini and Groq API keys')
+  expect(screen.getByRole('dialog')).toHaveTextContent('Download AURA as an app')
   const link = screen.getByRole('link', { name: 'Add API keys' })
   expect(link).toHaveAttribute('href', '/settings/api-keys')
   fireEvent.click(link)

@@ -10,6 +10,7 @@ import { BrandMark } from "@/components/ui/brand-mark"
 import { MobileNav } from "@/components/ui/mobile-nav"
 import { CommandPaletteButton } from "@/components/features/CommandPaletteHost"
 import { ThemeToggle } from "@/components/ui/theme-toggle"
+import { InstallAppButton, InstallPromptBanner } from "@/components/features/chat-ui/InstallPromptBanner"
 
 interface WorkspaceShellProps {
   title: string
@@ -165,6 +166,7 @@ export function WorkspaceShell({
 
             <div className="flex shrink-0 items-center gap-0.5 md:gap-1.5">
               {headerActions}
+              <InstallAppButton />
               <CommandPaletteButton />
               <ThemeToggle />
             </div>
@@ -180,7 +182,10 @@ export function WorkspaceShell({
           id="main-content"
           className="chat-v2-scroll flex-1 overflow-y-auto px-4 py-5 pb-[calc(6rem+env(safe-area-inset-bottom))] md:px-7 md:py-7 lg:pb-12"
         >
-          <div className={cn("mx-auto w-full max-w-6xl", contentClassName)}>{children}</div>
+          <div className={cn("mx-auto w-full max-w-6xl", contentClassName)}>
+            {section === "dashboard" ? <InstallPromptBanner inline className="mb-4" /> : null}
+            {children}
+          </div>
         </main>
       </div>
 

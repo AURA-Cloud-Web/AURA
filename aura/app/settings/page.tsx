@@ -5,11 +5,13 @@ import { useEffect, useMemo, useState, type ReactNode } from "react"
 import { useSession } from "next-auth/react"
 import { useRouter } from "next/navigation"
 import { humanize } from "@/lib/labels"
-import { CalendarCheck2, ChevronRight, KeyRound, Lock, LogOut, ShieldCheck, UserRound, type LucideIcon } from "lucide-react"
+import { CalendarCheck2, ChevronRight, Download, KeyRound, Lock, LogOut, ShieldCheck, Smartphone, UserRound, type LucideIcon } from "lucide-react"
 import { WorkspaceShell } from "@/components/ui/workspace-shell"
 import { ErrorNotice, StatusPill } from "@/components/ui/aura-primitives"
 import { Button } from "@/components/ui/button"
 import { PageLoading } from "@/components/ui/page-loading"
+import { InstallAppDialog } from "@/components/features/chat-ui/InstallPromptBanner"
+import { usePWAInstall } from "@/hooks/use-pwa-install"
 import { signOutHere } from "@/lib/sign-out"
 import type { LlmKeysState } from "@/lib/llm-keys-types"
 
@@ -66,6 +68,8 @@ export default function SettingsHubPage() {
   const [attempt, setAttempt] = useState(0)
   const [calStatus, setCalStatus] = useState<CalendarStatusSnapshot | null>(null)
   const [llmState, setLlmState] = useState<LlmKeysState | null>(null)
+  const [installGuideOpen, setInstallGuideOpen] = useState(false)
+  const { canInstall, isInstalled, installing, promptInstall } = usePWAInstall()
 
   const role = (session?.user?.role as string) || ""
   const isStudent = role === "student"
@@ -198,6 +202,41 @@ export default function SettingsHubPage() {
         <SettingsRow href="/settings/security" icon={Lock} title="Security" detail="Two-factor login and the devices you are signed in on" />
         <SettingsRow href="/settings/privacy" icon={ShieldCheck} title="Privacy" detail="What AURA keeps about you, and how to delete it" />
       </nav>
+
+      <section aria-label="App installation" className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-border bg-card px-4 py-4 sm:px-5">
+        <div className="flex min-w-0 items-center gap-4">
+          <Smartphone className="size-5 shrink-0 text-aura-cobalt" aria-hidden="true" />
+          <div className="min-w-0">
+            <h2 className="text-base font-semibold tracking-tight text-foreground">AURA app</h2>
+            <p className="text-pretty text-sm text-aura-slate">
+              {isInstalled
+                ? "AURA is installed on this device."
+                : "Add AURA to your home screen or desktop for one-tap access."}
+            </p>
+          </div>
+        </div>
+        {isInstalled ? (
+          <StatusPill tone="success">Installed</StatusPill>
+        ) : canInstall ? (
+          <Button
+            variant="outline"
+            size="sm"
+            disabled={installing}
+            onClick={() => {
+              void promptInstall()
+            }}
+          >
+            <Download aria-hidden="true" />
+            {installing ? "Installing…" : "Install app"}
+          </Button>
+        ) : (
+          <Button variant="outline" size="sm" onClick={() => setInstallGuideOpen(true)}>
+            How to install
+          </Button>
+        )}
+      </section>
+
+      <InstallAppDialog open={installGuideOpen} onClose={() => setInstallGuideOpen(false)} />
 
       <Button variant="outline" onClick={() => void signOutHere()}>
         <LogOut aria-hidden="true" /> Sign out

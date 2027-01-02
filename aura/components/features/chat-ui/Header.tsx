@@ -3,7 +3,6 @@
 import React from "react"
 import Link from "next/link"
 import {
-  Download,
   LogIn,
   Menu,
   Landmark,
@@ -15,14 +14,13 @@ import { useSession } from "next-auth/react"
 import { BrandMark } from "@/components/ui/brand-mark"
 import { CommandPaletteButton } from "@/components/features/CommandPaletteHost"
 import { ThemeToggle } from "@/components/ui/theme-toggle"
+import { InstallAppButton } from "./InstallPromptBanner"
 
 interface HeaderProps {
   onToggleSidebar: () => void
   onToggleDesktopSidebar: () => void
   desktopSidebarOpen: boolean
   onClearChat: () => void
-  canInstall: boolean
-  onInstall: () => void
   hasMessages?: boolean
   activeThreadTitle?: string
 }
@@ -32,8 +30,6 @@ export function Header({
   onToggleDesktopSidebar,
   desktopSidebarOpen,
   onClearChat,
-  canInstall,
-  onInstall,
   hasMessages,
   activeThreadTitle,
 }: HeaderProps) {
@@ -92,11 +88,7 @@ export function Header({
         <div className="flex shrink-0 items-center gap-0.5 sm:gap-1.5">
           <CommandPaletteButton />
           <ThemeToggle />
-          {canInstall ? (
-            <IconButton label="Install app" onClick={onInstall}>
-              <Download className="size-4" />
-            </IconButton>
-          ) : null}
+          <InstallAppButton />
           {hasMessages && (
             <button type="button" onClick={onClearChat}
               aria-label="Clear chat" title="Clear chat"
@@ -113,24 +105,5 @@ export function Header({
         </div>
       </div>
     </header>
-  )
-}
-
-interface IconButtonProps {
-  label: string
-  onClick: () => void
-  children: React.ReactNode
-}
-
-function IconButton({ label, onClick, children }: IconButtonProps) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      aria-label={label}
-      className="rounded-lg p-2.5 text-quiet transition-colors hover:bg-muted hover:text-aura-navy"
-    >
-      {children}
-    </button>
   )
 }

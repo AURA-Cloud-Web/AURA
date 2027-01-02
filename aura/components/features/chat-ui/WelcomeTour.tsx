@@ -1,33 +1,43 @@
 "use client"
 
 import { useEffect, useState } from "react"
-import { CalendarDays, FileSearch, Gauge, MessageSquare, X } from "lucide-react"
+import { CalendarDays, CheckCircle2, Download, FileSearch, Gauge, MessageSquare, Share, Smartphone, X } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Dialog } from "@/components/ui/dialog"
+import { usePWAInstall } from "@/hooks/use-pwa-install"
 
 const seenKey = (scope: string) => `aura-tour-v1:${encodeURIComponent(scope)}`
 
 function stepsFor(faculty: boolean) {
   return [
     {
+      kind: "info" as const,
       icon: MessageSquare, title: "Ask in your own words",
       text: faculty
         ? "Try “What is the faculty leave policy?” or “Which classes do I teach on Friday?” Follow-up questions work too."
         : "Try “What are my classes tomorrow?” or “What is the attendance policy?” Follow-up questions work too.",
     },
     {
+      kind: "info" as const,
       icon: FileSearch, title: "Check the source",
       text: "Answers about rules, fees and dates link to the university document they come from. AURA can be wrong, so open the source before you rely on one.",
     },
     {
+      kind: "info" as const,
       icon: CalendarDays, title: "Your dashboard",
       text: faculty
         ? "The Dashboard holds your teaching schedule, appointment requests and office hours. Connect Google Calendar in Settings to add your classes to it."
         : "The Dashboard holds your timetable, study goals and appointments with faculty. Connect Google Calendar in Settings to add your classes to it.",
     },
     {
+      kind: "info" as const,
       icon: Gauge, title: "Questions per day",
       text: "Everyone shares a daily limit. If you run out, add your own free Gemini or Groq key in Settings, under API Keys.",
+    },
+    {
+      kind: "install" as const,
+      icon: Smartphone, title: "Get AURA as an app",
+      text: "Install AURA on your home screen or desktop for one-tap access, class reminders, and saved offline drafts.",
     },
   ]
 }
@@ -36,6 +46,7 @@ function stepsFor(faculty: boolean) {
 export function WelcomeTour({ scope, faculty }: { scope: string; faculty: boolean }) {
   const [offered, setOffered] = useState(false)
   const [step, setStep] = useState<number | null>(null)
+  const { canInstall, isInstalled, installing, isIos, isAndroid, promptInstall } = usePWAInstall()
 
   useEffect(() => {
     try {
@@ -73,7 +84,48 @@ export function WelcomeTour({ scope, faculty }: { scope: string; faculty: boolea
           <div aria-live="polite">
             <current.icon className="size-7 text-aura-cobalt" />
             <h2 className="mt-3 text-lg font-bold text-aura-navy">{current.title}</h2>
-            <p className="mt-1.5 min-h-24 text-sm leading-relaxed text-aura-slate">{current.text}</p>
+            <p className="mt-1.5 min-h-16 text-sm leading-relaxed text-aura-slate">{current.text}</p>
+            {current.kind === "install" ? (
+              <div className="mt-3 min-h-10">
+                {isInstalled ? (
+                  <p className="inline-flex items-center gap-1.5 rounded-lg bg-accent px-3 py-1.5 text-xs font-medium text-aura-cobalt-hover">
+                    <CheckCircle2 className="size-3.5" aria-hidden="true" />
+                    Already installed on this device
+                  </p>
+                ) : canInstall ? (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    disabled={installing}
+                    onClick={() => {
+                      void promptInstall()
+                    }}
+                  >
+                    <Download aria-hidden="true" />
+                    {installing ? "Installing…" : "Install app"}
+                  </Button>
+                ) : (
+                  <p className="rounded-xl border border-border bg-muted/50 px-3 py-2 text-xs leading-relaxed text-aura-navy-soft">
+                    {isIos ? (
+                      <>
+                        In Safari, tap <Share className="inline size-3.5 align-text-bottom text-aura-cobalt" aria-hidden="true" />{" "}
+                        <span className="font-semibold text-foreground">Share</span>, then{" "}
+                        <span className="font-semibold text-foreground">Add to Home Screen</span>.
+                      </>
+                    ) : isAndroid ? (
+                      <>
+                        Open your browser menu (<span className="font-semibold text-foreground">⋮</span>) and tap{" "}
+                        <span className="font-semibold text-foreground">Install app</span>.
+                      </>
+                    ) : (
+                      <>
+                        Click the <span className="font-semibold text-foreground">Install</span> icon in your browser address bar or menu.
+                      </>
+                    )}
+                  </p>
+                )}
+              </div>
+            ) : null}
           </div>
           <div className="mt-4 flex items-center justify-between gap-3">
             <span className="text-xs text-aura-slate">{step + 1} of {steps.length}</span>
